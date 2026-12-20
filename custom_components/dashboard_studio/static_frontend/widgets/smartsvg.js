@@ -796,8 +796,8 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.0",
-            date: "2026-12-19"
+            version: "3.0.1",
+            date: "2026-12-20"
         };
     }
 
@@ -1351,15 +1351,12 @@ class SmartSvgWidget extends BaseWidget {
             || Array.isArray(obj.sections) || Array.isArray(obj.repeaters);
     }
 
-    /**
-     * Joins metadata inner text the way an XML parser would.
-     * Legacy files store raw JSON (optionally with a type attribute on the tag).
-     * New files store one or more CDATA sections. The ]]> split leaves a literal >
-     * between sections, which must be kept so the original JSON is restored.
-     */
+    // Decode XML text once, leaving JSON in adjacent CDATA sections literal.
     static _stripCdata(text) {
         const src = String(text || '').trim();
-        if (src.indexOf('<![CDATA[') !== 0) return src;
+        // Pre-CDATA widgets also stored unescaped JSON. Keep literal entity
+        // examples in those scripts when the payload isn't XML text.
+        if (src.indexOf('<![CDATA[') === -1 && /<|&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(src)) return src;
         let i = 0;
         let out = '';
         while (i < src.length) {
@@ -1372,10 +1369,10 @@ class SmartSvgWidget extends BaseWidget {
             } else {
                 const next = src.indexOf('<![CDATA[', i);
                 if (next < 0) {
-                    out += src.slice(i);
+                    out += SmartSvgWidget._decodeXmlEntities(src.slice(i));
                     break;
                 }
-                out += src.slice(i, next);
+                out += SmartSvgWidget._decodeXmlEntities(src.slice(i, next));
                 i = next;
             }
         }

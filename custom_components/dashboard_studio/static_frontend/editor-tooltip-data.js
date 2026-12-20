@@ -16118,7 +16118,7 @@
     },
     "smartsvg.describe": {
         "title": "Docs",
-        "description": "Name this SmartSVG and write the notes and code people need to use it.\n• Name and tags: These show in the gallery and on the library site.\n• Instructions: Bold, italic, lists, code, and links. Preview them the way users will see them.\n• Code: Add a Homey or Home Assistant file and expand the editor when you need more room.\n• Topics: Set the prefix and the readings this widget expects.",
+        "description": "Name this SmartSVG and write the notes and code people need to use it.\n• Name and tags: These show in the gallery and on the library site.\n• Instructions: Headings, bold, italic, lists, code, and links. Preview them the way users will see them.\n• Code: Add a Homey or Home Assistant file and expand the editor when you need more room.\n• Topics: Set the prefix and the readings this widget expects.",
         "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "setup-and-instructions" }
     },
     "smartsvg.library": {

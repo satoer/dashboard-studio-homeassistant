@@ -1,6 +1,6 @@
 class LightGridWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
+        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
     }
 
     static get ICON_KEYMAP_ON() {

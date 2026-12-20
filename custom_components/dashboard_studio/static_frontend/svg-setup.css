@@ -38,6 +38,8 @@
 .ss-dialog > .ss-row:first-child { font-size: 1.08rem; border-top: none; border-bottom: 1px solid var(--ss-line); }
 .ss-body { padding: .6rem 1.2rem 1.1rem; overflow: auto; overscroll-behavior: contain; }
 .ss-setup h4, .ss-setup summary { font-weight: 650; font-size: .94rem; margin: 1rem 0 .45rem; }
+.ss-setup .ss-md-h { font-family: inherit; font-weight: 650; font-size: .98rem; margin: .85rem 0 .3rem; line-height: 1.35; letter-spacing: normal; text-transform: none; }
+.ss-setup .ss-md-h:first-child { margin-top: .15rem; }
 .ss-setup p { margin: .3rem 0; white-space: pre-wrap; }
 .ss-setup ul, .ss-setup ol { margin: .35rem 0; padding-left: 1.35rem; list-style: disc; }
 .ss-setup ol { list-style: decimal; }
@@ -106,6 +108,16 @@ body:not(.ui-light) .ss-setup button.ss-primary { background: #65bbff; }
     text-transform: uppercase;
     color: var(--ui-text-muted, #94a3b8);
 }
+.ss-setup.ss-library .ss-md-h {
+    margin: .85rem 0 .3rem;
+    font-size: .98rem;
+    font-weight: 650;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
+    font-family: inherit;
+}
+.ss-setup.ss-library .ss-md-h:first-child { margin-top: .15rem; }
 .ss-setup.ss-library .ss-code {
     border-radius: 12px;
 }

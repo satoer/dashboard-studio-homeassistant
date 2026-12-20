@@ -1,6 +1,6 @@
 class ArrowWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: "Arrow", label: "Arrow / Line", icon: "ph-arrow-right", category: "Graphics", color_dark: "hsl(20, 80%, 65%)", color_light: "hsl(20, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
+        return { shortName: "Arrow", label: "Arrow / Line", icon: "ph-arrow-right", category: "Graphics", color_dark: "hsl(20, 80%, 65%)", color_light: "hsl(20, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
     }
 
     static get globalSettings() {

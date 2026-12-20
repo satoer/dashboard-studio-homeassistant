@@ -42,6 +42,26 @@
   },
   "releases": [
     {
+      "version": "3.0.1",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "title": "Improved: SmartSVG AI prompt",
+          "description": "The prompt now explains how to avoid duplicate backgrounds and make widgets preview more clearly in SVG viewers.",
+          "tags": [
+            44
+          ]
+        },
+        {
+          "title": "Fixed: Special characters in SmartSVG imports",
+          "description": "Imported formulas and companion scripts now keep symbols such as <, > and & intact.",
+          "tags": [
+            42
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.0",
       "date": "2026-12-20",
       "changes": [

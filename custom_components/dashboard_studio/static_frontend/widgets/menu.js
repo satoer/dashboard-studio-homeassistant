@@ -1,6 +1,6 @@
 class MenuWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Menu", shortName: "Menu", icon: "ph-list", category: "Layout", color_dark: "hsl(280, 80%, 65%)", color_light: "hsl(280, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
+        return { label: "Menu", shortName: "Menu", icon: "ph-list", category: "Layout", color_dark: "hsl(280, 80%, 65%)", color_light: "hsl(280, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
     }
 
     /** Keys for BaseWidget.getIconStyleSchema / applyIconStyleToElement (on state). */

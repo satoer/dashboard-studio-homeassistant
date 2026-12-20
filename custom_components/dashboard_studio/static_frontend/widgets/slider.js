@@ -1,6 +1,6 @@
 class SliderWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Slider", shortName: "Slider", icon: "ph-sliders-horizontal", category: "Control", color_dark: "hsl(240, 80%, 65%)", color_light: "hsl(240, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
+        return { label: "Slider", shortName: "Slider", icon: "ph-sliders-horizontal", category: "Control", color_dark: "hsl(240, 80%, 65%)", color_light: "hsl(240, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
     }
 
     /** Remap raw slider value to display range when customDisplayRange is enabled (MQTT/output unchanged). */

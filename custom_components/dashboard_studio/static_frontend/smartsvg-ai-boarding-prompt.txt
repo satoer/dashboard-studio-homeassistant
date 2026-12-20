@@ -5,6 +5,7 @@ Use this specification to create or revise a Dashboard Studio 3 SmartSVG. The us
 OUTPUT AND FILE FORMAT
 
 - Return the complete SVG in one fenced code block with language svg. Include concise connection or installation steps if the widget requires them. For a revision, keep compatible field, action, repeater and SVG element IDs so existing connections can survive. Honor the requested changes and preserve unrelated artwork and metadata.
+- Keep the SVG canvas transparent. Dashboard Studio already provides the widget container, background and padding. Never draw a background panel, border or frame around the entire widget, even if it has several sections. This also applies to slightly inset panels and backgrounds set with CSS.
 - Use one root <svg xmlns="http://www.w3.org/2000/svg" viewBox="minX minY W H" overflow="hidden">. Replace all four placeholders with numbers. The origin may be nonzero, fractional or negative. W and H must be positive. Keep a plain SVG fallback visually meaningful before live behaviors apply. Use <title> and <desc> when useful.
 - Make the first child <metadata id="ds-svg-config"><![CDATA[ … ]]></metadata>. Omit the metadata type attribute. Inside CDATA use strict JSON with double-quoted keys and strings, no comments, trailing commas, or ellipses. Use normal characters such as & inside the JSON, and XML-escape text and attributes outside CDATA. If the JSON contains the literal CDATA closing sequence, split it as ]]]]><![CDATA[> so the combined text remains valid. Encode newlines inside JSON strings as \n. If a JSON string contains </metadata, escape the slash as <\/metadata to keep the metadata parser from ending the block early.
 - Draw directly with SVG elements, groups and local defs such as gradients, masks and clip paths. Use unique, stable, case-sensitive IDs, preferably starting with a letter. Local references such as url(#tankClip) and href="#symbol" stay inside the SVG. Keep embedded styles scoped to the drawing and use unique names for keyframes. Do not rely on scripts, event-handler attributes, HTML/foreignObject, external stylesheets or fonts, network calls from the drawing, or DOM access. Use declared SmartSVG behaviors, topic connections and companion code for those jobs. Keep artwork light enough for repeated dashboard rendering. Community uploads have a 200 KiB limit.
@@ -16,6 +17,11 @@ ZERO OUTER MARGIN (REQUIRED)
 - Find the leftmost, topmost, rightmost and bottommost painted points after transforms, masking and clipping. Include the outer half of each stroke, line caps, joins, text, markers, glows and shadows. Exclude unused definitions, transparent hit areas, construction guides and permanently hidden layers. Never add a dummy rectangle to force the size.
 - Use the union of every visible state and the full motion range. Check rotation around the actual pivot, all intermediate animation positions, full progress, both slider endpoints and every bend along the knob path. Include the last reserved repeater position. An individual frame may have extra space where a moving part will travel. Do not crop motion to make that frame tighter.
 - Set minX = left, minY = top, W = right - left and H = bottom - top. Preserve the drawing coordinates and behavior pivots when tightening an existing SVG. Round outward only when necessary to avoid clipping. A circle at (20, 20) with radius 20 and stroke width 2 needs viewBox="-1 -1 42 42".
+
+PLAIN SVG PREVIEWS
+
+- Plain viewers and galleries may show all layers at once. For mutually exclusive visibility or state groups that overlap, put the group matching the default input last among those groups in SVG document order. If the design already uses an inner card, make its background the first child of that group. Use an opaque fill (fill-opacity="1", with stop-opacity="1" on every gradient stop) covering the other states so their labels and icons cannot show through. Keep the background inside the group so it disappears with that state. Never add a widget-wide backdrop or force a transparent design opaque.
+- For looping CSS animations that slide through a clipPath, place the moving artwork inside the root viewBox in both its base geometry and its 0% keyframe. Choose a visible starting pose so viewers that ignore animation or measure the first frame show the artwork without extra margins. Reset off-screen only while invisible, then slide back through the clip. Match the 100% pose to 0% for a seamless loop. Preserve the timing and endpoints of input-driven animation behaviors.
 
 METADATA AND WIDGET SETTINGS
 
@@ -31,6 +37,7 @@ THEME, TYPOGRAPHY AND DESIGN SYSTEM
 - In blueprint color defaults, stops and formula color literals use @name, such as @accent. In SVG paint use var(--ds-name, fallback), keeping exactly the same case, such as fill="var(--ds-onAccent, #083344)". Static artwork should be legible if the CSS variable is absent. Use font-family="var(--ds-font, Inter, sans-serif)" for text that should follow SVG Typography. Test light and dark contrast. Use onAccent for text on accent fills and text or onSurface on regular panels.
 - Theme tokens with dark fallbacks for standalone artwork:
   background #102447, backgroundAccent #020c1f, surface #0f2e52, surfaceAlt #010e26, surfaceHover #334155, overlay #0f172a, text #f8fafc, textMuted #94a3b8, onSurface #f8fafc, onAccent #083344, accent #67e8f9, accentSoft #22d3ee, accentSecondary #06b6d4, accentOff #1e3a5f, controlOff #475569, thumb #ffffff, border #1e3a5f, borderAccent #1a3869, icon #c7d9ff, iconAccent #233b70, iconMuted #64748b, success #22c55e, warning #f59e0b, danger #ef4444, glow #06b6d4, link #22d3ee, placeholder #64748b, markerTint1 #b06d7f, markerTint2 #b89f5c, markerTint3 #6f7eb8, markerTint4 #3d9590.
+- Use --ds-panel-bg or --ds-inset-bg only when the widget contains multiple distinct elements. Give individual cards, rows or controls their own backgrounds where useful. Leave the gaps between them transparent.
 - Dashboard Studio already provides SVG Design System settings. For interface parts that should inherit them, use the following variable names, each prefixed with --ds-:
   Panels use panel-bg, panel-opacity, panel-radius, panel-border, panel-border-width, panel-border-opacity.
   Insets use inset-bg, inset-opacity, inset-radius.
@@ -81,7 +88,7 @@ REPEATERS
 
 SETUP, PORTABLE TOPICS AND COMPANION CODE
 
-- setup.instructions is a Markdown string displayed by the Instructions button. Say exactly which readings to bind and which commands to set. For an existing device, include short instructions without companion scripts. For an external API, custom calculation or scheduled publication that needs a platform, include installation instructions and the code for the requested platform. Offer both Homey and Home Assistant when asked for platform-independent setup. Validate data before publishing. Use replaceable public settings and keep API keys, passwords, private URLs and device identifiers out of the SVG and its example code.
+- setup.instructions is a Markdown string displayed by the Instructions button. Use ## Heading for headings. Say exactly which readings to bind and which commands to set. For an existing device, include short instructions without companion scripts. For an external API, custom calculation or scheduled publication that needs a platform, include installation instructions and the code for the requested platform. Offer both Homey and Home Assistant when asked for platform-independent setup. Validate data before publishing. Use replaceable public settings and keep API keys, passwords, private URLs and device identifiers out of the SVG and its example code.
 - setup.code is an array of {"format":"…","source":"…"} objects. Valid format IDs are homey-homeyscript, ha-script, ha-automation, and ha-rest. Use each once at most. Put real JavaScript or YAML in source with JSON-escaped newlines. Code is shown to the user to install. It does not execute on import. Use [[ds:prefix]] for the instance prefix in event publishers. Define setup.topics.prefix when using the token. Use it in publishers when connections are defined. A ha-rest block supplies REST configuration and need not include the prefix if it only defines a service. State where each block goes and how to schedule it. Do not fetch an API from inside the SVG.
 - setup.topics is an object shaped like:
   {"prefix":"probe-readings","batch":true,"connections":{"unit":{"suffix":"unit"}},"repeaters":{"probes":{"prefix":"probe","autoFill":true,"count":true,"connections":{"label":{"suffix":"name"},"reading":{"suffix":"reading","formula":"round(value, 1)"}}}}}
@@ -92,11 +99,11 @@ SETUP, PORTABLE TOPICS AND COMPANION CODE
 - Home Assistant publishes using action: dashboard_studio.send with data.topic set to "homeassistant/event/<prefix>-<suffix>" and data.value set to the payload. A full script/automation can loop over suffix/value pairs. When an HTTP response is needed, define a rest_command in ha-rest and call it in the automation with response_variable, validating the response before the start marker. Include real public endpoints only for a task that needs them, with a reasonable refresh interval. For MQTT or Node-RED use the dashboard's ordinary topic bindings for incoming data and Output Topic for commands.
 - A publisher may send fictional values in an example. In the actual answer, distinguish definitions that go in the SVG, installation actions on the user's hub and bindings that the recipient chooses after importing.
 
-EXAMPLE 1 - DEVICE CARD WITH LOCAL CONTROLS
+EXAMPLE 1 - DEVICE CONTROLS ON A TRANSPARENT CANVAS
 
 This drawing needs only a device's existing topics. It demonstrates a shared numeric value across steps, a slider and its fill, a toggle, display labels, an editable chart color and a default trend. An imported widget can try the controls locally. Instructions explain which sidebar connections to make.
 
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.5 0.5 279 141" overflow="hidden" font-family="var(--ds-font, Inter, sans-serif)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="13 7 254 126" overflow="hidden" font-family="var(--ds-font, Inter, sans-serif)">
   <metadata id="ds-svg-config"><![CDATA[
 {
   "version": 1,
@@ -289,8 +296,8 @@ This drawing needs only a device's existing topics. It demonstrates a shared num
   }
 }
 ]]></metadata>
-  <rect x="1" y="1" width="278" height="140" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0f2e52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1e3a5f)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
-  <text id="titleText" x="14" y="27" font-size="16" fill="var(--ds-text, #f8fafc)">Ventilation</text>
+  <rect x="13" y="7" width="4" height="24" rx="2" fill="var(--ds-accent, #67e8f9)"/>
+  <text id="titleText" x="25" y="27" font-size="16" fill="var(--ds-text, #f8fafc)">Ventilation</text>
   <text id="speedText" x="265" y="27" text-anchor="end" font-size="20" fill="var(--ds-text, #f8fafc)">45%</text>
   <path id="trendGraph" d="M16 73 L62 64 L108 69 L154 57 L210 51 L263 58" fill="none" stroke="var(--svg-trend, #67e8f9)"/>
   <path id="speedTrack" d="M20 92 H260" fill="none" stroke="var(--ds-controlOff, #475569)" stroke-width="6" stroke-linecap="round"/>
@@ -313,7 +320,7 @@ This drawing needs only a device's existing topics. It demonstrates a shared num
 
 EXAMPLE 2 - AUTOMATIC LIST
 
-This example uses one repeated SVG group, a shared unit, a field-level binding formula, two sample items, a coordinated count and both kinds of companion publisher. The code just publishes sample data. Replace the sample rows at the source for a real project.
+This example uses one repeated SVG group, a shared unit, a field-level binding formula, two sample items, a coordinated count and both kinds of companion publisher. The code just publishes sample data. Replace the sample rows at the source for a real project. Each probe row has its own background. The space around and between rows stays transparent.
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0.5 6.5 259 92" overflow="hidden" font-family="var(--ds-font, Inter, sans-serif)">
   <metadata id="ds-svg-config"><![CDATA[
@@ -464,6 +471,8 @@ This example uses one repeated SVG group, a shared unit, a field-level binding f
 
 FINAL CHECK BEFORE RETURNING THE WIDGET
 
+- Check the plain SVG with animations disabled and at 0% for overlapping states and empty margins. In SmartSVG, check that each state can appear, controls remain clickable and the full motion still fits.
+- Check that no shape, group or CSS rule adds a shared backdrop or frame around the whole widget. Remove any such backdrop or frame before measuring the artwork.
 - Verify zero outer margin after the last edit. Each viewBox edge must touch visible paint in at least one valid state or frame, and no painted part may extend beyond it. If an edge has an unused strip, tighten the viewBox. If paint would be clipped, expand only to that paint. Do not rely on overflow="hidden" or ask the user to run Auto Size.
 - Check XML and JSON, all IDs and local references, existing field types, action links, slider targets, allowed category names and the canonical CDATA wrapper. Keep existing IDs and references compatible when revising a supplied design.
 - Test realistic defaults, absent values, min/max inputs, long translations, both themes, and small sizes. For a repeater, check the last reserved item and how it looks with zero rows and extra rows. For controls check positive and negative steps, local state, and the separate command and feedback bindings.

@@ -82,30 +82,39 @@
         return d;
     }
 
-    // Only the following inline tokens and list elements can create DOM nodes.
+    // Only the following inline tokens, headings and list elements can create DOM nodes.
+    function fillInline(node, value) {
+        const re = /\*\*([^*]+)\*\*|\*([^*]+)\*|\x60([^\x60]+)\x60|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi;
+        let last = 0, m;
+        while ((m = re.exec(value))) {
+            node.append(value.slice(last, m.index));
+            if (m[5]) {
+                const a = el(node, 'a', m[4]);
+                a.href = m[5];
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+            } else el(node, m[1] ? 'strong' : m[2] ? 'em' : 'code', m[1] || m[2] || m[3]);
+            last = re.lastIndex;
+        }
+        node.append(value.slice(last));
+    }
     function markdown(parent, text) {
         parent.replaceChildren();
         let list;
         for (const line of String(text || '').split(/\r?\n/)) {
+            const heading = /^\s{0,3}#{1,6}\s+(.*)$/.exec(line);
+            if (heading) {
+                list = null;
+                const title = heading[1].replace(/\s+#+\s*$/, '').trim();
+                if (title) fillInline(el(parent, 'h4', '', 'ss-md-h'), title);
+                continue;
+            }
             const match = /^\s*([-*]|\d+\.)\s+/.exec(line);
             const tag = match && (match[1].endsWith('.') ? 'ol' : 'ul');
             if (!tag) list = null;
             else if (!list || list.localName !== tag) list = el(parent, tag);
             const p = el(list || parent, list ? 'li' : 'p');
-            const value = match ? line.slice(match[0].length) : line;
-            const re = /\*\*([^*]+)\*\*|\*([^*]+)\*|\x60([^\x60]+)\x60|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi;
-            let last = 0, m;
-            while ((m = re.exec(value))) {
-                p.append(value.slice(last, m.index));
-                if (m[5]) {
-                    const a = el(p, 'a', m[4]);
-                    a.href = m[5];
-                    a.target = '_blank';
-                    a.rel = 'noopener noreferrer';
-                } else el(p, m[1] ? 'strong' : m[2] ? 'em' : 'code', m[1] || m[2] || m[3]);
-                last = re.lastIndex;
-            }
-            p.append(value.slice(last));
+            fillInline(p, match ? line.slice(match[0].length) : line);
         }
     }
 
@@ -121,7 +130,7 @@
             el(fragment, 'span', m[0], 'ss-t' + m.findIndex((v,i) => i && v !== undefined));
             last = re.lastIndex;
         }
-        fragment.append(source.slice(last) + '\n');
+        fragment.append(source.slice(last));
         pre.replaceChildren(fragment);
     }
 
@@ -452,7 +461,7 @@
         }
         function paint() {
             gutter.textContent = area.value.split('\n').map((_, i) => i + 1).join('\n') + '\n';
-            highlight(backdrop, area.value, block.format);
+            highlight(backdrop, area.value + '\n', block.format);
             scroll();
         }
         area.oninput = () => { save(area.value); paint(); };
@@ -590,6 +599,7 @@
         area.oninput = () => { refreshInstructions(); save(area); };
         refreshInstructions();
         for (const spec of [
+            ['Heading', 'ph-text-h', '## ', ''],
             ['Bold', 'ph-text-b', '**', '**'],
             ['Italic', 'ph-text-italic', '*', '*'],
             ['Bullet list', 'ph-list-bullets', '- ', ''],

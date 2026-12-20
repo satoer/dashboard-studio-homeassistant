@@ -1,4 +1,4 @@
-window.DASHBOARD_VERSION = "3.0.0";
+window.DASHBOARD_VERSION = "3.0.2";
 window.LATEST_MIGRATION_VERSION = "2.4.0";
 // Platform build number (Home Assistant publisher stamps this); 0 = no build, shown only in the About box.
 window.DASHBOARD_BUILD = 1;
