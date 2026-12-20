@@ -42,6 +42,20 @@
   },
   "releases": [
     {
+      "version": "3.0.2",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "title": "Fixed: SmartSVG imports and formulas",
+          "description": "SmartSVG instructions and copied scripts now keep special characters intact. Formulas now accept true and false.",
+          "tags": [
+            42,
+            41
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.1",
       "date": "2026-12-20",
       "changes": [

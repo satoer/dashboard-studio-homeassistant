@@ -796,7 +796,7 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.1",
+            version: "3.0.2",
             date: "2026-12-20"
         };
     }
@@ -1004,13 +1004,17 @@ class SmartSvgWidget extends BaseWidget {
     /** Decodes standard XML character entities emitted inside <metadata> JSON strings. */
     static _decodeXmlEntities(str) {
         if (typeof str !== 'string' || str.indexOf('&') === -1) return str;
-        return str
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .replace(/&apos;/g, "'")
-            .replace(/&amp;/g, '&');
+        // One XML layer only. For example, &amp;#38; represents the literal text &#38;.
+        const named = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+        return str.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-fA-F]+);/g, (entity, key) => {
+            if (key[0] !== '#') return named[key];
+            const n = key[1] === 'x' ? parseInt(key.slice(2), 16) : Number(key.slice(1));
+            if (n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff)
+                || (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff)) {
+                return String.fromCodePoint(n);
+            }
+            return entity;
+        });
     }
 
     static normalizeBlueprint(raw) {
@@ -1310,6 +1314,14 @@ class SmartSvgWidget extends BaseWidget {
         while (i < len && /\s/.test(str.charAt(i))) i++;
         if (i >= len || str.charAt(i) !== '{') return null;
 
+        // XML serializers may escape the JSON quotes. Isolate the leading
+        // text node before scanning braces, which can occur inside scripts.
+        if (/^\{\s*&(?:quot|#0*34|#x0*22);/.test(str.slice(i))) {
+            const nextTag = str.indexOf('<', i);
+            const text = str.slice(i, nextTag < 0 ? len : nextTag).trimEnd();
+            if (text.endsWith('}')) return { jsonText: text, endIndex: i + text.length };
+        }
+
         const start = i;
         let depth = 0;
         let inString = false;
@@ -1448,7 +1460,8 @@ class SmartSvgWidget extends BaseWidget {
                 const extracted = SmartSvgWidget._extractBalancedJsonObject(tail);
                 if (extracted) {
                     try {
-                        const parsed = JSON.parse(extracted.jsonText);
+                        // Stripping the metadata element can leave XML-escaped text behind.
+                        const parsed = JSON.parse(SmartSvgWidget._stripCdata(extracted.jsonText));
                         if (parsed && parsed.version != null && SmartSvgWidget._isValidBlueprintObject(parsed)) {
                             blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
                             cleanSvgMarkup = src.slice(0, afterSvgIdx) + tail.slice(extracted.endIndex);

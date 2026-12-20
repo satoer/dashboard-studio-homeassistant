@@ -1,6 +1,6 @@
 /**
  * Expression engine for Payload Formulas (binding transforms).
- * Supports numbers, quoted strings, hex color literals, and @theme-token literals.
+ * Supports numbers, booleans, quoted strings, hex color literals, and @theme-token literals.
  * `+` adds numbers or concatenates when either side is a string.
  * Safari 12-safe: no optional chaining, no nullish coalescing.
  */
@@ -159,7 +159,7 @@ const FormulaEngine = (function () {
         if (ev.type === 'number') {
             return Number.isFinite(ev.v) ? { v: ev.v, type: 'number' } : { failed: true };
         }
-        if (ev.type === 'string') {
+        if (ev.type === 'string' || ev.type === 'boolean') {
             const numRes = toNumber(ev.v);
             if (!numRes.failed && Number.isFinite(numRes.v)) {
                 return { v: numRes.v, type: 'number' };
@@ -225,14 +225,11 @@ const FormulaEngine = (function () {
         if (l.type === 'string' && r.type === 'string') {
             if (String(l.v).trim().toLowerCase() === String(r.v).trim().toLowerCase()) return true;
         }
-        if ((l.type === 'number' || l.type === 'string') && (r.type === 'number' || r.type === 'string')) {
-            const ln = coerceEvalNodeToNumber(l);
-            const rn = coerceEvalNodeToNumber(r);
-            if (!ln.failed && !rn.failed) return ln.v === rn.v;
-        }
         if (l.type === 'color' && r.type === 'color') return l.v === r.v;
         if (l.type === 'token' && r.type === 'token') return l.v === r.v;
-        return false;
+        const ln = coerceEvalNodeToNumber(l);
+        const rn = coerceEvalNodeToNumber(r);
+        return !ln.failed && !rn.failed && ln.v === rn.v;
     }
 
     function normalize(raw) {
@@ -463,6 +460,10 @@ const FormulaEngine = (function () {
             this.advance();
             if (name === 'value') {
                 return { t: 'var', v: 'value' };
+            }
+            const lower = name.toLowerCase();
+            if (lower === 'true' || lower === 'false') {
+                return { t: 'bool', v: lower === 'true' };
             }
             if (!ALLOWED_FUNCS[name]) {
                 return { error: 'Unknown identifier: ' + name };
@@ -1299,6 +1300,7 @@ const FormulaEngine = (function () {
     function evalAst(node, scope) {
         if (!node || node.error) return { failed: true };
 
+        if (node.t === 'bool') return { v: node.v, type: 'boolean' };
         if (node.t === 'num') return { v: node.v, type: 'number' };
         if (node.t === 'str') return { v: node.v, type: 'string' };
         if (node.t === 'color') return { v: node.v, type: 'color' };
