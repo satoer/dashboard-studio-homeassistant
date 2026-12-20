@@ -42,6 +42,33 @@
   },
   "releases": [
     {
+      "version": "3.0.4",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "title": "Improved: Importing AI-generated widgets",
+          "description": "SmartSVG now keeps settings and instructions more reliably when you import AI-generated widgets.",
+          "tags": [
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "version": "3.0.3",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "title": "Fixed: Sharing SmartSVG widgets online",
+          "description": "SmartSVG now shows which lines may contain private information and lets you choose whether to share anyway.",
+          "tags": [
+            39,
+            50
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.2",
       "date": "2026-12-20",
       "changes": [

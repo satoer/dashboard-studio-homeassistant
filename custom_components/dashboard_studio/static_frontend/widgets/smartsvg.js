@@ -796,7 +796,7 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.2",
+            version: "3.0.4",
             date: "2026-12-20"
         };
     }
@@ -1291,13 +1291,65 @@ class SmartSvgWidget extends BaseWidget {
                 error('Use {{/event/[[ds:prefix]]-suffix}} for shared formula topics in ' + row.input);
             }
         }
-        if (SmartSvgWidget.setupPrivacyRisk(setup)) notes.push('Check setup text for private URLs or credentials before sharing.');
-        return { issues, notes };
+        const warnings = SmartSvgWidget.setupWarnings(setup);
+        return { issues, notes, warnings };
     }
 
-    static setupPrivacyRisk(setup) {
-        const text = JSON.stringify(setup || {});
-        return /(?:api[_-]?key|coingecko_key|access[_-]?token|password|secret|authorization|[?&](?:token|key))["'\\\s]*[:=]\s*["'\\]*[a-z0-9._-]{5,}|https?:\/\/(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|[\w-]+\.local\b)/i.test(text);
+    static setupWarnings(setup) {
+        const warnings = [];
+        if (!setup) return warnings;
+        const credential = /((?:api[_-]?key|coingecko_key|access[_-]?token|password|secret|authorization|[?&](?:token|key))["']?\s*[:=](?!=)\s*(?:(?:Bearer|Basic)\s+)?)("[^"]+"|'[^']+'|\x60[^\x60]+\x60|[^\s"'\x60,;}&]+)/gi;
+        const address = /https?:\/\/(?:localhost\b|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|[\w-]+\.local\b)[^\s"'<>]*/gi;
+        const scan = (label, text) => {
+            if (!text) return;
+            text.split(/\r\n?|\n/).forEach((line, index) => {
+                const reasons = new Set();
+                const snippet = line.replace(credential, (match, key, value) => {
+                    if (/^(['"])\{\{\s*[\w.]+\s*\}\}\1$/.test(value)) return match;
+                    if (/^(['"])YOUR_(?:[A-Z0-9]+_)*API_KEY\1$/.test(value)) {
+                        reasons.add('API key placeholder');
+                        return match;
+                    }
+                    reasons.add('Possible credential');
+                    const q = /^["'\x60]/.test(value) ? value[0] : '';
+                    return key + q + '••••••' + q;
+                }).replace(address, () => {
+                    reasons.add('Private address');
+                    return '[private URL]';
+                });
+                if (reasons.size) warnings.push({
+                    label, line: index + 1, snippet, reason: Array.from(reasons).join(' · '),
+                    placeholderOnly: reasons.size === 1 && reasons.has('API key placeholder')
+                });
+            });
+        };
+        scan('Instructions', setup.instructions);
+        for (const block of setup.code || []) scan(SmartSvgWidget.setupFormats[block.format] || 'Code', block.source);
+        if (setup.topics) {
+            for (const row of TopicRepeaters.fields(setup.topics)) scan('Formula · ' + row.input, row.formula);
+        }
+        return warnings;
+    }
+
+    static setupWarningPanel(warnings, local = false) {
+        const panel = document.createElement('div');
+        panel.className = 'svg-share-warning';
+        const add = (tag, text) => {
+            const node = document.createElement(tag);
+            node.textContent = text;
+            panel.appendChild(node);
+        };
+        add('strong', 'Check Before Sharing');
+        if (warnings.every(item => item.placeholderOnly)) {
+            add('p', 'These lines look like examples. You can proceed if the placeholders are still in place. Anyone who downloads the widget can read this code.');
+        } else add('p', local
+            ? 'The exported SVG will include the original values. Only this preview hides them.'
+            : 'Sharing publishes the original values on satoer.com. Only this preview hides them. Replace private values in Docs before sharing.');
+        for (const item of warnings) {
+            add('b', item.label + ' · Line ' + item.line + ' · ' + item.reason);
+            add('code', item.snippet);
+        }
+        return panel;
     }
 
     static loadSetup() {
@@ -1312,6 +1364,16 @@ class SmartSvgWidget extends BaseWidget {
         let i = 0;
         const len = str.length;
         while (i < len && /\s/.test(str.charAt(i))) i++;
+        // Some exporters remove the metadata tags but leave the CDATA sections.
+        if (str.startsWith('<![CDATA[', i)) {
+            const start = i;
+            do {
+                const end = str.indexOf(']]>', i + 9);
+                if (end < 0) return null;
+                i = end + 3;
+            } while (str.startsWith('<![CDATA[', i));
+            return { jsonText: str.slice(start, i), endIndex: i };
+        }
         if (i >= len || str.charAt(i) !== '{') return null;
 
         // XML serializers may escape the JSON quotes. Isolate the leading
@@ -1399,6 +1461,19 @@ class SmartSvgWidget extends BaseWidget {
         return '<![CDATA[\n' + safe + '\n]]>';
     }
 
+    static _parseBlueprintJson(text) {
+        try {
+            return JSON.parse(text);
+        } catch (error) {
+            // Generated RSS scripts sometimes escape regex brackets only once
+            // in JSON. Preserve already paired backslashes and all other fields.
+            const repaired = text.replace(/"source"\s*:\s*"(?:[^"\\]|\\.)*"/g, field =>
+                field.replace(/\\\\|\\[\[\]]/g, pair => pair === '\\\\' ? pair : '\\' + pair));
+            if (repaired === text) throw error;
+            return JSON.parse(repaired);
+        }
+    }
+
     static parseSvgBlueprint(rawSvg) {
         const src = typeof rawSvg === 'string' ? rawSvg : '';
         if (!SmartSvgWidget._bpCacheMap) SmartSvgWidget._bpCacheMap = new Map();
@@ -1418,7 +1493,7 @@ class SmartSvgWidget extends BaseWidget {
             const jsonText = SmartSvgWidget._stripCdata(m[1]);
             if (jsonText) {
                 try {
-                    const parsed = JSON.parse(jsonText);
+                    const parsed = SmartSvgWidget._parseBlueprintJson(jsonText);
                     blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
                 } catch (e) {
                     error = e && e.message ? e.message : 'Invalid SVG metadata JSON';
@@ -1430,45 +1505,47 @@ class SmartSvgWidget extends BaseWidget {
             cleanSvgMarkup = start.replace(/\r?\n  $/, '') + src.slice(m.index + m[0].length);
         }
 
-        // Tier 2: Generic <metadata> tag containing valid blueprint JSON (e.g. missing id).
+        // A stripped ID or wrapper makes unrelated SVG metadata possible.
+        // Only report failures for recognizable Dashboard Studio configurations.
+        function readFallback(payload, requireVersion) {
+            const text = SmartSvgWidget._stripCdata(payload);
+            if (text.charAt(0) !== '{') return false;
+            let parsed;
+            try {
+                parsed = SmartSvgWidget._parseBlueprintJson(text);
+                if ((requireVersion && parsed.version == null) || !SmartSvgWidget._isValidBlueprintObject(parsed)) return false;
+                blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
+                error = null;
+                return true;
+            } catch (e) {
+                if (parsed || (/"version"\s*:/.test(text) && /"(?:setup|repeaters|behaviors|inputs)"\s*:/.test(text))) {
+                    error = 'SmartSVG configuration: ' + e.message;
+                }
+                return false;
+            }
+        }
+
+        // Tier 2: Generic metadata without the Dashboard Studio ID.
         if (!matched) {
             const anyMetaRegex = /<metadata\b[^>]*>([\s\S]*?)<\/metadata>/gi;
             let metaMatch;
             while ((metaMatch = anyMetaRegex.exec(src)) !== null) {
-                const candidate = SmartSvgWidget._stripCdata(metaMatch[1]);
-                if (!candidate || candidate.charAt(0) !== '{') continue;
-                try {
-                    const parsed = JSON.parse(candidate);
-                    if (SmartSvgWidget._isValidBlueprintObject(parsed)) {
-                        blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
-                        cleanSvgMarkup = src.slice(0, metaMatch.index) + src.slice(metaMatch.index + metaMatch[0].length);
-                        matched = true;
-                        break;
-                    }
-                } catch (_err) {
-                    // Ignore non-blueprint metadata blocks.
-                }
+                if (!readFallback(metaMatch[1], false)) continue;
+                cleanSvgMarkup = src.slice(0, metaMatch.index) + src.slice(metaMatch.index + metaMatch[0].length);
+                matched = true;
+                break;
             }
         }
 
-        // Tier 3: Bare blueprint JSON right after opening <svg ...> when <metadata> tags were stripped.
+        // Tier 3: Leading JSON or CDATA after the metadata tags were stripped.
         if (!matched) {
             const svgOpenMatch = src.match(/<svg\b[^>]*>/i);
             if (svgOpenMatch) {
                 const afterSvgIdx = svgOpenMatch.index + svgOpenMatch[0].length;
                 const tail = src.slice(afterSvgIdx);
                 const extracted = SmartSvgWidget._extractBalancedJsonObject(tail);
-                if (extracted) {
-                    try {
-                        // Stripping the metadata element can leave XML-escaped text behind.
-                        const parsed = JSON.parse(SmartSvgWidget._stripCdata(extracted.jsonText));
-                        if (parsed && parsed.version != null && SmartSvgWidget._isValidBlueprintObject(parsed)) {
-                            blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
-                            cleanSvgMarkup = src.slice(0, afterSvgIdx) + tail.slice(extracted.endIndex);
-                        }
-                    } catch (_err) {
-                        // Ignore invalid leading text.
-                    }
+                if (extracted && readFallback(extracted.jsonText, true)) {
+                    cleanSvgMarkup = src.slice(0, afterSvgIdx) + tail.slice(extracted.endIndex);
                 }
             }
         }
@@ -1661,8 +1738,8 @@ class SmartSvgWidget extends BaseWidget {
     // Run only at editor boundaries. Keep references to the original behavior
     // objects so the Studio inspector can jump directly to a broken connection.
     static reviewSvgSave(markup, bp) {
-        const { issues, notes } = SmartSvgWidget.reviewSetup(bp);
-        const result = { issues, notes, category: SmartSvgWidget.categoryAdvice(bp.meta && bp.meta.categories) };
+        const { issues, notes, warnings = [] } = SmartSvgWidget.reviewSetup(bp);
+        const result = { issues, notes, warnings, category: SmartSvgWidget.categoryAdvice(bp.meta && bp.meta.categories) };
         const parts = SmartSvgWidget._saveRoot(markup);
         if (!parts) {
             issues.push({ text: 'Start the drawing with an SVG root element.' });
@@ -1773,15 +1850,15 @@ class SmartSvgWidget extends BaseWidget {
         if (opts.library && typeof opts.library === 'object') {
             bp.meta.library = SmartSvgWidget._cloneJson(opts.library);
         }
-        return SmartSvgWidget.shareableSvg(parsed.cleanSvgMarkup, bp);
+        return SmartSvgWidget.shareableSvg(parsed.cleanSvgMarkup, bp, opts.setupConfirmed);
     }
 
-    static shareableSvg(markup, bp) {
-        if (SmartSvgWidget.setupPrivacyRisk(bp.setup)) return '';
+    static shareableSvg(markup, bp, setupConfirmed = false) {
         let clean;
         try { clean = SmartSvgWidget.normalizeBlueprint(SmartSvgWidget._cloneJson(bp)); }
         catch (e) { return ''; }
-        if (SmartSvgWidget.reviewSvgSave(markup, clean).issues.length) return '';
+        const review = SmartSvgWidget.reviewSvgSave(markup, clean);
+        if (review.issues.length || (setupConfirmed !== true && review.warnings.some(item => !item.placeholderOnly))) return '';
         const scrub = function (node) {
             if (!node || typeof node !== 'object') return;
             Object.keys(node).forEach(function (k) {

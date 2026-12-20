@@ -2166,7 +2166,12 @@
             };
             setBadge('design', colors.length ? String(colors.length) : '');
             setBadge('settings', review.issues.length ? String(review.issues.length) : '');
-            setBadge('export', review.issues.length ? String(review.issues.length) : (review.notes.length ? '!' : ''));
+            const errors = review.issues.length;
+            const warnings = review.warnings.length + review.notes.length;
+            const count = errors || warnings;
+            const label = errors ? 'error' : 'warning';
+            setBadge('export', count ? count + ' ' + label + (count === 1 ? '' : 's') : '');
+            if (this._tabBadges.export) this._tabBadges.export.dataset.level = label;
         },
 
         _renderStagePreview: function () {
@@ -2200,8 +2205,8 @@
                 this._renderDescribeTab();
                 this._renderStagePreview();
             } else if (this._activeTab === 'export') {
-                this._renderExportTab();
                 this._renderStagePreview();
+                this._renderExportTab();
             }             else if (this._activeTab === 'library') this._renderLibraryTab();
             else if (this._activeTab === 'raw') this._renderRawTab();
             this._syncCanvasChrome();
@@ -9127,7 +9132,7 @@
             }
             pane.appendChild(modes);
             const review = SmartSvgWidget.reviewSvgSave(this._cleanMarkup, bp);
-            if (review.issues.length || review.notes.length || review.category) {
+            if (review.issues.length || review.warnings.length || review.notes.length || review.category) {
                 pane.appendChild(el('p', 'svg-studio-note', 'Export lists what to review before saving.'));
                 pane.appendChild(this._button('Open Export', 'review', () => {
                     this._activeTab = 'export';
@@ -9210,7 +9215,6 @@
             this._resetPreviewValues(false);
             this._previewMountSig = '';
             if (this._paneLibrary) delete this._paneLibrary.dataset.ready;
-            if (this._exportMain) delete this._exportMain.dataset.sig;
             this._activeTab = 'design';
             this._renderAll();
             this._showToast(label || 'SVG imported');
@@ -9390,15 +9394,23 @@
             const bp = this._blueprint;
             const review = SmartSvgWidget.reviewSvgSave(this._cleanMarkup, bp);
             const group = this._makeControlGroup({ title: 'Review', icon: 'ph-check-square', defaultCollapsed: false });
+            if (review.warnings.length) {
+                group.content.appendChild(SmartSvgWidget.setupWarningPanel(review.warnings));
+                group.content.appendChild(this._button('Review Setup in Docs', 'review', () => {
+                    this._fieldFocus = 'widget-setup';
+                    this._activeTab = 'docs';
+                    this._renderAll();
+                }, 'ph-arrow-up-right'));
+            }
             const lines = [];
             review.issues.forEach((issue) => lines.push({ kind: 'issue', issue: issue }));
             if (review.category) lines.push({ kind: 'note', text: review.category });
             review.notes.forEach((text) => lines.push({ kind: 'note', text: text }));
             this._layoutNotes().forEach((note) => lines.push({ kind: 'layout', note: note }));
-            if (!lines.length) group.content.appendChild(el('p', 'svg-studio-note', 'Ready to save. No connection or layout issues were found.'));
+            if (!lines.length && !review.warnings.length) group.content.appendChild(el('p', 'svg-studio-note', 'Ready to save. No connection or layout issues were found.'));
             lines.forEach((line) => {
                 if (line.kind === 'issue') {
-                    group.content.appendChild(this._button(line.issue.text, 'review', () => {
+                    group.content.appendChild(this._button('Error · ' + line.issue.text, 'review', () => {
                         if (line.issue.setup) {
                             this._fieldFocus = 'widget-setup';
                             this._activeTab = 'docs';
@@ -9418,7 +9430,7 @@
                         this._renderAll();
                     }, 'ph-arrow-up-right'));
                 } else {
-                    const text = line.kind === 'layout' ? line.note.text : line.text;
+                    const text = line.kind === 'layout' ? 'Layout · ' + line.note.text : 'Suggestion · ' + line.text;
                     group.content.appendChild(el('p', 'svg-studio-note', text));
                 }
             });
@@ -9436,15 +9448,12 @@
             const pane = this._exportMain;
             if (!pane) return;
             const meta = (this._blueprint.meta && typeof this._blueprint.meta === 'object') ? this._blueprint.meta : {};
-            const sig = JSON.stringify({
-                name: meta.name, author: meta.author, description: meta.description,
-                tags: meta.tags, categories: meta.categories, issues: this._checkConnections().length
-            });
-            if (pane.dataset.sig === sig && this._exportHandle) return;
+            // Keep unsaved creator fields when returning to an unchanged drawing.
+            const signature = JSON.stringify([this._cleanMarkup, this._blueprint]);
+            if (this._exportHandle?.signature === signature) return;
             if (this._exportHandle && typeof this._exportHandle.destroy === 'function') this._exportHandle.destroy();
             this._exportHandle = null;
             pane.replaceChildren();
-            pane.dataset.sig = sig;
             this._renderExportChecklist(pane);
             const info = this._makeControlGroup({ title: 'Widget Info', icon: 'ph-info', defaultCollapsed: false });
             const summary = [
@@ -9466,7 +9475,7 @@
             const studio = this._root;
             if (typeof SmartSvgWidget === 'undefined' || !SmartSvgWidget._ensureGalleryLoaded) return;
             SmartSvgWidget._ensureGalleryLoaded().then((gallery) => {
-                if (studio !== this._root || !gallery || typeof gallery.mountExport !== 'function') return null;
+                if (studio !== this._root || !pane.contains(host) || !gallery || typeof gallery.mountExport !== 'function') return null;
                 return gallery.mountExport({
                     embedHost: host,
                     readOnlyInfo: true,
@@ -9503,9 +9512,10 @@
                     }
                 });
             }).then((handle) => {
-                if (handle) this._exportHandle = handle;
+                if (handle && pane.contains(host)) {
+                    this._exportHandle = { signature, destroy: () => handle.destroy() };
+                }
             }).catch((err) => {
-                pane.dataset.sig = '';
                 host.appendChild(el('p', 'svg-studio-note', 'Export tools failed to load. ' + (err && err.message ? err.message : '')));
             });
         },
@@ -9641,7 +9651,6 @@
             this._resetPreviewValues(false);
             this._previewMountSig = '';
             if (this._paneLibrary) delete this._paneLibrary.dataset.ready;
-            if (this._exportMain) delete this._exportMain.dataset.sig;
             if (openDesign) this._activeTab = 'design';
             this._renderAll();
             this._syncHeaderMeta();

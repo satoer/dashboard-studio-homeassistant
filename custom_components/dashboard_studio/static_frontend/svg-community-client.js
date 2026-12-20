@@ -688,6 +688,7 @@
                 },
                 widgetId: opts.widgetId || '',
                 svg: opts.svg || '',
+                setupConfirmed: opts.setupConfirmed === true,
                 name: opts.name || '',
                 description: opts.description || '',
                 categories: Array.isArray(opts.categories) ? opts.categories : [],

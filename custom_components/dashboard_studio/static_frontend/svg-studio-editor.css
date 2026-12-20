@@ -1681,6 +1681,17 @@ body.edit-mode.ui-light .svg-studio-behavior-card.is-active-beh {
     line-height: 1.15rem;
 }
 
+.svg-studio-tab-badge[data-level] {
+    color: #281803;
+    background: #fbbf24;
+    white-space: nowrap;
+}
+
+.svg-studio-tab-badge[data-level="error"] {
+    color: #390609;
+    background: #fda4af;
+}
+
 .svg-studio-split {
     flex: 1 1 auto;
     min-height: 0;

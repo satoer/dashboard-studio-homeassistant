@@ -1195,12 +1195,16 @@
             if (!bp) return;
             const review = SmartSvgWidget.reviewSvgSave(markup, bp);
             const problem = parseError || review.issues[0]?.text;
-            if (problem) {
-                const message = problem + ' Review the drawing in SmartSVG Studio before exporting.';
-                if (typeof CustomDialog !== 'undefined') await CustomDialog.alert(message, 'Check SmartSVG');
-                else window.alert(message);
-                return;
-            }
+            const showError = (message, title = 'Cannot Share Widget') => {
+                const content = document.createElement('div');
+                content.className = 'svg-share-error';
+                content.textContent = message;
+                return CustomDialog.alert(content, title, { okLabel: 'Close' });
+            };
+            const problemMessage = problem && (problem + ' ' + (review.issues[0]?.setup
+                ? 'Fix the setup in Docs before exporting.'
+                : 'Correct the drawing in SmartSVG Studio before exporting.'));
+            if (problem && !embedded) return showError(problemMessage, 'Cannot Export Widget');
 
             const meta = (bp.meta && typeof bp.meta === 'object') ? bp.meta : {};
             const currentName = meta.name ? String(meta.name) : 'SmartSVG';
@@ -1242,7 +1246,7 @@
             const self = this;
             const closeExportDialog = () => {
                 if (embedded) return;
-                if (typeof DialogHost !== 'undefined') closeExportDialog();
+                if (typeof DialogHost !== 'undefined') DialogHost.close(EXPORT_HOST_ID);
             };
             const exportSpec = {
                 id: EXPORT_HOST_ID,
@@ -1259,6 +1263,9 @@
                     note.className = 'svg-export-note';
                     note.textContent = 'Your SVG is self-contained. Private Homey and MQTT device topic links and your secret Creator Key are never included when sharing.';
                     wrap.appendChild(note);
+                    if (!options.skipSuggestions && review.warnings.length) {
+                        wrap.appendChild(SmartSvgWidget.setupWarningPanel(review.warnings));
+                    }
                     if (!options.skipSuggestions && review.notes.length) {
                         const advice = document.createElement('details');
                         advice.className = 'svg-export-note';
@@ -1379,7 +1386,7 @@
                     if (!uploadStatus.allowed) {
                         const disabledMsg = document.createElement('div');
                         disabledMsg.className = 'svg-export-hint';
-                        disabledMsg.textContent = uploadStatus.reason + ' Press the Dashboard Studio logo at the top to open User Info and set your display name and Creator Key.';
+                        disabledMsg.textContent = uploadStatus.reason;
                         commBox.appendChild(disabledMsg);
                     } else {
                         if (isOwnedUpdate) {
@@ -1509,11 +1516,6 @@
                             who.textContent = 'Sharing as ' + profile.displayName + '. Manage your Creator Key in About & Dashboard Statistics -> User Info.';
                             commBox.appendChild(who);
                         }
-
-                        const ipNotice = document.createElement('div');
-                        ipNotice.className = 'svg-export-privacy';
-                        ipNotice.textContent = 'For spam and abuse protection, satoer.com logs the IP address of the server handling your upload.';
-                        commBox.appendChild(ipNotice);
                     }
 
                     wrap.appendChild(commBox);
@@ -1522,7 +1524,11 @@
                 buildFooter: function (footer) {
                     footer.classList.add('svg-export-footer');
 
-                    const commitMetaAndBuildSvg = (libraryOverride, community = false) => {
+                    const showExportError = () => showError(problemMessage ||
+                        'Could not build the SVG. Check the drawing and setup in SmartSVG Studio.', 'Cannot Export Widget');
+
+                    const commitMetaAndBuildSvg = (libraryOverride, community = false, setupConfirmed = false) => {
+                        if (problem) return null;
                         const finalName = String(state.name || '').trim() || currentName || 'SmartSVG';
                         const finalCats = state.categories.slice();
                         const finalTags = parseTagsInput(state.tagsText);
@@ -1538,7 +1544,7 @@
                         if (widget) {
                             SmartSvgWidget.updateWidgetSvgMeta(widget, patch);
                             const svgOut = SmartSvgWidget.buildExportSvg(widget, Object.assign({
-                                includeCurrentValues: !community
+                                includeCurrentValues: !community, setupConfirmed
                             }, patch));
                             return { svgOut: svgOut, name: finalName, desc: finalDesc, cats: finalCats, tags: finalTags };
                         }
@@ -1547,9 +1553,22 @@
                         bp.meta.categories = finalCats;
                         bp.meta.tags = finalTags;
                         if (libraryOverride) bp.meta.library = libraryOverride;
-                        const svgOut = SmartSvgWidget.shareableSvg(options.cleanMarkup || '', bp);
+                        const svgOut = SmartSvgWidget.shareableSvg(options.cleanMarkup || '', bp, setupConfirmed);
                         if (svgOut && typeof options.onMetaChange === 'function') options.onMetaChange(patch);
                         return { svgOut: svgOut, name: finalName, desc: finalDesc, cats: finalCats, tags: finalTags };
+                    };
+
+                    const prepareLocalExport = async () => {
+                        const flagged = review.warnings.some(item => !item.placeholderOnly);
+                        if (!problem && flagged && !await CustomDialog.confirmWithLabels(
+                            SmartSvgWidget.setupWarningPanel(review.warnings, true), 'Review Before Exporting', 'Proceed Anyway', 'Cancel'
+                        )) return null;
+                        const result = commitMetaAndBuildSvg(null, false, flagged);
+                        if (!result?.svgOut) {
+                            await showExportError();
+                            return null;
+                        }
+                        return result;
                     };
 
                     const cancelBtn = document.createElement('button');
@@ -1566,8 +1585,8 @@
                     saveMineBtn.innerHTML = '<i class="ph-bold ph-folder-plus"></i> Save to My SmartSVGs';
                     saveMineBtn.addEventListener('click', async () => {
                         if (!client) return;
-                        const res = commitMetaAndBuildSvg();
-                        if (!res || !res.svgOut) return;
+                        const res = await prepareLocalExport();
+                        if (!res) return;
                         saveMineBtn.disabled = true;
                         try {
                             await client.saveLocalSvg({
@@ -1597,9 +1616,9 @@
                         ? 'btn-tool ds-dialog-button primary'
                         : 'btn-tool ds-dialog-button';
                     copyBtn.innerHTML = '<i class="ph-bold ph-copy"></i> Copy';
-                    copyBtn.addEventListener('click', () => {
-                        const res = commitMetaAndBuildSvg();
-                        if (!res || !res.svgOut) return;
+                    copyBtn.addEventListener('click', async () => {
+                        const res = await prepareLocalExport();
+                        if (!res) return;
                         closeExportDialog();
                         if (typeof options.onCopy === 'function') {
                             options.onCopy(res.svgOut, res.name);
@@ -1614,9 +1633,9 @@
                         ? 'btn-tool ds-dialog-button primary'
                         : 'btn-tool ds-dialog-button';
                     downBtn.innerHTML = '<i class="ph-bold ph-download-simple"></i> .svg';
-                    downBtn.addEventListener('click', () => {
-                        const res = commitMetaAndBuildSvg();
-                        if (!res || !res.svgOut) return;
+                    downBtn.addEventListener('click', async () => {
+                        const res = await prepareLocalExport();
+                        if (!res) return;
                         closeExportDialog();
                         if (typeof options.onDownload === 'function') {
                             options.onDownload(res.svgOut, res.name);
@@ -1628,54 +1647,52 @@
                     const shareBtn = document.createElement('button');
                     shareBtn.type = 'button';
                     shareBtn.className = 'btn-tool ds-dialog-button primary';
-                    shareBtn.disabled = !uploadStatus.allowed;
                     if (!uploadStatus.allowed) shareBtn.title = uploadStatus.reason;
                     const shareLabel = isOwnedUpdate
                         ? ('Update v' + ((libMeta.version || 1) + 1))
                         : (isRemixOfOther ? 'Share Remix' : 'Share Online');
                     shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> ' + shareLabel;
                     shareBtn.addEventListener('click', async () => {
-                        if (!client || !uploadStatus.allowed) return;
-                        let activeProfile = profile;
-                        if (state.profileNeedsSetup) {
-                            const disp = String(state.profileDisplayName || '').trim();
-                            if (!disp) {
-                                if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                                    await CustomDialog.alert('Please enter your Display Name before sharing.', 'Display Name Required');
-                                }
-                                return;
-                            }
-                            const chk = await client.checkDisplayName(disp, state.profileCreatorKey);
-                            if (!chk.offline && !chk.available) {
-                                if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                                    await CustomDialog.alert(chk.message || 'This Display Name is already registered by another creator.', 'Display Name Unavailable');
-                                }
-                                return;
-                            }
-                            try {
-                                activeProfile = await client.saveProfile({
-                                    displayName: disp,
-                                    creatorKey: state.profileCreatorKey
-                                });
-                            } catch (err) {
-                                await CustomDialog.alert(err.message, 'Could Not Save Creator Profile');
-                                return;
-                            }
-                        }
-
-                        const pre = commitMetaAndBuildSvg(null, true);
-                        if (!pre || !pre.svgOut) return;
-                        const sensitive = SmartSvgWidget.setupPrivacyRisk(bp.setup);
-                        if (sensitive || (bp.setup && bp.setup.code)) {
-                            const warning = sensitive ? 'This setup may contain a private address or credential. ' : '';
-                            const message = warning + 'Everyone can read the setup text and code. Have you removed private addresses, passwords and API keys?';
-                            if (!await CustomDialog.confirm(message, 'Share Widget Setup?')) return;
-                        }
-
+                        if (problem) return showError(problemMessage);
+                        if (!client || !uploadStatus.allowed) return showError(uploadStatus.reason || 'Community sharing is unavailable.');
+                        const disp = String(state.profileDisplayName || '').trim();
+                        if (state.profileNeedsSetup && !disp) return showError('Enter your display name in SmartSVG Community before sharing.');
                         shareBtn.disabled = true;
-                        shareBtn.textContent = 'Uploading...';
+                        let uploaded = false;
                         try {
+                            const flagged = review.warnings.length > 0;
+                            if (flagged || review.notes.length || bp.setup?.code) {
+                                const content = document.createElement('div');
+                                content.className = 'svg-share-review';
+                                if (flagged) content.appendChild(SmartSvgWidget.setupWarningPanel(review.warnings));
+                                else if (bp.setup?.code) content.textContent = 'Everyone on satoer.com can read the setup text and code. Check for private values before sharing.';
+                                if (review.notes.length) {
+                                    const heading = document.createElement('strong');
+                                    heading.textContent = 'Design Suggestions';
+                                    const list = document.createElement('ul');
+                                    for (const note of review.notes) {
+                                        const item = document.createElement('li');
+                                        item.textContent = note;
+                                        list.appendChild(item);
+                                    }
+                                    content.append(heading, list);
+                                }
+                                const warning = flagged || review.notes.length;
+                                if (!await CustomDialog.confirmWithLabels(content, warning ? 'Review Before Sharing' : 'Share Widget Setup?',
+                                    warning ? 'Proceed Anyway' : 'Share Online', 'Cancel')) return;
+                            }
+
+                            const pre = commitMetaAndBuildSvg(null, true, flagged);
+                            if (!pre?.svgOut) return showExportError();
+                            let activeProfile = profile;
+                            if (state.profileNeedsSetup) {
+                                const chk = await client.checkDisplayName(disp, state.profileCreatorKey);
+                                if (!chk.offline && !chk.available) return showError(chk.message || 'This display name is already in use. Choose another name.');
+                                activeProfile = await client.saveProfile({ displayName: disp, creatorKey: state.profileCreatorKey });
+                            }
+                            shareBtn.textContent = 'Uploading...';
                             const upRes = await client.uploadToCommunity({
+                                setupConfirmed: flagged,
                                 profile: activeProfile,
                                 widgetId: isOwnedUpdate ? libMeta.id : '',
                                 svg: pre.svgOut,
@@ -1691,6 +1708,7 @@
                                 } : null
                             });
 
+                            uploaded = true;
                             const nextLib = {
                                 source: 'community',
                                 id: upRes.widgetId,
@@ -1736,11 +1754,14 @@
                                 );
                             }
                         } catch (err) {
-                            if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                                await CustomDialog.alert('Upload failed: ' + (err && err.message ? err.message : String(err)), 'Upload Error');
+                            const reason = err && err.message ? err.message : String(err);
+                            if (!uploaded && reason.includes('Remove private addresses and credentials before sharing')) {
+                                return showError('The community server uses an older privacy check that rejects even example API keys. The server needs an update to accept your confirmation. Nothing was published.', 'Community Server Update Required');
                             }
+                            await showError(uploaded ? 'The widget was shared, but the local copy could not be updated. ' + reason : reason,
+                                uploaded ? 'Shared Online' : 'Cannot Share Widget');
                         } finally {
-                            shareBtn.disabled = !uploadStatus.allowed;
+                            shareBtn.disabled = false;
                             shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> ' + shareLabel;
                         }
                     });

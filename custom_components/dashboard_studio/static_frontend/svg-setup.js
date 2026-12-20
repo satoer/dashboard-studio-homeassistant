@@ -537,12 +537,16 @@
         const table = el(topics, 'div');
         const controls = row(topics);
         const status = el(parent, 'small');
+        const privacy = el(parent, 'div');
         const show = button(parent, 'Preview Instructions', () => open(bp), 'See the instructions and code as your users will see them');
         show.hidden = true;
         let active = 0, lastField;
         const samples = [];
         function validate() {
             const review = W.reviewSetup(bp);
+            privacy.hidden = !review.warnings?.length;
+            privacy.replaceChildren();
+            if (!privacy.hidden) privacy.appendChild(W.setupWarningPanel(review.warnings));
             const issues = review.issues.map(i => i.text);
             const placed = new Set();
             for (const slot of parent.querySelectorAll('[data-setup-issue]')) {

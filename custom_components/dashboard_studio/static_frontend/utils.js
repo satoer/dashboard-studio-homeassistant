@@ -1490,7 +1490,9 @@ const CustomDialog = {
             if (options && options.messageClassName) {
                 msgEl.className += ' ' + String(options.messageClassName);
             }
-            if (options && options.allowHtml === true) {
+            if (message instanceof HTMLElement) {
+                msgEl.replaceChildren(message);
+            } else if (options && options.allowHtml === true) {
                 msgEl.innerHTML = String(message == null ? '' : message);
             } else {
                 msgEl.innerHTML = String(message == null ? '' : message).replace(/\n/g, '<br>');
@@ -1702,7 +1704,7 @@ const CustomDialog = {
         if (type === 'alert') {
             btnCancel.style.display = 'none';
             btnOk.className = "btn-tool ds-dialog-button primary";
-            btnOk.textContent = 'OK';
+            btnOk.textContent = String(options.okLabel || 'OK');
             btnOk.onclick = () => this._close(true);
         } else {
             btnCancel.style.display = options.hideCancel === true ? 'none' : '';

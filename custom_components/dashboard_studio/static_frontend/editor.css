@@ -11970,10 +11970,74 @@ body.edit-mode.ui-light .theme-explorer-no-preview {
     font-size: 0.74rem;
 }
 
-.svg-export-privacy {
-    font-size: 0.69rem;
-    color: var(--ui-text-muted, #94a3b8);
-    opacity: 0.85;
+.svg-share-warning,
+.svg-share-error {
+    --review-color: #fbbf24;
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--review-color) 45%, transparent);
+    border-left: 4px solid var(--review-color);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--review-color) 8%, transparent);
+    text-align: left;
+    line-height: 1.5;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.svg-share-error {
+    --review-color: #fb7185;
+    white-space: pre-wrap;
+}
+
+.svg-share-warning strong,
+.svg-share-warning b {
+    color: color-mix(in srgb, var(--review-color) 72%, currentColor);
+}
+
+.ui-light .svg-share-warning {
+    --review-color: #935400;
+}
+
+.svg-share-warning p,
+.svg-share-review ul {
+    margin: 0;
+}
+
+.svg-share-warning b {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+}
+
+.svg-share-warning code {
+    padding: 0.55rem 0.75rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.16);
+    font: 0.8rem/1.5 Consolas, monospace;
+    white-space: pre-wrap;
+    tab-size: 2;
+}
+
+#custom-dialog .cd-box:has(.svg-share-review, .svg-share-error) {
+    width: min(560px, 92vw);
+}
+
+.svg-share-review {
+    display: grid;
+    gap: 0.7rem;
+    max-height: 55vh;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.svg-share-review ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+}
+
+.svg-share-review li + li {
+    margin-top: 0.4rem;
 }
 
 .svg-export-name-status {
