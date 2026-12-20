@@ -1,0 +1,842 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="13 7 254 338">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Front-Load Washing Machine",
+    "author": "Dashboard Studio",
+    "description": "Front-load washing machine with drum rotation speed driven by the Spin Speed (RPM) input, stage-aware water/motion layers (stationary empty Idle, moving soapy water in Washing, deeper moving water in Rinsing, waterless fast spin in Centrifuging), X min left countdown timer, cycle progress ring, and Start/Pause & Stop controls.",
+    "categories": [
+      "Appliances",
+      "Controls"
+    ],
+    "tags": [
+      "washing machine",
+      "laundry",
+      "appliance",
+      "drum",
+      "centrifuging",
+      "countdown",
+      "rpm"
+    ]
+  },
+  "colors": [
+    {
+      "id": "accentColor",
+      "label": "Progress & Active Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "waterColor",
+      "label": "Water & Suds Color",
+      "default": "@accentSoft",
+      "basic": true
+    },
+    {
+      "id": "doneColor",
+      "label": "Done State Color",
+      "default": "@success",
+      "basic": true
+    },
+    {
+      "id": "faultColor",
+      "label": "Fault State Color",
+      "default": "@danger",
+      "basic": true
+    },
+    {
+      "id": "bodyColor",
+      "label": "Machine Body Color",
+      "default": "@surface",
+      "basic": false
+    },
+    {
+      "id": "trackColor",
+      "label": "Progress Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "cycle",
+      "title": "Cycle & Countdown",
+      "icon": "ph-timer",
+      "basic": true
+    },
+    {
+      "id": "status",
+      "title": "Machine Stage",
+      "icon": "ph-activity",
+      "basic": true
+    },
+    {
+      "id": "controls",
+      "title": "Controls",
+      "icon": "ph-play-pause",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "remainingMin",
+      "section": "cycle",
+      "type": "number",
+      "label": "Countdown (min left)",
+      "default": 42,
+      "basic": true,
+      "min": 0,
+      "max": 360,
+      "step": 1
+    },
+    {
+      "id": "cycleProgress",
+      "section": "cycle",
+      "type": "number",
+      "label": "Cycle Progress (%)",
+      "default": 65,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "washTemp",
+      "section": "cycle",
+      "type": "number",
+      "label": "Wash Temperature (°C)",
+      "default": 40,
+      "basic": true,
+      "min": 0,
+      "max": 95,
+      "step": 5
+    },
+    {
+      "id": "spinRpm",
+      "section": "cycle",
+      "type": "number",
+      "label": "Spin Speed (RPM)",
+      "default": 1200,
+      "basic": true,
+      "min": 0,
+      "max": 1600,
+      "step": 50
+    },
+    {
+      "id": "machineState",
+      "section": "status",
+      "type": "select",
+      "label": "Operating Stage",
+      "default": "washing",
+      "basic": true,
+      "options": [
+        {
+          "value": "idle",
+          "text": "Idle"
+        },
+        {
+          "value": "washing",
+          "text": "Washing"
+        },
+        {
+          "value": "rinsing",
+          "text": "Rinsing"
+        },
+        {
+          "value": "centrifuging",
+          "text": "Centrifuging"
+        },
+        {
+          "value": "done",
+          "text": "Done"
+        },
+        {
+          "value": "fault",
+          "text": "Fault"
+        }
+      ]
+    },
+    {
+      "id": "isRunning",
+      "section": "controls",
+      "type": "boolean",
+      "label": "Cycle Running",
+      "default": true,
+      "basic": true
+    },
+    {
+      "id": "doorLocked",
+      "section": "status",
+      "type": "boolean",
+      "label": "Door Locked",
+      "default": true,
+      "basic": false
+    },
+    {
+      "id": "labelWashing",
+      "section": "labels",
+      "type": "text",
+      "label": "Washing Status",
+      "default": "Washing",
+      "basic": true
+    },
+    {
+      "id": "labelRinsing",
+      "section": "labels",
+      "type": "text",
+      "label": "Rinsing Status",
+      "default": "Rinsing",
+      "basic": false
+    },
+    {
+      "id": "labelSpinning",
+      "section": "labels",
+      "type": "text",
+      "label": "Spinning Status",
+      "default": "Centrifuging",
+      "basic": false
+    },
+    {
+      "id": "labelIdle",
+      "section": "labels",
+      "type": "text",
+      "label": "Idle Status",
+      "default": "Idle",
+      "basic": false
+    },
+    {
+      "id": "labelDone",
+      "section": "labels",
+      "type": "text",
+      "label": "Done Status",
+      "default": "Done",
+      "basic": false
+    },
+    {
+      "id": "labelFault",
+      "section": "labels",
+      "type": "text",
+      "label": "Fault Status",
+      "default": "Fault",
+      "basic": false
+    },
+    {
+      "id": "labelBtnStart",
+      "section": "labels",
+      "type": "text",
+      "label": "Start Button",
+      "default": "START",
+      "basic": false
+    },
+    {
+      "id": "labelBtnPause",
+      "section": "labels",
+      "type": "text",
+      "label": "Pause Button",
+      "default": "PAUSE",
+      "basic": false
+    },
+    {
+      "id": "labelBtnStop",
+      "section": "labels",
+      "type": "text",
+      "label": "Stop Button",
+      "default": "STOP",
+      "basic": false
+    },
+    {
+      "id": "labelTimeSuffix",
+      "section": "labels",
+      "type": "text",
+      "label": "Remaining Time Suffix",
+      "default": "min left",
+      "basic": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "toggleRun",
+      "section": "controls",
+      "label": "Start / Pause Cycle",
+      "mode": "topic",
+      "actionType": "toggle",
+      "targetInput": "isRunning",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true
+    },
+    {
+      "id": "stopCycle",
+      "section": "controls",
+      "label": "Stop / Cancel Cycle",
+      "mode": "topic",
+      "actionType": "topic",
+      "targetInput": "",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": true,
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "drum-spinner",
+      "type": "spin",
+      "input": "spinRpm",
+      "min": 0,
+      "max": 1600,
+      "rpm": 120,
+      "reverse": false,
+      "pivot": [
+        140,
+        180
+      ]
+    },
+    {
+      "target": "stage-water-rinsing",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "rinsing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-water-washing",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "washing"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "stage-fx-centrifuging",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "centrifuging"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-fx-done",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "done"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-fx-fault",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-badge-idle",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-badge-washing",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "washing"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "stage-badge-rinsing",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "rinsing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-badge-centrifuging",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "centrifuging"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-badge-done",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "done"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "stage-badge-fault",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "fascia-led-idle",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "fascia-led-active",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "washing",
+        "rinsing",
+        "centrifuging"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "fascia-led-done",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "done"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "fascia-led-fault",
+      "type": "state",
+      "input": "machineState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "cycle-progress-ring",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "cycleProgress",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "remaining-text",
+      "type": "text",
+      "input": "remainingMin",
+      "prefix": "",
+      "suffix": " min left",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "start",
+      "suffixInput": "labelTimeSuffix",
+      "suffixSpace": true
+    },
+    {
+      "target": "progress-text",
+      "type": "text",
+      "input": "cycleProgress",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "temp-text",
+      "type": "text",
+      "input": "washTemp",
+      "prefix": "",
+      "suffix": " °C",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "start"
+    },
+    {
+      "target": "rpm-text",
+      "type": "text",
+      "input": "spinRpm",
+      "prefix": "",
+      "suffix": " rpm",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "door-lock-icon",
+      "type": "visibility",
+      "input": "doorLocked",
+      "invert": false,
+      "equals": ""
+    },
+    {
+      "target": "btn-run-start",
+      "type": "visibility",
+      "input": "isRunning",
+      "invert": true,
+      "equals": ""
+    },
+    {
+      "target": "btn-run-pause",
+      "type": "visibility",
+      "input": "isRunning",
+      "invert": false,
+      "equals": ""
+    },
+    {
+      "target": "hit-toggle-run",
+      "type": "action",
+      "action": "toggleRun"
+    },
+    {
+      "target": "hit-stop-cycle",
+      "type": "action",
+      "action": "stopCycle"
+    },
+    {
+      "target": "label-washing",
+      "type": "text",
+      "input": "labelWashing",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-rinsing",
+      "type": "text",
+      "input": "labelRinsing",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-centrifuging",
+      "type": "text",
+      "input": "labelSpinning",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-idle",
+      "type": "text",
+      "input": "labelIdle",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-done",
+      "type": "text",
+      "input": "labelDone",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-fault",
+      "type": "text",
+      "input": "labelFault",
+      "anchor": "start",
+      "maxWidth": 82
+    },
+    {
+      "target": "label-start",
+      "type": "text",
+      "input": "labelBtnStart",
+      "anchor": "start",
+      "maxWidth": 74
+    },
+    {
+      "target": "label-pause",
+      "type": "text",
+      "input": "labelBtnPause",
+      "anchor": "start",
+      "maxWidth": 74
+    },
+    {
+      "target": "label-stop",
+      "type": "text",
+      "input": "labelBtnStop",
+      "anchor": "start",
+      "maxWidth": 74
+    }
+  ],
+  "setup": {
+    "instructions": "Map **Operating Stage** to `idle`, `washing`, `rinsing`, `centrifuging`, `done` or `fault`. Use `centrifuging` for the spin cycle and send the drum speed in RPM.\n\nSupply minutes remaining and progress from `0` to `100`. Link **Cycle Running** and **Door Locked** separately to true or false readings. Configure start, pause and stop commands only if your machine supports remote control."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <style>
+      .ds-txt {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .ds-num {
+        font-family: var(--ds-font, Inter, sans-serif);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .ds-clickable {
+        cursor: pointer;
+      }
+
+      /* Moving water waves &amp; bubbles */
+      @keyframes wave-slide-front {
+        from { transform: translateX(0px); }
+        to { transform: translateX(-60px); }
+      }
+      @keyframes wave-slide-back {
+        from { transform: translateX(-60px); }
+        to { transform: translateX(0px); }
+      }
+      @keyframes bubble-rise {
+        0% { transform: translateY(10px); opacity: 0; }
+        25% { opacity: 0.55; }
+        80% { opacity: 0.4; }
+        100% { transform: translateY(-22px); opacity: 0; }
+      }
+
+      .wave-front-anim {
+        animation: wave-slide-front 2.4s linear infinite;
+      }
+      .wave-back-anim {
+        animation: wave-slide-back 3.4s linear infinite;
+      }
+      .wave-rinse-front {
+        animation: wave-slide-front 1.6s linear infinite;
+      }
+      .wave-rinse-back {
+        animation: wave-slide-back 2.2s linear infinite;
+      }
+      .bubble-a { animation: bubble-rise 2.4s ease-in infinite; }
+      .bubble-b { animation: bubble-rise 2.9s ease-in 0.8s infinite; }
+      .bubble-c { animation: bubble-rise 2.1s ease-in 1.4s infinite; }
+    </style>
+
+    <clipPath id="drum-glass-clip">
+      <circle cx="140" cy="180" r="56"/>
+    </clipPath>
+    <linearGradient id="drum-water-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--svg-waterColor, #22d3ee)" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="var(--svg-waterColor, #22d3ee)" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="glass-sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  
+  <g id="washer-chassis">
+    <rect id="chassis-body" x="14" y="8" width="252" height="336" rx="18" fill="var(--svg-bodyColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.6"/>
+    <line id="fascia-divider" x1="15" y1="76" x2="265" y2="76" stroke="var(--ds-divider-color, #1E3A5F)" stroke-width="var(--ds-divider-width, 1.3)" stroke-opacity="var(--ds-divider-opacity, 1)"/>
+  </g>
+
+  
+  <g id="washer-fascia">
+    
+    <rect id="detergent-drawer" x="26" y="20" width="54" height="44" rx="9" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.2"/>
+    <line id="drawer-handle" x1="39" y1="53" x2="67" y2="53" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7"/>
+
+    
+    <circle id="fascia-led-fault" cx="37" cy="31" r="3.4" fill="var(--svg-faultColor, #ef4444)"/>
+    <circle id="fascia-led-done" cx="37" cy="31" r="3.4" fill="var(--svg-doneColor, #22c55e)"/>
+    <circle id="fascia-led-idle" cx="37" cy="31" r="3.4" fill="var(--ds-iconMuted, #64748b)"/>
+    <circle id="fascia-led-active" cx="37" cy="31" r="3.4" fill="var(--svg-accentColor, #67e8f9)"/>
+
+    
+    <rect id="display-well" x="88" y="20" width="166" height="44" rx="9" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.2)" fill-opacity="var(--ds-panel-opacity, 1)" style="rx:var(--ds-panel-radius, 9px);ry:var(--ds-panel-radius-y, 9px)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="remaining-text" class="ds-num" x="96" y="34" text-anchor="start" dominant-baseline="central" font-size="14" font-weight="700" fill="var(--ds-text, #f8fafc)">42 min left</text>
+    <text id="progress-text" class="ds-num" x="246" y="34" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="700" fill="var(--svg-accentColor, #67e8f9)">65%</text>
+    <text id="temp-text" class="ds-num" x="96" y="53" text-anchor="start" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">40 °C</text>
+    <text id="rpm-text" class="ds-num" x="246" y="53" text-anchor="end" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">1200 rpm</text>
+  </g>
+
+  
+  <g id="porthole-assembly">
+    
+    <circle id="cycle-track-ring" cx="140" cy="180" r="84" fill="none" stroke="var(--svg-trackColor, #475569)" stroke-width="7.5" stroke-opacity="0.45"/>
+    <path id="cycle-progress-ring" d="M 140 96 A 84 84 0 1 1 140 264 A 84 84 0 1 1 140 96" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="527.79" stroke-dashoffset="184.73"/>
+
+    
+    <circle id="door-bezel-outer" cx="140" cy="180" r="73" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.6"/>
+    <circle id="door-bezel-inner" cx="140" cy="180" r="63" fill="var(--svg-bodyColor, #0F2E52)" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.2"/>
+
+    
+    <rect id="door-handle" x="204" y="164" width="6" height="32" rx="3" fill="var(--ds-borderAccent, #1A3869)" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="0.9" stroke-opacity="0.5"/>
+
+    
+    <g id="door-lock-icon">
+      <circle id="lock-badge-bg" cx="72" cy="180" r="9.5" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.1"/>
+      <path id="lock-shackle" d="M 69.2 179 L 69.2 177.2 A 2.8 2.8 0 0 1 74.8 177.2 L 74.8 179" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="1.4" stroke-linecap="round"/>
+      <rect id="lock-body" x="67.8" y="179" width="8.4" height="6.2" rx="1.4" fill="var(--svg-accentColor, #67e8f9)"/>
+    </g>
+
+    
+    <g id="drum-interior" clip-path="url(#drum-glass-clip)">
+      <circle id="drum-back-wall" cx="140" cy="180" r="56" fill="var(--ds-surfaceAlt, #010E26)"/>
+
+      
+      <g id="drum-spinner">
+        <circle id="drum-inner-ring" cx="140" cy="180" r="46" fill="none" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.2" stroke-dasharray="6 5"/>
+        <circle id="drum-center-hub" cx="140" cy="180" r="14" fill="var(--svg-bodyColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.4"/>
+        <circle id="drum-hub-dot" cx="140" cy="180" r="4" fill="var(--ds-textMuted, #94a3b8)" fill-opacity="0.6"/>
+
+        
+        <path id="paddle-1" d="M 134 128 Q 140 135 146 128 L 143 152 Q 140 156 137 152 Z" fill="var(--ds-iconMuted, #64748b)" fill-opacity="0.72"/>
+        <path id="paddle-2" d="M 134 128 Q 140 135 146 128 L 143 152 Q 140 156 137 152 Z" fill="var(--ds-iconMuted, #64748b)" fill-opacity="0.72" transform="rotate(120 140 180)"/>
+        <path id="paddle-3" d="M 134 128 Q 140 135 146 128 L 143 152 Q 140 156 137 152 Z" fill="var(--ds-iconMuted, #64748b)" fill-opacity="0.72" transform="rotate(240 140 180)"/>
+
+        
+        <g id="drum-holes" fill="var(--ds-textMuted, #94a3b8)" fill-opacity="0.38">
+          <circle cx="140" cy="144" r="2"/><circle cx="171" cy="162" r="2"/><circle cx="171" cy="198" r="2"/>
+          <circle cx="140" cy="216" r="2"/><circle cx="109" cy="198" r="2"/><circle cx="109" cy="162" r="2"/>
+        </g>
+
+        
+        <g id="stage-fx-centrifuging">
+          <path id="cent-blur-1" d="M 140 134 A 46 46 0 0 1 184 168" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>
+          <path id="cent-blur-2" d="M 140 226 A 46 46 0 0 1 96 192" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>
+        </g>
+      </g>
+
+      
+      <g id="stage-water-rinsing">
+        <g id="rinse-water-back" class="wave-rinse-back">
+          <path id="rinse-wave-b" d="M 60 186 Q 75 180 90 186 T 120 186 T 150 186 T 180 186 T 210 186 T 240 186 T 270 186 L 270 242 L 60 242 Z" fill="var(--svg-waterColor, #22d3ee)" fill-opacity="0.28"/>
+        </g>
+        <g id="rinse-water-front" class="wave-rinse-front">
+          <path id="rinse-wave-f" d="M 60 190 Q 75 196 90 190 T 120 190 T 150 190 T 180 190 T 210 190 T 240 190 T 270 190 L 270 242 L 60 242 Z" fill="url(#drum-water-grad)"/>
+        </g>
+        <circle id="rinse-bubble-1" class="bubble-a" cx="116" cy="216" r="2.6" fill="#ffffff"/>
+        <circle id="rinse-bubble-2" class="bubble-b" cx="156" cy="220" r="2.2" fill="#ffffff"/>
+      </g>
+
+      
+      <g id="stage-water-washing">
+        <g id="wash-water-back" class="wave-back-anim">
+          <path id="wash-wave-b" d="M 60 194 Q 75 188 90 194 T 120 194 T 150 194 T 180 194 T 210 194 T 240 194 T 270 194 L 270 242 L 60 242 Z" fill="var(--svg-waterColor, #22d3ee)" fill-opacity="0.25"/>
+        </g>
+        <g id="wash-water-front" class="wave-front-anim">
+          <path id="wash-wave-f" d="M 60 198 Q 75 204 90 198 T 120 198 T 150 198 T 180 198 T 210 198 T 240 198 T 270 198 L 270 242 L 60 242 Z" fill="url(#drum-water-grad)"/>
+        </g>
+        <circle id="wash-bubble-1" class="bubble-a" cx="114" cy="214" r="3" fill="#ffffff"/>
+        <circle id="wash-bubble-2" class="bubble-b" cx="158" cy="218" r="2.2" fill="#ffffff"/>
+        <circle id="wash-bubble-3" class="bubble-c" cx="136" cy="222" r="3.4" fill="#ffffff"/>
+      </g>
+
+      
+      <g id="stage-fx-done">
+        <circle id="drum-hub-done" cx="140" cy="180" r="14" fill="var(--svg-bodyColor, #0F2E52)" stroke="var(--svg-doneColor, #22c55e)" stroke-width="1.6"/>
+        <path id="drum-done-check" d="M 135 180.5 L 138.5 184 L 145.5 176.5" fill="none" stroke="var(--svg-doneColor, #22c55e)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g id="stage-fx-fault">
+        <circle id="drum-hub-fault" cx="140" cy="180" r="14" fill="var(--svg-bodyColor, #0F2E52)" stroke="var(--svg-faultColor, #ef4444)" stroke-width="1.6"/>
+        <line id="drum-fault-x1" x1="136.5" y1="176.5" x2="143.5" y2="183.5" stroke="var(--svg-faultColor, #ef4444)" stroke-width="2" stroke-linecap="round"/>
+        <line id="drum-fault-x2" x1="143.5" y1="176.5" x2="136.5" y2="183.5" stroke="var(--svg-faultColor, #ef4444)" stroke-width="2" stroke-linecap="round"/>
+      </g>
+
+      
+      <circle id="drum-glass-glint" cx="140" cy="180" r="56" fill="url(#glass-sheen)"/>
+    </g>
+    <circle id="drum-glass-rim" cx="140" cy="180" r="56" fill="none" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.4"/>
+  </g>
+
+  
+  <g id="stage-badge-fault">
+    <rect id="pill-fault" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-faultColor, #ef4444)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-fault-tri" d="M 103 280.5 L 108.5 290 L 97.5 290 Z" fill="none" stroke="var(--svg-faultColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.4)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+    <text id="label-fault" class="ds-txt" x="116" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Fault</text>
+  </g>
+
+  <g id="stage-badge-done">
+    <rect id="pill-done" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-doneColor, #22c55e)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-done-check" d="M 99.5 286.2 L 102.5 289.2 L 108 283" fill="none" stroke="var(--svg-doneColor, #22c55e)" stroke-width="var(--ds-icon-stroke-width, 1.8)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+    <text id="label-done" class="ds-txt" x="116" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Done</text>
+  </g>
+
+  <g id="stage-badge-idle">
+    <rect id="pill-idle" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--ds-iconMuted, #64748b)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle id="icon-idle-ring" cx="103" cy="286" r="4.2" fill="none" stroke="var(--ds-iconMuted, #64748b)" stroke-width="var(--ds-icon-stroke-width, 1.5)"/>
+    <text id="label-idle" class="ds-txt" x="116" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Idle</text>
+  </g>
+
+  <g id="stage-badge-centrifuging">
+    <rect id="pill-centrifuging" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-cent-arc" d="M 95 281.5 A 4.5 4.5 0 1 1 91 288" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="var(--ds-icon-stroke-width, 1.6)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <text id="label-centrifuging" class="ds-txt" x="106" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Centrifuging</text>
+  </g>
+
+  <g id="stage-badge-rinsing">
+    <rect id="pill-rinsing" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-waterColor, #22d3ee)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-rinse-drop" d="M 103 280.8 C 103 280.8 106.8 285.2 106.8 287.6 A 3.8 3.8 0 0 1 99.2 287.6 C 99.2 285.2 103 280.8 103 280.8 Z" fill="var(--svg-waterColor, #22d3ee)"/>
+    <text id="label-rinsing" class="ds-txt" x="115" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Rinsing</text>
+  </g>
+
+  <g id="stage-badge-washing">
+    <rect id="pill-washing" x="72" y="274" width="136" height="24" rx="12" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="1.3" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-wash-wave" d="M 97.5 286.5 Q 100.5 283 103.5 286.5 T 109.5 286.5" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="var(--ds-icon-stroke-width, 1.8)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <text id="label-washing" class="ds-txt" x="116" y="286" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Washing</text>
+  </g>
+
+  
+  <g id="control-buttons">
+    
+    <g id="btn-run-start">
+      <rect id="btn-start-bg" x="26" y="306" width="108" height="28" rx="8" fill="var(--ds-button-active-bg, #67e8f9)" style="rx:var(--ds-button-radius, 8px);ry:var(--ds-button-radius-y, 8px)" stroke="var(--ds-button-border, #1E3A5F)" stroke-width="var(--ds-button-border-width, 1)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <polygon id="icon-start" points="57,315 57,325 65,320" fill="var(--ds-button-active-text, #083344)"/>
+      <text id="label-start" class="ds-txt" x="72" y="320" text-anchor="start" dominant-baseline="central" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="var(--ds-button-active-text, #083344)">START</text>
+    </g>
+
+    
+    <g id="btn-run-pause">
+      <rect id="btn-pause-bg" x="26" y="306" width="108" height="28" rx="8" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.2)" style="rx:var(--ds-button-radius, 8px);ry:var(--ds-button-radius-y, 8px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <rect id="icon-pause-1" x="55" y="315.5" width="2.8" height="9" rx="1" fill="var(--ds-button-text, #f8fafc)"/>
+      <rect id="icon-pause-2" x="60.2" y="315.5" width="2.8" height="9" rx="1" fill="var(--ds-button-text, #f8fafc)"/>
+      <text id="label-pause" class="ds-txt" x="70" y="320" text-anchor="start" dominant-baseline="central" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="var(--ds-button-text, #f8fafc)">PAUSE</text>
+    </g>
+
+    
+    <g id="btn-stop-group">
+      <rect id="btn-stop-bg" x="146" y="306" width="108" height="28" rx="8" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.2)" style="rx:var(--ds-button-radius, 8px);ry:var(--ds-button-radius-y, 8px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <rect id="icon-stop" x="178" y="315.5" width="9" height="9" rx="1.8" fill="var(--ds-button-text, #f8fafc)"/>
+      <text id="label-stop" class="ds-txt" x="193" y="320" text-anchor="start" dominant-baseline="central" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="var(--ds-button-text, #f8fafc)">STOP</text>
+    </g>
+
+    
+    <rect id="hit-toggle-run" class="ds-clickable" x="26" y="306" width="108" height="28" rx="8" fill="transparent"/>
+    <rect id="hit-stop-cycle" class="ds-clickable" x="146" y="306" width="108" height="28" rx="8" fill="transparent"/>
+  </g>
+</svg>

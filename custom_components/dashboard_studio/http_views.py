@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 import time
@@ -9,12 +10,13 @@ from typing import Any
 
 import aiohttp
 from aiohttp import web
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import ADMIN_API_PATH, APP_PATH
 from .runtime import get_runtime
+from . import user_settings
 
 MEDIA = {
     "images": "images",
@@ -77,13 +79,11 @@ async def async_get_changelog(hass: HomeAssistant) -> tuple[Any, int]:
 
 def resolve_frontend_dir() -> Path:
     here = Path(__file__).resolve().parent
-    bundled = here / "static_frontend"
-    if (bundled / "editor.html").is_file() or (bundled / "index.html").is_file():
-        return bundled
+    # In a source checkout use the current shared assets. Releases ship a standalone bundle.
     repo_assets = here.parent.parent / "assets"
-    if (repo_assets / "editor.html").is_file():
+    if (here.parent.parent / "individual platforms" / "homeassistant" / "config.json").is_file() and (repo_assets / "editor.html").is_file():
         return repo_assets
-    return bundled
+    return here / "static_frontend"
 
 
 def resolve_platform_config() -> Path | None:
@@ -99,19 +99,14 @@ async def async_user_from_token(hass: HomeAssistant, token: str):
     if not token:
         return None
     try:
-        refresh = await hass.auth.async_validate_access_token(token)
+        refresh = hass.auth.async_validate_access_token(token)
+        if inspect.isawaitable(refresh):
+            refresh = await refresh
         if refresh is None:
             return None
         return getattr(refresh, "user", None)
     except Exception:
         return None
-
-
-def token_from_request(request: web.Request) -> str:
-    header = request.headers.get("Authorization", "")
-    if header.lower().startswith("bearer "):
-        return header[7:].strip()
-    return str(request.query.get("token") or "")
 
 
 class DashboardStudioAppView(HomeAssistantView):
@@ -122,7 +117,7 @@ class DashboardStudioAppView(HomeAssistantView):
     requires_auth = False
 
     async def get(self, request: web.Request, path: str = "") -> web.StreamResponse:
-        hass = request.app["hass"]
+        hass = request.app[KEY_HASS]
         rel = (path or "index.html").lstrip("/")
         if rel in ("", "/"):
             rel = "index.html"
@@ -145,7 +140,7 @@ class DashboardStudioAppView(HomeAssistantView):
         if rel == "settings.json":
             runtime = get_runtime(hass)
             body = runtime.client_settings() if runtime else {}
-            return web.json_response(body)
+            return web.json_response(body, headers={"Cache-Control": "no-store"})
         if rel == "config.json":
             config_path = resolve_platform_config()
             if config_path and config_path.is_file():
@@ -159,6 +154,14 @@ class DashboardStudioAppView(HomeAssistantView):
             if runtime is None:
                 return web.Response(status=404, text="Not Found")
             target = _safe_join(runtime.root / MEDIA[parts[0]], "/".join(parts[1:]))
+            if target and target.is_file() and parts[0] not in ("images", "audio"):
+                user = request.get(KEY_HASS_USER)
+                header = request.headers.get("Authorization", "")
+                if not user and header.startswith("Bearer "):
+                    user = await async_user_from_token(hass, header[7:])
+                if not user or not user.is_active:
+                    return web.json_response({"error": "login_required"}, status=401)
+                return web.FileResponse(target, headers={"Cache-Control": "private, no-store"})
             if target is None or not target.is_file():
                 factory = resolve_frontend_dir()
                 target = _safe_join(factory / parts[0], "/".join(parts[1:])) if len(parts) > 1 else None
@@ -184,33 +187,66 @@ class DashboardStudioRootView(HomeAssistantView):
         raise web.HTTPFound(f"{APP_PATH}/index.html{query}")
 
 
+class DashboardStudioUserView(HomeAssistantView):
+    """The authenticated Home Assistant identity determines the storage directory."""
+
+    url = "/api/dashboard_studio/user"
+    name = "api:dashboard_studio:user"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass = request.app[KEY_HASS]
+        runtime = get_runtime(hass)
+        user = request.get(KEY_HASS_USER)
+        if runtime is None or user is None or not user.is_active:
+            return web.json_response({}, status=403)
+        try:
+            body = await request.json()
+            op, data = body["op"], body["data"]
+            if not isinstance(data, dict):
+                raise ValueError
+            if op == "community":
+                action = data["action"]
+                if action not in user_settings.ACTIONS:
+                    raise ValueError
+                key = await hass.async_add_executor_job(user_settings.community_key, runtime.root, user)
+                session = async_get_clientsession(hass)
+                async with session.post(
+                    user_settings.COMMUNITY_URL + action, json=data["payload"],
+                    headers={} if action == "challenge" else {"X-DS-Creator-Key": key}, allow_redirects=False,
+                    timeout=aiohttp.ClientTimeout(total=20),
+                ) as response:
+                    result = await response.json(content_type=None)
+            else:
+                result = await hass.async_add_executor_job(user_settings.operate, runtime.root, user, op, data)
+            return web.json_response(result, headers={"Cache-Control": "no-store"})
+        except (ValueError, KeyError, TypeError, OSError, aiohttp.ClientError, TimeoutError):
+            return web.json_response({"error": "User operation failed"}, status=400)
+
+
 class DashboardStudioAdminView(HomeAssistantView):
     """Admin-only JSON API for the capability whitelist and settings."""
 
     url = f"{ADMIN_API_PATH}/{{action}}"
     name = "api:dashboard_studio:admin"
-    requires_auth = False
+    requires_auth = True
 
     async def get(self, request: web.Request, action: str) -> web.Response:
-        runtime = get_runtime(request.app["hass"])
+        runtime = get_runtime(request.app[KEY_HASS])
         if runtime is None:
             return web.json_response({"error": "not_running"}, status=503)
-        token = token_from_request(request)
-        is_session = bool(getattr(runtime, "session_token", None) and token == runtime.session_token)
-        user = request.get("hass_user")
-        if user is None and not is_session:
-            user = await async_user_from_token(request.app["hass"], token)
-        if not is_session and (user is None or not (getattr(user, "is_admin", False) or getattr(user, "is_owner", False))):
+        user = request.get(KEY_HASS_USER)
+        if user is None or not (user.is_admin or user.is_owner):
             return web.json_response({"error": "admin_required"}, status=401)
         if action == "devices":
             runtime.rebuild_catalog()
             return web.json_response({"devices": runtime.catalog.get("devices") or []})
         if action == "config":
             return web.json_response(
-                {"enabled_capabilities": runtime.enabled, "app_settings": runtime.client_settings()}
+                {"enabled_capabilities": runtime.enabled, "app_settings": runtime.settings}
             )
         if action == "scan":
-            report = await request.app["hass"].async_add_executor_job(runtime.scan_topics)
+            report = await request.app[KEY_HASS].async_add_executor_job(runtime.scan_topics)
             return web.json_response(report)
         if action == "backup":
             return web.json_response(
@@ -219,17 +255,17 @@ class DashboardStudioAdminView(HomeAssistantView):
         if action == "files":
             storage_type = str(request.query.get("type") or "dashboards")
             base = str(request.query.get("base") or "")
-            files = await request.app["hass"].async_add_executor_job(
+            files = await request.app[KEY_HASS].async_add_executor_job(
                 _list_admin_files, runtime, storage_type, base
             )
             return web.json_response({"files": files})
         if action == "media":
             kind = "audio" if request.query.get("kind") == "audio" else "images"
-            files = await request.app["hass"].async_add_executor_job(_list_admin_media, runtime, kind)
+            files = await request.app[KEY_HASS].async_add_executor_job(_list_admin_media, runtime, kind)
             return web.json_response({"files": files})
         if action == "locale":
             lang = str(request.query.get("lang") or "en")
-            flat = await request.app["hass"].async_add_executor_job(_load_locale_flat, lang)
+            flat = await request.app[KEY_HASS].async_add_executor_job(_load_locale_flat, lang)
             return web.json_response(
                 {"locale": lang, "strings": flat},
                 headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
@@ -238,7 +274,7 @@ class DashboardStudioAdminView(HomeAssistantView):
             from .updater import async_check_latest_version
 
             force = str(request.query.get("force") or "").lower() in ("1", "true", "yes")
-            info = await async_check_latest_version(request.app["hass"], force=force)
+            info = await async_check_latest_version(request.app[KEY_HASS], force=force)
             return web.json_response(info)
         if action == "update-progress":
             from .updater import GLOBAL_UPDATER
@@ -247,16 +283,12 @@ class DashboardStudioAdminView(HomeAssistantView):
         return web.json_response({"error": "unknown_action"}, status=404)
 
     async def post(self, request: web.Request, action: str) -> web.Response:
-        hass: HomeAssistant = request.app["hass"]
+        hass: HomeAssistant = request.app[KEY_HASS]
         runtime = get_runtime(hass)
         if runtime is None:
             return web.json_response({"error": "not_running"}, status=503)
-        token = token_from_request(request)
-        is_session = bool(getattr(runtime, "session_token", None) and token == runtime.session_token)
-        user = request.get("hass_user")
-        if user is None and not is_session:
-            user = await async_user_from_token(hass, token)
-        if not is_session and (user is None or not (getattr(user, "is_admin", False) or getattr(user, "is_owner", False))):
+        user = request.get(KEY_HASS_USER)
+        if user is None or not (user.is_admin or user.is_owner):
             return web.json_response({"error": "admin_required"}, status=401)
         try:
             body: dict[str, Any] = await request.json()
@@ -478,6 +510,7 @@ def register_views(hass: HomeAssistant) -> None:
     hass.http.register_view(DashboardStudioRootView())
     hass.http.register_view(DashboardStudioAppView())
     hass.http.register_view(DashboardStudioAdminView())
+    hass.http.register_view(DashboardStudioUserView())
     from .ws import DashboardStudioWsView
 
     hass.http.register_view(DashboardStudioWsView())

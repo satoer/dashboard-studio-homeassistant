@@ -284,7 +284,17 @@ const HelpSystem = {
 
     scrollTo: function (id) {
         const el = this._findHelpAnchorElement(id) || document.getElementById(id);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (el) this._revealHelpAnchor(el);
+    },
+
+    _revealHelpAnchor: function (el) {
+        if (!el) return;
+        let node = el;
+        while (node && node.nodeType === 1) {
+            if (String(node.tagName).toLowerCase() === 'details') node.open = true;
+            node = node.parentElement;
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
 
     /** Panel width slide uses 0.3s in editor.css; wait slightly longer as fallback. */
@@ -331,7 +341,7 @@ const HelpSystem = {
             requestAnimationFrame(function () {
                 const el = self._findHelpAnchorElement(anchorId);
                 if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    self._revealHelpAnchor(el);
                     return;
                 }
                 if (triesLeft > 0) attempt(triesLeft - 1);
@@ -2094,9 +2104,22 @@ const HelpSystem = {
 
     _preprocessDetails: function (src) {
         if (src === undefined || src === null) return '';
+        const used = {};
         return src.replace(/:::\s*details\s+([^\n]+)\n([\s\S]*?)\n:::/g, (match, title, inner) => {
             const innerHtml = this.renderMarkdown(inner.trim());
-            return `<details class="help-details"><summary class="help-summary"><i class="ph-bold ph-caret-right"></i> ${title.trim()}</summary><div class="help-details-content">${innerHtml}</div></details>\n\n`;
+            let idAttr = '';
+            const slug = this._slugifyHelpAnchor(title);
+            if (slug) {
+                let id = slug;
+                let n = 1;
+                while (used[id]) {
+                    n += 1;
+                    id = slug + '-' + n;
+                }
+                used[id] = true;
+                idAttr = ' id="' + id + '"';
+            }
+            return `<details class="help-details"${idAttr}><summary class="help-summary"><i class="ph-bold ph-caret-right"></i> ${title.trim()}</summary><div class="help-details-content">${innerHtml}</div></details>\n\n`;
         });
     },
 

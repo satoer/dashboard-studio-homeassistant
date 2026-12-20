@@ -1,0 +1,304 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 0.25 219.75 134.25">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Interactive Room Card",
+    "author": "Dashboard Studio",
+    "description": "Room status layout with dimmable light glow, clickable lamp toggle, temperature, humidity, and state badge.",
+    "tags": [
+      "room",
+      "light",
+      "climate",
+      "status"
+    ],
+    "categories": [
+      "Rooms",
+      "Lighting",
+      "Climate"
+    ]
+  },
+  "colors": [
+    {
+      "id": "glowColor",
+      "label": "Light Glow Color",
+      "default": "@warning",
+      "basic": true
+    },
+    {
+      "id": "cardAccent",
+      "label": "Accent Color",
+      "default": "@accent",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "room",
+      "title": "Room Status",
+      "icon": "ph-house",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "roomName",
+      "section": "labels",
+      "type": "text",
+      "label": "Room Name",
+      "default": "Living Room",
+      "basic": true
+    },
+    {
+      "id": "brightness",
+      "section": "room",
+      "type": "number",
+      "label": "Light Brightness (%)",
+      "default": 80,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "basic": true
+    },
+    {
+      "id": "temperature",
+      "section": "room",
+      "type": "number",
+      "label": "Temperature",
+      "default": 21.4,
+      "min": -10,
+      "max": 40,
+      "step": 0.1,
+      "basic": true
+    },
+    {
+      "id": "humidity",
+      "section": "room",
+      "type": "number",
+      "label": "Humidity (%)",
+      "default": 48,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "basic": false
+    },
+    {
+      "id": "status",
+      "section": "room",
+      "type": "select",
+      "label": "Room Status",
+      "default": "home",
+      "options": [
+        {
+          "value": "home",
+          "text": "Occupied"
+        },
+        {
+          "value": "away",
+          "text": "Away"
+        },
+        {
+          "value": "alert",
+          "text": "Alert"
+        }
+      ],
+      "basic": true
+    },
+    {
+      "id": "labelOccupied",
+      "section": "labels",
+      "type": "text",
+      "label": "Occupied Badge",
+      "default": "OCCUPIED",
+      "basic": true
+    },
+    {
+      "id": "labelAway",
+      "section": "labels",
+      "type": "text",
+      "label": "Away Badge",
+      "default": "AWAY",
+      "basic": false
+    },
+    {
+      "id": "labelAlert",
+      "section": "labels",
+      "type": "text",
+      "label": "Alert Badge",
+      "default": "ALERT",
+      "basic": false
+    },
+    {
+      "id": "labelTempCard",
+      "section": "labels",
+      "type": "text",
+      "label": "Temperature Caption",
+      "default": "TEMPERATURE",
+      "basic": false
+    },
+    {
+      "id": "labelHumCard",
+      "section": "labels",
+      "type": "text",
+      "label": "Humidity Caption",
+      "default": "HUMIDITY",
+      "basic": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "toggleLamp",
+      "section": "room",
+      "label": "Lamp Icon Tap",
+      "mode": "toggle",
+      "actionType": "toggle",
+      "targetInput": "brightness",
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "room-name-text",
+      "type": "text",
+      "input": "roomName",
+      "anchor": "start"
+    },
+    {
+      "target": "temp-text",
+      "type": "text",
+      "input": "temperature",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "suffix": " °C",
+      "anchor": "start"
+    },
+    {
+      "target": "hum-text",
+      "type": "text",
+      "input": "humidity",
+      "decimals": 0,
+      "suffix": "%",
+      "anchor": "start"
+    },
+    {
+      "target": "lamp-glow",
+      "type": "opacity",
+      "input": "brightness",
+      "min": 0,
+      "max": 100,
+      "minOpacity": 0,
+      "maxOpacity": 0.9
+    },
+    {
+      "target": "lamp-hit",
+      "type": "action",
+      "action": "toggleLamp"
+    },
+    {
+      "target": "state-home",
+      "type": "state",
+      "input": "status",
+      "values": [
+        "home"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "state-away",
+      "type": "state",
+      "input": "status",
+      "values": [
+        "away"
+      ]
+    },
+    {
+      "target": "state-alert",
+      "type": "state",
+      "input": "status",
+      "values": [
+        "alert"
+      ]
+    },
+    {
+      "target": "badge-occupied-txt",
+      "type": "text",
+      "input": "labelOccupied",
+      "maxWidth": 68
+    },
+    {
+      "target": "badge-away-txt",
+      "type": "text",
+      "input": "labelAway",
+      "maxWidth": 68
+    },
+    {
+      "target": "badge-alert-txt",
+      "type": "text",
+      "input": "labelAlert",
+      "maxWidth": 68
+    },
+    {
+      "target": "temp-card-label",
+      "type": "text",
+      "input": "labelTempCard",
+      "maxWidth": 96
+    },
+    {
+      "target": "hum-card-label",
+      "type": "text",
+      "input": "labelHumCard",
+      "maxWidth": 96
+    }
+  ],
+  "setup": {
+    "instructions": "Use `home`, `away` or `alert` for **Room Status**. Connect **Light Brightness** to a level from `0` to `100`. For a dimmer reporting `0` to `1`, use the formula `value * 100`.\n\nConfigure **Lamp Icon Tap** separately for the light's on and off commands."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <radialGradient id="room-lamp-grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--svg-glowColor, #f59e0b)" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="var(--svg-glowColor, #f59e0b)" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <circle id="lamp-glow" cx="192" cy="40" r="40" fill="url(#room-lamp-grad)" />
+
+  <text id="room-name-text" x="12" y="28" fill="var(--ds-text, #f8fafc)" font-size="16" font-weight="700" text-anchor="start" font-family="var(--ds-font, Inter, sans-serif)">Living Room</text>
+
+  <g id="state-home">
+    <rect x="12" y="40" width="76" height="22" rx="11" fill="var(--ds-success, #22c55e)" opacity="0.2" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle cx="24" cy="51" r="3.5" fill="var(--ds-success, #22c55e)" />
+    <text id="badge-occupied-txt" x="33" y="55" fill="var(--ds-success, #22c55e)" font-size="10" font-weight="700" font-family="var(--ds-font, Inter, sans-serif)">OCCUPIED</text>
+  </g>
+  <g id="state-away" style="display: none;">
+    <rect x="12" y="40" width="64" height="22" rx="11" fill="var(--ds-controlOff, #475569)" opacity="0.45" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle cx="24" cy="51" r="3.5" fill="var(--ds-textMuted, #94a3b8)" />
+    <text id="badge-away-txt" x="33" y="55" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="700" font-family="var(--ds-font, Inter, sans-serif)">AWAY</text>
+  </g>
+  <g id="state-alert" style="display: none;">
+    <rect x="12" y="40" width="66" height="22" rx="11" fill="var(--ds-danger, #ef4444)" opacity="0.22" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle cx="24" cy="51" r="3.5" fill="var(--ds-danger, #ef4444)" />
+    <text id="badge-alert-txt" x="33" y="55" fill="var(--ds-danger, #ef4444)" font-size="10" font-weight="700" font-family="var(--ds-font, Inter, sans-serif)">ALERT</text>
+  </g>
+
+  <g id="lamp-hit">
+    <circle cx="192" cy="40" r="22" fill="var(--ds-button-bg, #010E26)" stroke="var(--svg-glowColor, #f59e0b)" stroke-width="2" />
+    <path d="M 185 38 C 185 33 199 33 199 38 C 199 41 196 43 196 46 L 188 46 C 188 43 185 41 185 38 Z M 189 49 L 195 49" fill="none" stroke="var(--svg-glowColor, #f59e0b)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+  </g>
+
+  <line x1="12" y1="88" x2="228" y2="88" stroke="var(--ds-divider-color, #1E3A5F)" stroke-width="var(--ds-divider-width, 1)"  stroke-opacity="var(--ds-divider-opacity, 1)"/>
+
+  <text id="temp-card-label" x="12" y="110" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="600" font-family="var(--ds-font, Inter, sans-serif)">TEMPERATURE</text>
+  <text id="temp-text" x="12" y="134" fill="var(--svg-cardAccent, #67e8f9)" font-size="20" font-weight="700" font-family="var(--ds-font, Inter, sans-serif)">21.4 °C</text>
+
+  <text id="hum-card-label" x="136" y="110" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="600" font-family="var(--ds-font, Inter, sans-serif)">HUMIDITY</text>
+  <text id="hum-text" x="136" y="134" fill="var(--ds-text, #f8fafc)" font-size="20" font-weight="700" font-family="var(--ds-font, Inter, sans-serif)">48%</text>
+</svg>

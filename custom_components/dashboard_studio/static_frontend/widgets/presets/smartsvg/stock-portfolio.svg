@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.5 11.25 349 267.25" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Crypto & Stock Watchlist",
+    "categories": [
+      "Internet"
+    ],
+    "description": "Track crypto and international stocks and ETFs together with price charts, percentage changes and a shared currency.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "crypto",
+      "stocks",
+      "bitcoin",
+      "ethereum",
+      "watchlist",
+      "repeater",
+      "vertical"
+    ],
+    "capabilities": [
+      "repeat"
+    ]
+  },
+  "colors": [],
+  "sections": [
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-t",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "heading",
+      "section": "labels",
+      "label": "Title",
+      "type": "text",
+      "default": "Crypto & Stocks",
+      "basic": true
+    },
+    {
+      "id": "currency",
+      "label": "Currency",
+      "type": "text",
+      "default": "$",
+      "basic": true
+    }
+  ],
+  "actions": [],
+  "behaviors": [
+    {
+      "target": "headingText",
+      "input": "heading",
+      "type": "text",
+      "maxWidth": 330
+    }
+  ],
+  "repeaters": [
+    {
+      "id": "stocks",
+      "templateId": "item",
+      "section": "Trackers",
+      "itemLabel": "Tracker",
+      "addLabel": "Add Tracker",
+      "titleField": "symbol",
+      "layout": "vertical",
+      "columns": 1,
+      "stepX": 0,
+      "stepY": 62,
+      "min": 1,
+      "max": 4,
+      "sizing": "grow",
+      "defaultCount": 4,
+      "colors": [
+        {
+          "id": "trend",
+          "label": "Trend color",
+          "default": "@accent",
+          "basic": true
+        }
+      ],
+      "actions": [
+        {
+          "id": "open",
+          "label": "View asset",
+          "actionType": "topic",
+          "basic": true
+        }
+      ],
+      "inputs": [
+        {
+          "id": "symbol",
+          "label": "Ticker",
+          "type": "text",
+          "default": "TICKER",
+          "basic": true
+        },
+        {
+          "id": "company",
+          "label": "Name",
+          "type": "text",
+          "default": "Asset",
+          "basic": true
+        },
+        {
+          "id": "price",
+          "label": "Price",
+          "type": "number",
+          "default": 0,
+          "basic": true
+        },
+        {
+          "id": "change",
+          "label": "Change (%)",
+          "type": "number",
+          "default": 0,
+          "basic": true
+        },
+        {
+          "id": "history",
+          "label": "Price history",
+          "type": "text",
+          "default": "[]",
+          "basic": true
+        }
+      ],
+      "behaviors": [
+        {
+          "target": "ticker",
+          "input": "symbol",
+          "type": "text",
+          "maxWidth": 92
+        },
+        {
+          "target": "companyName",
+          "input": "company",
+          "type": "text",
+          "maxWidth": 105
+        },
+        {
+          "target": "priceText",
+          "input": "price",
+          "type": "text",
+          "prefixInput": "global.currency",
+          "maxWidth": 106
+        },
+        {
+          "target": "delta",
+          "input": "change",
+          "type": "text",
+          "suffix": "%",
+          "decimals": 2
+        },
+        {
+          "target": "delta",
+          "input": "change",
+          "type": "color",
+          "property": "fill",
+          "smooth": false,
+          "stops": [
+            {
+              "value": -100,
+              "color": "@danger"
+            },
+            {
+              "value": 0,
+              "color": "@success"
+            }
+          ]
+        },
+        {
+          "target": "spark",
+          "input": "history",
+          "type": "graph",
+          "style": "area",
+          "smooth": true,
+          "strokeWidth": 2,
+          "showEndDot": true
+        },
+        {
+          "target": "hit",
+          "type": "action",
+          "action": "open"
+        }
+      ],
+      "previewItems": [
+        {
+          "symbol": "BTC",
+          "company": "Bitcoin (sample)",
+          "price": 68000,
+          "change": 2.1,
+          "history": "[11, 14, 12, 17, 15, 19, 18, 22]",
+          "trend": "@accent"
+        },
+        {
+          "symbol": "ETH",
+          "company": "Ethereum (sample)",
+          "price": 3200,
+          "change": -1.34,
+          "history": "[23, 17, 19, 15, 18, 12, 14, 9]",
+          "trend": "@accent"
+        },
+        {
+          "symbol": "NVDA",
+          "company": "NVIDIA (sample)",
+          "price": 143.15,
+          "change": 4.52,
+          "history": "[2, 6, 9, 6, 11, 14, 12, 19]",
+          "trend": "@accent"
+        },
+        {
+          "symbol": "AAPL",
+          "company": "Apple (sample)",
+          "price": 225.45,
+          "change": 0.82,
+          "history": "[2, 5, 4, 6, 4, 8, 7, 9]",
+          "trend": "@accent"
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "instructions": "Choose your chart period (24h, week, month or year) and currency (usd, eur or btc). Edit **trackers** in display order. Use a Yahoo Finance ticker such as ASML.AS for a stock or ETF. Add a [CoinGecko](https://www.coingecko.com/) coin ID for cryptocurrency. Use an empty list to clear the watchlist.\n\n- **Homey** Copy HomeyScript into a new script. Run it once and schedule it every 30 minutes with a Flow.\n- **Home Assistant** Merge REST Configuration into configuration.yaml under a single rest_command key and restart Home Assistant. Copy Automation into a new automation's YAML editor, save and run it. It refreshes at startup and every 30 minutes.\n\nChoose **Connect Topics** and confirm once. Open **Trackers** to inspect live values. Edit the external list to add, remove or reorder assets. For independent watchlists, choose a separate data source before copying your code.\n\nNo key is required by default. If CoinGecko limits requests, supply a demo key privately in HomeyScript or uncomment both CoinGecko header sections and add ds_coingecko_key to Home Assistant secrets.yaml. Yahoo Finance and CoinGecko availability may vary. Stock history uses the latest conversion rate for the entire chart. If any quote fails, the whole watchlist keeps its previous update. Check the script log or automation trace and run again.",
+    "code": [
+      {
+        "format": "homey-homeyscript",
+        "source": "// SETTINGS\nconst GRAPH = 'week';   // 24h, week, month, year\nconst CURRENCY = 'usd'; // usd, eur, btc\nconst PREFIX = '[[ds:prefix]]';\n\n// TRACKERS - include a CoinGecko ID for crypto, omit it for stocks/ETFs (Yahoo Finance tickers, e.g. NVDA, ASML.AS).\nconst TRACKERS = [\n  { ticker: 'BTC',  name: 'Bitcoin',  coin: 'bitcoin' },\n  { ticker: 'ETH',  name: 'Ethereum', coin: 'ethereum' },\n  { ticker: 'NVDA', name: 'NVIDIA' },\n  { ticker: 'AAPL', name: 'Apple' }\n];\n\n// OPTIONAL KEY - enter only in your own HomeyScript if you hit CoinGecko rate limits.\nconst COINGECKO_KEY = '';\n\nconst days = { '24h': 1, week: 7, month: 30, year: 365 }[GRAPH];\nconst unit = { usd: '$', eur: '€', btc: '₿' }[CURRENCY];\nconst stocks = TRACKERS.filter(t => !t.coin);\nconst coins = TRACKERS.filter(t => t.coin);\nif (!days || !unit || TRACKERS.length > 100 || TRACKERS.some(t => !t.ticker || typeof t.ticker !== 'string' || !t.ticker.trim()))\n  throw Error('Check graph, currency and trackers (maximum 100).');\n\n// HomeyScript disables setTimeout and provides a built-in wait(ms) function instead.\nconst sleep = ms => typeof wait === 'function'\n  ? wait(ms)\n  : typeof setTimeout === 'function'\n    ? new Promise(resolve => setTimeout(resolve, ms))\n    : Promise.resolve();\n\nasync function send(name, value) {\n  await Homey.flow.runFlowCardAction({\n    id: 'homey:app:com.satoer.dashboardstudio:dashboard_send',\n    args: { name: PREFIX + '-' + name, value: String(value) }\n  });\n}\n\nasync function get(url, headers = {}) {\n  const response = await fetch(url, { headers });\n  if (!response.ok) throw Error(url.split('/')[2] + ' HTTP ' + response.status);\n  return response.json();\n}\n\nconst quotes = new Map();\nconst problems = [];\nfunction rounded(value, digits) {\n  const scale = 10 ** digits;\n  return Math.round(value * scale) / scale;\n}\nfunction record(id, prices, change) {\n  const values = prices.filter(v => Number.isFinite(v) && v > 0);\n  if (values.length < 2) return;\n  const last = values[values.length - 1];\n  const decimals = CURRENCY === 'btc' || last < 1 ? 8 : 2;\n  const graph = values.filter((_, i) => i % Math.ceil((values.length - 1) / 47) === 0 || i === values.length - 1);\n  quotes.set(id, {\n    value: rounded(last, decimals),\n    change: rounded(Number.isFinite(change) ? change : (last / values[0] - 1) * 100, 2),\n    graph: JSON.stringify(graph.map(v => rounded(v, 8)))\n  });\n}\n\nconst fxCache = new Map();\nasync function fxRate(fromCurrency) {\n  let factor = 1;\n  let from = fromCurrency;\n  // Yahoo quotes UK/LSE stocks in pence (GBp) rather than pounds (GBP).\n  if (from === 'GBp') { factor = 0.01; from = 'GBP'; }\n  from = from.toLowerCase();\n  if (from === CURRENCY) return factor;\n  if (!fxCache.has(from)) {\n    const data = await get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/' + from + '.min.json');\n    fxCache.set(from, data[from] || {});\n  }\n  const rate = fxCache.get(from)[CURRENCY];\n  if (!Number.isFinite(rate) || rate <= 0) throw Error('Currency unavailable: ' + from + '->' + CURRENCY);\n  return factor * rate;\n}\n\nasync function fetchYahooChart(symbol, range, interval) {\n  const headers = {\n    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',\n    'Accept': 'application/json'\n  };\n  const path = '/v8/finance/chart/' + encodeURIComponent(symbol) + '?range=' + range + '&interval=' + interval;\n  try {\n    return await readChart(1);\n  } catch {\n    return await readChart(2);\n  }\n\n  async function readChart(host) {\n    const data = await get('https://query' + host + '.finance.yahoo.com' + path, headers);\n    const series = data?.chart?.result?.[0];\n    const closes = series?.indicators?.quote?.[0]?.close;\n    if (!/^[a-z]{3}$/i.test(series?.meta?.currency || '') || !Array.isArray(series.timestamp) ||\n        !series.timestamp.length || !Array.isArray(closes) || !closes.length)\n      throw Error('Incomplete Yahoo Finance chart');\n    return data;\n  }\n}\n\nasync function stockQuotes() {\n  const [range, interval] = {\n    '24h': ['1d', '15m'],\n    week:  ['1mo', '1h'],\n    month: ['1mo', '1d'],\n    year:  ['1y', '1d']\n  }[GRAPH];\n  const symbols = [...new Set(stocks.map(t => t.ticker))];\n\n  for (let idx = 0; idx < symbols.length; idx++) {\n    const ticker = symbols[idx];\n    if (idx > 0) await sleep(250);\n    try {\n      const data = await fetchYahooChart(ticker, range, interval);\n      const result = data?.chart?.result?.[0];\n      const meta = result?.meta;\n      const timestamps = result?.timestamp || [];\n      const closes = result?.indicators?.quote?.[0]?.close || [];\n      if (!meta || !timestamps.length || !closes.length) {\n        problems.push(ticker + ': Empty Yahoo Finance response');\n        continue;\n      }\n\n      let points = [];\n      for (let i = 0; i < timestamps.length; i++) {\n        if (Number.isFinite(closes[i]) && closes[i] > 0) {\n          points.push([timestamps[i], closes[i]]);\n        }\n      }\n      if (GRAPH === 'week' && points.length) {\n        const end = points[points.length - 1][0];\n        const recent = points.filter(([ts]) => ts >= end - 7 * 86400);\n        if (recent.length >= 2) points = recent;\n      }\n\n      const rate = await fxRate(meta.currency);\n      const prices = points.map(([, price]) => price * rate);\n      const live = Number.isFinite(meta.regularMarketPrice) && meta.regularMarketPrice > 0\n        ? meta.regularMarketPrice * rate\n        : null;\n      if (live && (!prices.length || Math.abs(prices[prices.length - 1] - live) > 1e-8)) {\n        prices.push(live);\n      }\n\n      // For 24h, use previous trading day's close for standard daily % change and opening-bell fallback.\n      const prevClose = Number.isFinite(meta.chartPreviousClose) && meta.chartPreviousClose > 0\n        ? meta.chartPreviousClose * rate\n        : null;\n      if (GRAPH === '24h' && prices.length < 2 && prevClose) prices.unshift(prevClose);\n      const change = GRAPH === '24h' && prevClose && prices.length\n        ? (prices[prices.length - 1] / prevClose - 1) * 100\n        : undefined;\n\n      record('stock:' + ticker, prices, change);\n    } catch (e) {\n      problems.push(ticker + ': ' + e.message);\n    }\n  }\n}\n\nasync function coinQuotes() {\n  const root = 'https://api.coingecko.com/api/v3/coins/';\n  const headers = {};\n  if (COINGECKO_KEY) headers['x-cg-demo-api-key'] = COINGECKO_KEY;\n  const ids = [...new Set(coins.map(t => t.coin))];\n  if (days <= 7) {\n    // One batch includes all hourly sparklines and current quotes.\n    if (CURRENCY === 'btc' && !ids.includes('bitcoin')) ids.push('bitcoin');\n    const period = days === 1 ? '24h' : '7d';\n    const market = await get(root + 'markets?vs_currency=' + CURRENCY + '&ids=' +\n      encodeURIComponent(ids.join(',')) + '&per_page=250&sparkline=true&price_change_percentage=' + period, headers);\n    const hourly = c => (c?.sparkline_in_7d?.price || []).slice(-days * 24);\n    const btc = hourly(market.find(c => c.id === 'bitcoin'));\n    for (const c of market) {\n      const points = hourly(c);\n      if (!points.length || !Number.isFinite(c.current_price) || !(c.current_price > 0) || !(points[points.length - 1] > 0) || (CURRENCY === \"btc\" && btc.length < points.length)) continue;\n      const scale = c.current_price / points[points.length - 1];\n      const history = points.map((p, i) => CURRENCY === 'btc' ? p / btc[btc.length - points.length + i] : p * scale);\n      record('coin:' + c.id, [...history, c.current_price], c['price_change_percentage_' + period + '_in_currency']);\n    }\n  } else {\n    // Longer histories are available only by coin ID. Each chart includes its latest price.\n    for (const id of ids) {\n      try {\n        const chart = await get(root + encodeURIComponent(id) + '/market_chart?vs_currency=' + CURRENCY + '&days=' + days, headers);\n        record('coin:' + id, chart.prices.map(p => p[1]));\n      } catch (e) {\n        problems.push(id + ': ' + e.message);\n        if (e.message.includes('HTTP 429')) break;\n      }\n    }\n  }\n}\n\nif (stocks.length) try { await stockQuotes(); } catch (e) { problems.push(e.message); }\nif (coins.length) try { await coinQuotes(); } catch (e) { problems.push(e.message); }\nconst outgoing = [['currency', unit], ['tracker-count', TRACKERS.length]];\nTRACKERS.forEach((t, i) => {\n  const quote = quotes.get(t.coin ? 'coin:' + t.coin : 'stock:' + t.ticker);\n  if (!quote) { problems.push('No update for ' + t.ticker); return; }\n  const fields = { symbol: t.ticker, name: t.name || t.ticker, ...quote };\n  for (const [key, value] of Object.entries(fields)) outgoing.push(['tracker-' + (i + 1) + '-' + key, value]);\n});\nif (problems.length) throw Error(problems.join(' / '));\nawait send('update', 'start');\nfor (const [key, value] of outgoing) await send(key, value);\nawait send('update', 'complete');\nreturn TRACKERS.length + ' trackers updated';\n"
+      },
+      {
+        "format": "ha-rest",
+        "source": "# Merge these entries under your existing rest_command key.\nrest_command:\n  ds_watch_stock:\n    url: \"https://query{{ host }}.finance.yahoo.com/v8/finance/chart/{{ symbol | urlencode }}?range={{ span }}&interval={{ interval }}\"\n    headers:\n      User-Agent: \"Mozilla/5.0 (compatible, Dashboard Studio)\"\n      Accept: \"application/json\"\n    timeout: 15\n  ds_watch_fx:\n    url: \"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/{{ base }}.min.json\"\n    timeout: 15\n  ds_watch_coins:\n    url: \"https://api.coingecko.com/api/v3/coins/markets?vs_currency={{ unit }}&ids={{ ids | join(',') | urlencode }}&per_page=250&sparkline=true&price_change_percentage={{ period }}\"\n    # headers:\n    #   x-cg-demo-api-key: !secret ds_coingecko_key\n    timeout: 15\n  ds_watch_chart:\n    url: \"https://api.coingecko.com/api/v3/coins/{{ coin | urlencode }}/market_chart?vs_currency={{ unit }}&days={{ days }}\"\n    # headers:\n    #   x-cg-demo-api-key: !secret ds_coingecko_key\n    timeout: 15\n"
+      },
+      {
+        "format": "ha-automation",
+        "source": "alias: \"Dashboard Studio - [[ds:prefix]]\"\nvariables:\n  # SETTINGS\n  graph: week       # 24h, week, month, year\n  currency: usd     # usd, eur, btc\n  prefix: \"[[ds:prefix]]\"\n\n  # TRACKERS in display order. Use coin only for a CoinGecko ID.\n  trackers:\n    - {ticker: BTC, name: Bitcoin, coin: bitcoin}\n    - {ticker: ETH, name: Ethereum, coin: ethereum}\n    - {ticker: NVDA, name: NVIDIA}\n    - {ticker: AAPL, name: Apple}\ntriggers:\n  - trigger: time_pattern\n    minutes: \"/30\"\n  - trigger: homeassistant\n    event: start\nmode: single\nactions:\n  - variables:\n      days: \"{{ {'24h':1,'week':7,'month':30,'year':365}.get(graph,0) }}\"\n      unit: \"{{ {'usd':'$','eur':'€','btc':'₿'}.get(currency,'') }}\"\n      coins: \"{{ trackers | selectattr('coin','defined') | map(attribute='coin') | unique | list }}\"\n      ids: \"{{ coins + (['bitcoin'] if coins and currency == 'btc' and 'bitcoin' not in coins else []) }}\"\n      period: \"{{ '24h' if days == 1 else '7d' }}\"\n      span: \"{{ '1d' if days == 1 else '1y' if days == 365 else '1mo' }}\"\n      interval: \"{{ '15m' if days == 1 else '1h' if days == 7 else '1d' }}\"\n      quotes: {}\n      rates: {}\n      market: []\n      btc: []\n  - if: \"{{ not days or not unit or trackers | count > 100 or trackers | selectattr('ticker','defined') | selectattr('ticker','string') | map(attribute='ticker') | map('trim') | select | list | count != trackers | count }}\"\n    then:\n      - stop: \"Check graph, currency and trackers.\"\n        error: true\n  - if: \"{{ coins | count > 0 and days <= 7 }}\"\n    then:\n      - action: rest_command.ds_watch_coins\n        data:\n          unit: \"{{ currency }}\"\n          ids: \"{{ ids }}\"\n          period: \"{{ period }}\"\n        response_variable: batch\n      - variables:\n          market: \"{{ batch.content if batch.status == 200 and batch.content is sequence and batch.content is not string else [] }}\"\n          btc: >-\n            {% set b = market | selectattr('id','eq','bitcoin') | first | default({}) %}\n            {{ b.get('sparkline_in_7d',{}).get('price',[])[-days*24:] }}\n  - repeat:\n      for_each: \"{{ trackers }}\"\n      sequence:\n        - variables:\n            asset: \"{{ repeat.item }}\"\n            coin: \"{{ asset.get('coin','') }}\"\n            key: \"{{ 'coin:' ~ coin if coin else 'stock:' ~ asset.ticker }}\"\n            prices: []\n            delta: \"{{ none }}\"\n        - if: \"{{ key not in quotes }}\"\n          then:\n            - choose:\n                - conditions: \"{{ not coin }}\"\n                  sequence:\n                    - delay:\n                        milliseconds: 250\n                    - variables:\n                        response: {}\n                        chart: {}\n                    - repeat:\n                        sequence:\n                          - action: rest_command.ds_watch_stock\n                            continue_on_error: true\n                            data:\n                              host: \"{{ repeat.index }}\"\n                              symbol: \"{{ asset.ticker }}\"\n                              span: \"{{ span }}\"\n                              interval: \"{{ interval }}\"\n                            response_variable: response\n                          - variables:\n                              chart: >-\n                                {% set results = response.content.get('chart',{}).get('result') if response is defined and response.get('status') == 200 and response.content is mapping else [] %}\n                                {% set r = results[0] if results else {} %}\n                                {% set q = r.get('indicators',{}).get('quote') if r is mapping else [] %}\n                                {% set code = r.get('meta',{}).get('currency','') if r is mapping else '' %}\n                                {{ r if code is string and code | length == 3 and code.isalpha() and r.get('timestamp') and q and q[0].get('close') else {} }}\n                        until: \"{{ chart | count > 0 or repeat.index == 2 }}\"\n                    - variables:\n                        meta: \"{{ chart.get('meta',{}) }}\"\n                        base: \"{{ meta.get('currency','') | lower }}\"\n                        ts: \"{{ chart.get('timestamp',[]) }}\"\n                        close: \"{{ chart.get('indicators',{}).get('quote',[{}])[0].get('close',[]) }}\"\n                    - if: \"{{ chart and base != currency and base not in rates }}\"\n                      then:\n                        - action: rest_command.ds_watch_fx\n                          data:\n                            base: \"{{ base }}\"\n                          response_variable: fx\n                        - variables:\n                            rates: >-\n                              {% set body = fx.content | from_json({}) if fx.content is string else fx.content %}\n                              {{ dict(rates, **{base: body.get(base,{}).get(currency,0) if fx.status == 200 else 0}) }}\n                    - variables:\n                        rate: \"{{ (1 if base == currency else rates.get(base,0)) * (0.01 if meta.get('currency') == 'GBp' else 1) }}\"\n                        prev: \"{{ (meta.get('chartPreviousClose') | float(0)) * rate }}\"\n                        prices: >-\n                          {% set v = namespace(all=[],week=[]) %}\n                          {% set n = [ts | count,close | count] | min %}\n                          {% set good = namespace(end=0) %}\n                          {% for i in range(n) if close[i] is number and close[i] > 0 %}\n                            {% set good.end = ts[i] %}\n                          {% endfor %}\n                          {% for i in range(n) if close[i] is number and close[i] > 0 %}\n                            {% set p = close[i] * rate %}\n                            {% set v.all = v.all + [p] %}\n                            {% if ts[i] >= good.end - 604800 %}{% set v.week = v.week + [p] %}{% endif %}\n                          {% endfor %}\n                          {% set points = v.week if days == 7 and v.week | count >= 2 else v.all %}\n                          {% set live = (meta.get('regularMarketPrice') | float(0)) * rate %}\n                          {% if live > 0 and (not points or (points[-1]-live) | abs > 0.00000001) %}{% set points = points + [live] %}{% endif %}\n                          {{ ([prev] if days == 1 and prev > 0 and points | count < 2 else []) + points }}\n                        delta: \"{{ (prices[-1]/prev-1)*100 if days == 1 and prev > 0 and prices else none }}\"\n                - conditions: \"{{ days <= 7 }}\"\n                  sequence:\n                    - variables:\n                        info: \"{{ market | selectattr('id','eq',coin) | first | default({}) }}\"\n                        live: \"{{ info.current_price if info.get('current_price') is number else 0 }}\"\n                        hourly: \"{{ info.get('sparkline_in_7d',{}).get('price',[])[-days*24:] }}\"\n                        delta: \"{{ info.get('price_change_percentage_' ~ period ~ '_in_currency') }}\"\n                        prices: >-\n                          {% set v = namespace(out=[]) %}\n                          {% if hourly and hourly[-1] is number and hourly[-1] > 0 and live > 0 %}\n                            {% for p in hourly %}\n                              {% set rate = btc[(btc|count)-(hourly|count)+loop.index0] if currency == 'btc' and btc|count >= hourly|count else hourly[-1]/live if currency != 'btc' else 0 %}\n                              {% if p is number and p > 0 and rate is number and rate > 0 %}{% set v.out = v.out + [p/rate] %}{% endif %}\n                            {% endfor %}\n                          {% endif %}\n                          {{ v.out + [live] }}\n              default:\n                - action: rest_command.ds_watch_chart\n                  data:\n                    coin: \"{{ coin }}\"\n                    days: \"{{ days }}\"\n                    unit: \"{{ currency }}\"\n                  response_variable: history\n                - variables:\n                    prices: \"{{ history.content.get('prices',[]) | map(attribute=1) | list if history.status == 200 and history.content is mapping else [] }}\"\n            - variables:\n                prices: \"{{ prices | select('number') | select('gt',0) | list }}\"\n            - if: \"{{ prices | length < 2 }}\"\n              then:\n                - stop: \"Incomplete market data. Check the tracker and provider limits in the automation trace.\"\n                  error: true\n            - variables:\n                quotes: >-\n                  {% set stride = ((prices | length - 1) / 47) | round(0,'ceil') | int %}\n                  {% set series = namespace(v=[]) %}\n                  {% for x in prices[:-1:stride] + [prices[-1]] %}\n                    {% set series.v = series.v + [((x*100000000+0.5) | round(0,'floor')) / 100000000] %}\n                  {% endfor %}\n                  {% set scale = 100000000 if currency == 'btc' or prices[-1]<1 else 100 %}\n                  {% set change = delta if delta is number else (prices[-1]/prices[0]-1)*100 %}\n                  {% set result = dict(value=((prices[-1]*scale+0.5) | round(0,'floor'))/scale,change=((change*100+0.5) | round(0,'floor'))/100,graph=series.v) %}\n                  {{ dict(quotes, **{key: result}) }}\n  - variables:\n      outgoing: >-\n        {% set v = namespace(items=[['update','start'],['currency',unit],['tracker-count',trackers|count]]) %}\n        {% for t in trackers %}\n          {% set k = 'coin:' ~ t.coin if t.get('coin') else 'stock:' ~ t.ticker %}\n          {% set stem = 'tracker-' ~ loop.index ~ '-' %}\n          {% set fields = dict(symbol=t.ticker,name=t.get('name') or t.ticker,**quotes[k]) %}\n          {% for field in fields %}{% set v.items = v.items + [[stem ~ field,fields[field]]] %}{% endfor %}\n        {% endfor %}\n        {{ v.items + [['update','complete']] }}\n  - repeat:\n      for_each: \"{{ outgoing }}\"\n      sequence:\n        - action: dashboard_studio.send\n          data:\n            topic: \"homeassistant/event/{{ prefix }}-{{ repeat.item[0] }}\"\n            value: \"{{ repeat.item[1] }}\"\n"
+      }
+    ],
+    "topics": {
+      "prefix": "market-watch",
+      "batch": true,
+      "connections": {
+        "currency": {
+          "suffix": "currency"
+        }
+      },
+      "repeaters": {
+        "stocks": {
+          "prefix": "tracker",
+          "autoFill": true,
+          "count": true,
+          "connections": {
+            "symbol": {
+              "suffix": "symbol"
+            },
+            "company": {
+              "suffix": "name"
+            },
+            "price": {
+              "suffix": "value"
+            },
+            "change": {
+              "suffix": "change"
+            },
+            "history": {
+              "suffix": "graph"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+]]></metadata>
+  <text id="headingText" x="10" y="24" text-anchor="start" font-weight="700" font-size="17" fill="var(--ds-text, #f8fafc)">Crypto &amp; Stocks</text>
+  <g id="item" transform="translate(6 38)">
+    <rect id="surface" width="348" height="54" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="ticker" x="14" y="23" text-anchor="start" font-weight="600" font-size="16" fill="var(--ds-text, #f8fafc)">BTC</text>
+    <text id="companyName" x="14" y="41" text-anchor="start" font-weight="600" font-size="11" fill="var(--ds-textMuted, #94a3b8)">Bitcoin (sample)</text>
+    <rect id="spark" x="125" y="12" width="100" height="30" fill="none" stroke="var(--svg-trend, #67e8f9)" stroke-width="0"/>
+    <text id="priceText" x="334" y="23" text-anchor="end" font-weight="600" font-size="16" fill="var(--ds-text, #f8fafc)">$68000</text>
+    <text id="delta" x="334" y="41" text-anchor="end" font-weight="600" font-size="12" fill="var(--ds-accent, #67e8f9)">2.10%</text>
+    <rect id="hit" width="348" height="54" fill="transparent"/>
+  </g>
+</svg>

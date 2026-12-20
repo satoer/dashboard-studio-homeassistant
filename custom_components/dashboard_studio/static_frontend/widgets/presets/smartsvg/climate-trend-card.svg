@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.5 12.5 309 192">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Climate Trend Card",
+    "author": "Dashboard Studio",
+    "description": "Room climate card with live temperature & humidity readouts, smooth 24h area sparkline, and mini bar trend chart supporting CSV, JSON, and Homey Insights data.",
+    "categories": [
+      "Climate",
+      "Sensors"
+    ],
+    "tags": [
+      "climate",
+      "temperature",
+      "humidity",
+      "graph",
+      "sparkline",
+      "insights"
+    ]
+  },
+  "colors": [
+    {
+      "id": "trendColor",
+      "label": "Temperature Trend Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "barColor",
+      "label": "Humidity Bar Color",
+      "default": "@accentSoft",
+      "basic": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "readings",
+      "title": "Current Readings",
+      "icon": "ph-thermometer",
+      "basic": true
+    },
+    {
+      "id": "charts",
+      "title": "History Graphs",
+      "icon": "ph-chart-line-up",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "roomName",
+      "section": "labels",
+      "type": "text",
+      "label": "Room Name",
+      "default": "Living Room",
+      "basic": true
+    },
+    {
+      "id": "temperature",
+      "section": "readings",
+      "type": "number",
+      "label": "Temperature (°C)",
+      "default": 21.4,
+      "min": -30,
+      "max": 50,
+      "step": 0.1,
+      "basic": true
+    },
+    {
+      "id": "humidity",
+      "section": "readings",
+      "type": "number",
+      "label": "Humidity (%)",
+      "default": 54,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "basic": true
+    },
+    {
+      "id": "tempHistory",
+      "section": "charts",
+      "type": "text",
+      "label": "Temp Series (CSV / JSON / Insights)",
+      "default": "19.2, 19.6, 20.1, 20.8, 21.6, 22.1, 21.9, 21.2, 20.7, 21.0, 21.4",
+      "basic": true
+    },
+    {
+      "id": "humHistory",
+      "section": "charts",
+      "type": "text",
+      "label": "Humidity Series (CSV / JSON / Insights)",
+      "default": "58, 56, 55, 53, 50, 49, 51, 52, 54, 55, 54, 54",
+      "basic": true
+    },
+    {
+      "id": "labelTempPanel",
+      "section": "labels",
+      "type": "text",
+      "label": "Trend Title Label",
+      "default": "TEMPERATURE TREND",
+      "basic": true
+    },
+    {
+      "id": "labelHumPanel",
+      "section": "labels",
+      "type": "text",
+      "label": "History Title Label",
+      "default": "HUMIDITY HISTORY",
+      "basic": false
+    }
+  ],
+  "actions": [],
+  "behaviors": [
+    {
+      "target": "room-label",
+      "type": "text",
+      "input": "roomName",
+      "anchor": "start"
+    },
+    {
+      "target": "temp-value",
+      "type": "text",
+      "input": "temperature",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "suffix": " °C",
+      "anchor": "end"
+    },
+    {
+      "target": "hum-value",
+      "type": "text",
+      "input": "humidity",
+      "decimals": 0,
+      "suffix": "%",
+      "anchor": "middle"
+    },
+    {
+      "target": "comfort-dot",
+      "type": "color",
+      "property": "fill",
+      "input": "temperature",
+      "smooth": true,
+      "stops": [
+        {
+          "value": 16,
+          "color": "@accentSoft"
+        },
+        {
+          "value": 21,
+          "color": "@success"
+        },
+        {
+          "value": 27,
+          "color": "@warning"
+        }
+      ]
+    },
+    {
+      "target": "temp-trend-area",
+      "type": "graph",
+      "input": "tempHistory",
+      "style": "area",
+      "smooth": true,
+      "strokeWidth": 2.4,
+      "fillOpacity": 0.34,
+      "showEndDot": true,
+      "zeroLine": false
+    },
+    {
+      "target": "humidity-bars-area",
+      "type": "graph",
+      "input": "humHistory",
+      "style": "bar",
+      "barRadius": 2.5,
+      "barGap": 5,
+      "min": 0,
+      "max": 100,
+      "zeroLine": false
+    },
+    {
+      "target": "temp-panel-title",
+      "type": "text",
+      "input": "labelTempPanel",
+      "anchor": "start",
+      "maxWidth": 280
+    },
+    {
+      "target": "hum-panel-title",
+      "type": "text",
+      "input": "labelHumPanel",
+      "anchor": "start",
+      "maxWidth": 280
+    }
+  ],
+  "setup": {
+    "instructions": "Connect the current readings in °C and percent separately from the two history fields. Each graph needs a series ordered from oldest to newest.\n\n- Use comma-separated numbers, a JSON array such as `[19.5,20,21,20.5]` or a Homey Insights series.\n- To show 24 hours, supply the last 24 hours of readings. The widget draws the samples you send.\n- Send humidity on a `0` to `100` scale."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <style>
+      .ct-txt { font-family: var(--ds-font, Inter, sans-serif); }
+      .ct-num { font-family: var(--ds-font, Inter, sans-serif); font-variant-numeric: tabular-nums; }
+    </style>
+  </defs>
+
+  <circle id="comfort-dot" cx="14" cy="24" r="4.5" fill="var(--ds-success, #22c55e)" />
+  <text id="room-label" class="ct-txt" x="26" y="24" text-anchor="start" dominant-baseline="central" font-size="14" font-weight="700" fill="var(--ds-text, #f8fafc)">Living Room</text>
+
+  <rect id="hum-pill-bg" x="166" y="13" width="52" height="22" rx="11" fill="var(--ds-inset-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1)"  fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+  <text id="hum-value" class="ct-num" x="192" y="24" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--svg-barColor, #22d3ee)">54%</text>
+
+  <text id="temp-value" class="ct-num" x="312" y="24" text-anchor="end" dominant-baseline="central" font-size="22" font-weight="700" fill="var(--ds-text, #f8fafc)">21.4 °C</text>
+
+  <rect id="temp-panel-bg" x="6" y="48" width="308" height="88" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.2)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+  <text id="temp-panel-title" class="ct-txt" x="18" y="63" text-anchor="start" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="var(--ds-textMuted, #94a3b8)">TEMPERATURE TREND</text>
+  <path id="temp-trend-area" d="M 18 124 C 52 118, 74 108, 108 102 C 142 96, 160 76, 194 78 C 228 80, 250 100, 302 86" fill="none" stroke="var(--svg-trendColor, #67e8f9)" stroke-width="2.4" stroke-linecap="round" />
+
+  <rect id="hum-panel-bg" x="6" y="144" width="308" height="60" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.2)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+  <text id="hum-panel-title" class="ct-txt" x="18" y="158" text-anchor="start" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="var(--ds-textMuted, #94a3b8)">HUMIDITY HISTORY</text>
+  <g id="humidity-bars-area" fill="var(--svg-barColor, #22d3ee)">
+    <rect x="18" y="176" width="19" height="20" rx="2.5" />
+    <rect x="42" y="178" width="19" height="18" rx="2.5" />
+    <rect x="66" y="175" width="19" height="21" rx="2.5" />
+    <rect x="90" y="180" width="19" height="16" rx="2.5" />
+    <rect x="114" y="182" width="19" height="14" rx="2.5" />
+    <rect x="138" y="179" width="19" height="17" rx="2.5" />
+    <rect x="162" y="177" width="19" height="19" rx="2.5" />
+    <rect x="186" y="174" width="19" height="22" rx="2.5" />
+    <rect x="210" y="175" width="19" height="21" rx="2.5" />
+    <rect x="234" y="178" width="19" height="18" rx="2.5" />
+    <rect x="258" y="176" width="19" height="20" rx="2.5" />
+    <rect x="282" y="166" width="19" height="30" rx="2.5" />
+  </g>
+</svg>

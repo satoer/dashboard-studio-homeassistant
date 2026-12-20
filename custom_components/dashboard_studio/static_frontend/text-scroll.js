@@ -33,7 +33,7 @@
     var stylesInjected = false;
 
     var SHARED_CSS = [
-        '.' + TRACK_CLASS + '{display:flex;flex-wrap:nowrap;align-items:flex-start;box-sizing:border-box;overflow:visible;transform:translate3d(0,0,0);will-change:transform}',
+        '.' + TRACK_CLASS + '{display:flex;flex-wrap:nowrap;align-items:flex-start;box-sizing:border-box;overflow:visible;transform:translate3d(0,0,0);will-change:transform;-webkit-text-size-adjust:none;text-size-adjust:none}',
         '.' + TRACK_CLASS + '.' + PAUSED_CLASS + '{animation-play-state:paused}',
         '#dashboard-canvas.' + DRAG_CLASS + ' .' + TRACK_CLASS + '{animation-play-state:paused}',
         '.' + GAP_CLASS + '{flex:none;pointer-events:none}',
@@ -258,11 +258,130 @@
         if (!track || !track.style) return;
         track.style.animationName = opts.name;
         track.style.animationDuration = String(opts.duration) + 's';
-        track.style.animationTimingFunction = 'linear';
+        track.style.animationTimingFunction = opts.timing ? String(opts.timing) : 'linear';
         track.style.animationDelay = String(opts.delay || 0) + 's';
         track.style.animationIterationCount = opts.iterations || '1';
         track.style.animationDirection = opts.direction || 'normal';
         track.style.animationFillMode = opts.fill || 'none';
+    }
+
+    /**
+     * Soft Start and Stop holds a different share of the lap depending on speed
+     * and distance, so those keyframes are injected per ratio. Loop rests once,
+     * at the seam where the sentence start is back in view. Bounce is one
+     * round trip so a rest at each end is not played twice.
+     */
+    var EASE_CSS_ID = 'ds-text-scroll-ease-css';
+    var easeRuleText = {};
+
+    function shiftTransform(dir, negative, atFar) {
+        var x = '0';
+        var y = '0';
+        if (atFar) {
+            if (dir === DIR_H) x = negative ? '-100%' : '100%';
+            else y = negative ? '-100%' : '100%';
+        }
+        return 'translate3d(' + x + ',' + y + ',0)';
+    }
+
+    function roundPct(part, total) {
+        if (!(total > 0)) return 0;
+        var p = Math.round((part / total) * 10000) / 100;
+        if (p < 0) p = 0;
+        if (p > 100) p = 100;
+        return p;
+    }
+
+    function pctToken(p) {
+        return p.toFixed(2).replace('.', 'd');
+    }
+
+    function pushStop(stops, pct, transform, timing) {
+        var last = stops.length ? stops[stops.length - 1] : null;
+        if (last && Math.abs(last.pct - pct) < 0.001) {
+            last.transform = transform;
+            if (timing) last.timing = timing;
+            return;
+        }
+        stops.push({ pct: pct, transform: transform, timing: timing || '' });
+    }
+
+    function stopsToCss(stops) {
+        var parts = [];
+        var i;
+        for (i = 0; i < stops.length; i++) {
+            var s = stops[i];
+            var rule = s.pct.toFixed(2) + '%{transform:' + s.transform;
+            if (s.timing) rule += ';animation-timing-function:' + s.timing;
+            rule += '}';
+            parts.push(rule);
+        }
+        return parts.join('');
+    }
+
+    function ensureEaseKeyframe(name, body) {
+        if (easeRuleText[name]) return name;
+        easeRuleText[name] = '@keyframes ' + name + '{' + body + '}';
+        if (typeof document === 'undefined') return name;
+        var el = document.getElementById(EASE_CSS_ID);
+        if (!el) {
+            el = document.createElement('style');
+            el.id = EASE_CSS_ID;
+            if (document.head) document.head.appendChild(el);
+        }
+        var keys = Object.keys(easeRuleText);
+        var css = '';
+        var i;
+        for (i = 0; i < keys.length; i++) css += easeRuleText[keys[i]];
+        if (el) el.textContent = css;
+        return name;
+    }
+
+    function axisToken(dir, negative) {
+        if (dir === DIR_H) return negative ? 'nx' : 'px';
+        return negative ? 'ny' : 'py';
+    }
+
+    function loopGentleKeyframe(spec) {
+        var hold = spec.hold > 0 ? spec.hold : 0;
+        var total = spec.duration + hold;
+        var start = shiftTransform(spec.dir, spec.negative, false);
+        var end = shiftTransform(spec.dir, spec.negative, true);
+        var stops = [];
+        pushStop(stops, 0, start, 'linear');
+        pushStop(stops, roundPct(hold, total), start, 'ease-in-out');
+        pushStop(stops, 100, end, '');
+        var token = '';
+        var i;
+        for (i = 0; i < stops.length; i++) {
+            if (i) token += '-';
+            token += pctToken(stops[i].pct);
+        }
+        var name = 'ds-text-scroll-g-loop-' + axisToken(spec.dir, spec.negative) + '-' + token;
+        return ensureEaseKeyframe(name, stopsToCss(stops));
+    }
+
+    function bounceGentleKeyframe(spec) {
+        var travel = spec.duration;
+        var hold = spec.hold > 0 ? spec.hold : 0;
+        var total = travel * 2 + hold * 2;
+        var startFar = spec.reverse === true;
+        var home = shiftTransform(spec.dir, spec.negative, startFar);
+        var away = shiftTransform(spec.dir, spec.negative, !startFar);
+        var stops = [];
+        pushStop(stops, 0, home, 'linear');
+        pushStop(stops, roundPct(hold, total), home, 'ease-in-out');
+        pushStop(stops, roundPct(hold + travel, total), away, 'linear');
+        pushStop(stops, roundPct(hold + travel + hold, total), away, 'ease-in-out');
+        pushStop(stops, 100, home, '');
+        var token = '';
+        var i;
+        for (i = 0; i < stops.length; i++) {
+            if (i) token += '-';
+            token += pctToken(stops[i].pct);
+        }
+        var name = 'ds-text-scroll-g-bounce-' + axisToken(spec.dir, spec.negative) + '-' + (startFar ? 'r-' : '') + token;
+        return ensureEaseKeyframe(name, stopsToCss(stops));
     }
 
     function stopTrackAnimation(track) {
@@ -445,27 +564,71 @@
         var direction = 'normal';
         var delay = 0;
         var fill = 'none';
-        if (spec.motion === MOTION_BOUNCE) {
+        var name = spec.kf;
+        var duration = spec.duration;
+        var hold = spec.hold > 0 ? spec.hold : 0;
+        if (spec.motion === MOTION_BOUNCE && spec.gentle) {
+            name = bounceGentleKeyframe(spec);
+            duration = spec.duration * 2 + hold * 2;
+        } else if (spec.motion === MOTION_BOUNCE) {
             direction = spec.reverse ? 'alternate-reverse' : 'alternate';
+        } else if (spec.motion === MOTION_LOOP && spec.gentle) {
+            name = loopGentleKeyframe(spec);
+            duration = spec.duration + hold;
+            direction = spec.reverse ? 'reverse' : 'normal';
         } else if (spec.motion === MOTION_LOOP) {
             direction = spec.reverse ? 'reverse' : 'normal';
-            if (spec.hold > 0) {
-                delay = spec.hold;
+            if (hold > 0) {
+                delay = hold;
                 fill = 'backwards';
             }
-        } else if (spec.hold > 0) {
-            delay = spec.hold;
+        } else if (hold > 0) {
+            delay = hold;
             fill = 'backwards';
         }
         applyCssAnimation(track, {
-            name: spec.kf,
-            duration: spec.duration,
+            name: name,
+            duration: duration,
             delay: delay,
             iterations: 'infinite',
             direction: direction,
             fill: fill
         });
         st.phase = spec.motion;
+    }
+
+    function beginResetCycle(widget, spec) {
+        var st = widget._textScroll;
+        if (!st || !spec) return;
+        st.resetSpec = spec;
+        if (spec.gentle && spec.hold > 0) {
+            startResetOpeningHold(widget);
+            return;
+        }
+        startResetTravel(widget, spec);
+    }
+
+    function startResetOpeningHold(widget) {
+        var st = widget._textScroll;
+        if (!st || !st.resetSpec || !st.track) return;
+        var spec = st.resetSpec;
+        st.phase = 'holdStart';
+        stopTrackAnimation(st.track);
+        sizeTrack(st.track, spec.dir, spec.travel);
+        st.track.style.opacity = '1';
+        st.track.style.willChange = 'transform';
+        clearHoldTimer(st);
+        var delay = Math.max(0, spec.hold) * 1000;
+        function fire() {
+            if (!widget._textScroll || widget._textScroll !== st) return;
+            if (isEffectivelyPaused(widget)) {
+                st.holdTimer = setTimeout(fire, 80);
+                return;
+            }
+            st.holdTimer = 0;
+            startResetTravel(widget, spec);
+        }
+        st.holdTimer = setTimeout(fire, delay);
     }
 
     function startResetTravel(widget, spec) {
@@ -475,16 +638,17 @@
         track.style.opacity = '1';
         track.style.transform = '';
         track.style.willChange = 'transform';
+        st.phase = 'travel';
+        st.resetSpec = spec;
         applyCssAnimation(track, {
             name: spec.kf,
             duration: spec.duration,
             delay: 0,
             iterations: '1',
             direction: 'normal',
-            fill: 'forwards'
+            fill: 'forwards',
+            timing: spec.gentle ? 'ease-in-out' : 'linear'
         });
-        st.phase = 'travel';
-        st.resetSpec = spec;
     }
 
     function startResetHold(widget) {
@@ -530,7 +694,7 @@
         sizeTrack(st.track, spec.dir, spec.travel);
         if (spec.fade < 0.01) {
             st.track.style.opacity = '1';
-            startResetTravel(widget, spec);
+            beginResetCycle(widget, spec);
             return;
         }
         st.track.style.opacity = '0';
@@ -555,7 +719,7 @@
             return;
         }
         if (st.phase === 'fadeIn' && name === 'ds-text-scroll-fade-in') {
-            startResetTravel(widget, st.resetSpec);
+            beginResetCycle(widget, st.resetSpec);
         }
     }
 
@@ -610,6 +774,7 @@
         var gapPx = c.textScrollGap;
         var hold = c.textScrollHold;
         var fade = c.textScrollFade;
+        var gentle = c.textScrollGentle === true;
 
         st.track.style.flexDirection = dir === DIR_H ? 'row' : 'column';
 
@@ -664,6 +829,7 @@
         var htmlSig = contentSigOf(widget);
         var layoutSig = [
             dir, motion, speed, reverse ? '1' : '0', overflowOnly ? '1' : '0',
+            gentle ? 'g' : '0',
             wrapOn ? 'w' : 'n', gapPx, hold, fade,
             vAlignOf(c), hAlignOf(c),
             snapPx(frame.w), snapPx(frame.h),
@@ -718,6 +884,7 @@
             fade: fade,
             reverse: reverse,
             negative: negative,
+            gentle: gentle,
             kf: keyframeName(dir, negative)
         };
 
@@ -738,7 +905,7 @@
             startLoopOrBounce(widget, spec);
             return;
         }
-        startResetTravel(widget, spec);
+        beginResetCycle(widget, spec);
     }
 
     function isHidden(widget) {
@@ -823,6 +990,7 @@
         c.textScrollGap = clampNum(c.textScrollGap, GAP_DEFAULT, 0, 2000);
         c.textScrollHold = clampNum(c.textScrollHold, HOLD_DEFAULT, 0, 60);
         c.textScrollFade = clampNum(c.textScrollFade, FADE_DEFAULT, 0, 5);
+        c.textScrollGentle = c.textScrollGentle === true;
         return c;
     }
 

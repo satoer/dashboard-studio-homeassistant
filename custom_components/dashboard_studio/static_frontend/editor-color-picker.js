@@ -990,6 +990,7 @@
 
             function previewAnchorSwatch(val) {
                 updateSwatchDisplay(val);
+                if (typeof opts.onPreview === 'function') opts.onPreview(val);
             }
 
             syncFromModel();

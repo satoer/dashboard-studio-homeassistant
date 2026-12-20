@@ -21,9 +21,6 @@ function applyHomeAssistantAppSettingsFromSocket(payload) {
     if (payload.requireToken !== undefined) {
         window.APP_CONFIG.requireToken = payload.requireToken;
     }
-    if (payload.securityToken !== undefined) {
-        window.APP_CONFIG.securityToken = payload.securityToken;
-    }
     if (typeof Dashboard !== 'undefined') {
         if (typeof Dashboard.applyUIConfig === 'function') Dashboard.applyUIConfig();
         if (typeof Dashboard._syncDriverOfflineWarning === 'function') Dashboard._syncDriverOfflineWarning();
@@ -65,7 +62,7 @@ function readParentAccessToken() {
             var pRaw = window.parent.localStorage.getItem('hassTokens');
             if (pRaw) {
                 var pTokens = JSON.parse(pRaw);
-                if (pTokens && pTokens.access_token) return String(pTokens.access_token);
+                if (pTokens && pTokens.access_token && !tokenIsExpired(pTokens)) return String(pTokens.access_token);
             }
         } catch (e2) {}
     } catch (e) { /* cross-origin parent */ }
@@ -117,86 +114,16 @@ function refreshHomeAssistantToken() {
     });
 }
 
-var dashboardStudioLoginRedirectStarted = false;
-
-function dashboardStudioReturnUrl() {
-    var current = new URL(window.location.href);
-    current.searchParams.delete('code');
-    current.searchParams.delete('state');
-    current.searchParams.delete('auth_callback');
-    current.hash = '';
-    return current.toString();
-}
-
-function redirectToHomeAssistantLogin() {
-    // Standalone mode uses the in-process session token from settings.json.
-    // Automatic redirects to /auth/authorize are disabled to avoid navigating away from the editor.
-}
-
-function exchangeAuthorizationCode() {
-    var params;
-    try { params = new URLSearchParams(window.location.search); } catch (e) { return Promise.resolve(false); }
-    var code = params.get('code');
-    if (!code) return Promise.resolve(false);
-    var clientId = window.location.origin + '/';
-    var redirectUri = dashboardStudioReturnUrl();
-    var body = 'grant_type=authorization_code'
-        + '&code=' + encodeURIComponent(code)
-        + '&client_id=' + encodeURIComponent(clientId)
-        + '&redirect_uri=' + encodeURIComponent(redirectUri);
-    return fetch('/auth/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body
-    }).then(function (res) {
-        if (!res.ok) throw new Error('authorization code rejected');
-        return res.json();
-    }).then(function (data) {
-        var next = {
-            access_token: data.access_token,
-            token_type: data.token_type || 'Bearer',
-            refresh_token: data.refresh_token || '',
-            expires_in: data.expires_in,
-            expires: Date.now() + ((Number(data.expires_in) || 1800) * 1000),
-            clientId: clientId,
-            hassUrl: window.location.origin
-        };
-        localStorage.setItem('hassTokens', JSON.stringify(next));
-        var clean = new URL(dashboardStudioReturnUrl());
-        if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
-        }
-        return true;
-    }).catch(function () {
-        return false;
-    });
-}
-
 function ensureHomeAssistantAccessToken() {
     var parentToken = readParentAccessToken();
     if (parentToken) return Promise.resolve(parentToken);
-
-    if (window.APP_CONFIG && window.APP_CONFIG.session_token) {
-        return Promise.resolve(String(window.APP_CONFIG.session_token));
-    }
 
     var tokens = readStoredHassTokens();
     if (tokens && tokens.access_token && !tokenIsExpired(tokens)) {
         return Promise.resolve(String(tokens.access_token));
     }
 
-    return fetch('settings.json').then(function (res) {
-        if (!res.ok) throw new Error('settings fetch failed');
-        return res.json();
-    }).then(function (settings) {
-        if (settings && settings.session_token) {
-            if (window.APP_CONFIG) window.APP_CONFIG.session_token = settings.session_token;
-            return String(settings.session_token);
-        }
-        return refreshHomeAssistantToken().catch(function () { return ''; });
-    }).catch(function () {
-        return refreshHomeAssistantToken().catch(function () { return ''; });
-    });
+    return refreshHomeAssistantToken().catch(function () { return ''; });
 }
 
 function dashboardStudioWsUrl() {
@@ -361,6 +288,8 @@ function createDashboardStudioSocket() {
     return socket;
 }
 class HomeAssistantDriver extends BaseDataDriver {
+    get eventTopicRoot() { return HomeyTopicAlias.HA_EVENTS; }
+
     static get metadata() {
         return {
             id: 'homeassistant',
@@ -374,6 +303,18 @@ class HomeAssistantDriver extends BaseDataDriver {
             { key: 'stats_panel', type: 'driver_stats', label: 'Statistics', cols: 12 },
             { key: 'monitor_panel', type: 'topic_monitor', label: 'Live Monitor', cols: 12 }
         ];
+    }
+
+    get supportsSecureStorage() { return true; }
+
+    _platformToken() { return ensureHomeAssistantAccessToken(); }
+
+    async assetRequestOptions() {
+        const access = await this._platformToken();
+        return {
+            mode: 'same-origin', redirect: 'error', cache: 'no-store',
+            headers: access ? { Authorization: 'Bearer ' + access } : {}
+        };
     }
 
     get supportsFileStorage() {
@@ -445,7 +386,10 @@ class HomeAssistantDriver extends BaseDataDriver {
                                         presetName: f.presetName,
                                         fileId: f.fileId || f.presetName,
                                         displayName: f.displayName,
-                                        variantCount: typeof f.variantCount === 'number' ? f.variantCount : undefined
+                                        variantCount: typeof f.variantCount === 'number' ? f.variantCount : undefined,
+                                        categories: Array.isArray(f.categories) ? f.categories : undefined,
+                                        updatedAt: f.updatedAt || undefined,
+                                        library: (f.library && typeof f.library === 'object') ? f.library : undefined
                                     };
                                 }
                                 return { name: f, id: f, source: 'user', snapshotCount: 0 };
@@ -1206,9 +1150,11 @@ class HomeAssistantDriver extends BaseDataDriver {
                 }
             } else if (item.type === 'event' && item.data) {
                 var rawEv = String(item.data.name || '').replace(/^(?:homey|homeassistant)\/events?\//i, '');
-                var evTopic = 'homey/event/' + rawEv;
+                var evTopic = this.eventTopicRoot + rawEv;
                 this.updateStatsAndHistory(evTopic, item.data.value);
                 batch.set(evTopic, item.data.value);
+                // Older dashboards also use the former transport key for exact-match triggers.
+                batch.set(HomeyTopicAlias.EVENTS + rawEv, item.data.value);
                 if (rawEv) batch.set(rawEv, item.data.value);
             } else if (item.type === 'insight' && item.data) {
                 var rawIn = String(item.data.name || '').replace(/^(?:homey|homeassistant)\/insights?\//i, '');
@@ -1253,9 +1199,10 @@ class HomeAssistantDriver extends BaseDataDriver {
         this.socket.on('dashboard_event', function (data) {
             if (!data || !data.name) return;
             var rawName = String(data.name).replace(/^(?:homey|homeassistant)\/events?\//i, '');
-            var topic = 'homey/event/' + rawName;
+            var topic = self.eventTopicRoot + rawName;
             self.updateStatsAndHistory(topic, data.value);
             self.dispatchMessage(topic, data.value);
+            self.dispatchMessage(HomeyTopicAlias.EVENTS + rawName, data.value);
             self.dispatchMessage(rawName, data.value);
         });
         this.socket.on('dashboard_insight', function (data) {
@@ -1347,7 +1294,11 @@ class HomeAssistantDriver extends BaseDataDriver {
         var token = this._connectToken;
         var self = this;
         ensureHomeAssistantAccessToken().then(function (access) {
-            if (!access || token !== self._connectToken) return;
+            if (token !== self._connectToken) return;
+            if (!access) {
+                self.dispatchStatus(false, 'Sign in to Home Assistant and reload Dashboard Studio');
+                return;
+            }
             self._bindLiveSocket(token);
         });
     }
@@ -1403,6 +1354,11 @@ class HomeAssistantDriver extends BaseDataDriver {
             return;
         }
 
+        var eventTopic = HomeyTopicAlias.resolveEvent(topic, this.eventTopicRoot);
+        if (eventTopic) {
+            this.socket.emit('dashboard_trigger', { name: eventTopic.slice(this.eventTopicRoot.length), value: payload });
+            return;
+        }
         if (this.topicMap.has(topic)) {
             var map = this.topicMap.get(topic);
             this._emitSetState(map.deviceId, map.capabilityId, payload);

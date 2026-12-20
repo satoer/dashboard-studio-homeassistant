@@ -42,6 +42,209 @@
   },
   "releases": [
     {
+      "version": "3.0.0",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "title": "New: SmartSVG Widget",
+          "description": "A new widget type that renders interactive, theme-aware SVGs driven by live smart-home data, shipped with lots of ready-to-use examples (such as weather, energy flow, media player, climate, trend cards, curtains, roller shutters, louvers, and blinds). It supports live text and duration formatting, dynamic images, graphs and sparklines, liquid fills, draggable sliders and window coverings, tap actions, click zones, and scrubbable animations.",
+          "tags": []
+        },
+        {
+          "title": "New: SmartSVG Studio",
+          "description": "A built-in visual editor for creating, modifying, testing, and exporting SmartSVGs inside Dashboard Studio. It organizes Library, Design, Settings, Docs, Export, and Raw SVG in one window, with live test controls, click-zone drawing, Background Frame resizing, Auto Size, and interactive behavior setup.",
+          "tags": [
+            42
+          ]
+        },
+        {
+          "title": "New: Community SmartSVG Library and Creator Profile",
+          "description": "A 3-tier SVG Gallery (Default, Community, and My SVGs) connected to the online SmartSVG Library, featuring search, category filters, sorting, and update notifications. User Info & SmartSVG Creator Profile separates Public Profile details from the Private Creator Key and includes optional Homey Community and Home Assistant Community contact fields.",
+          "tags": []
+        },
+        {
+          "title": "New: SmartSVG Repeater Lists",
+          "description": "SmartSVGs can include multiple repeating list or grid sections populated from live topic data, with per-row bindings, actions, graphs, conditional visibility, and three sizing modes (Grow Widget, Scale to Fit, and Fixed Limit).",
+          "tags": []
+        },
+        {
+          "title": "New: SmartSVG Design System and Labels",
+          "description": "A built-in SVG Design System provides consistent, theme-aware panel and styling settings across SmartSVGs. A dedicated Labels section collects author-defined and automatically detected static text for translation, with automatic shrinking to prevent overflow.",
+          "tags": []
+        },
+        {
+          "title": "New: SmartSVG Structured Topic Connections",
+          "description": "Connect Topics reviews instance prefixes, formulas, and custom bindings in a single undoable step while preserving manual rows, with live connection inspection directly inside the setup flow.",
+          "tags": [
+            49
+          ]
+        },
+        {
+          "title": "New: SmartSVG Tutorials and AI Prompt",
+          "description": "A SmartSVG Studio tutorials page provides slideout walkthroughs covering AI creation, editing existing SVGs, live numbers, buttons, photos, tank fills, switches, animations, fans, dials, and curved sliders. It comes with a standalone AI prompt for generating compatible SVGs plus guides for HomeyScript, Home Assistant, and automatic topic linking.",
+          "tags": [
+            44
+          ]
+        },
+        {
+          "title": "New: Unified Widget Gallery",
+          "description": "A Widget Gallery button next to Create Widget opens a single visual browser containing Default Building Blocks, Built-in SmartSVG Widgets, My SmartSVG Widgets, and Community SmartSVG Widgets, complete with category pills, live search, and themed live previews.",
+          "tags": [
+            42
+          ]
+        },
+        {
+          "title": "New: UI Polish",
+          "description": "The editor, inspector, dialogs, galleries, Studio, and overlays have been refined with updated dark and light frosted-glass styling. New visual changes include lighter navy (dark mode) and soft blue-tint (light mode) settings slideouts, a single downward caret on inspector section headers that rotates when open, cleaner toolbar section labels with flyout tips, and updated segmented tabs and dialog resize grips.",
+          "tags": [
+            36,
+            42
+          ]
+        },
+        {
+          "title": "New: Editor Environment Backgrounds and Theme Preferences",
+          "description": "New Editor Environment settings (stored as user preferences when available) let you choose Auto, Light, or Dark editor themes and four background modes: Animated Wash, Tinted Animation (with Base and Accent colors), Flat Color, or an image. The animated wash follows the active theme colors and is also shown around the canvas in viewer mode.",
+          "tags": [
+            36,
+            42
+          ]
+        },
+        {
+          "title": "New: Live Topic Status Indicators",
+          "description": "Bound topic fields display a red, yellow, or green dot indicating whether the topic arrived during this session, within the last hour, or earlier. Hovering the icon opens a tip with detailed information, including the age, message count, read/write access, and latest value.",
+          "tags": [
+            42,
+            49
+          ]
+        },
+        {
+          "title": "New: Expanded Payload Formula Functions",
+          "description": "Adds pow, sqrt, log, log10, ln, exp, sin, cos, tan, rad, deg, pi, e, floor, ceil, clamp, and mod to the formula engine. Invalid inputs (such as a negative square root or division by zero) keep the incoming value instead of producing NaN or Infinity.",
+          "tags": [
+            41,
+            49
+          ]
+        },
+        {
+          "title": "New: Gauge Transitions and Animations",
+          "description": "Adds smooth, linear, overshoot, and bounce transitions to the Gauge widget, with crossfade, counting (up to 10 fps), or instant readings, adjustable duration, and an option to animate from the minimum or baseline when shown.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "New: Soft Start and Stop for Text Scroll",
+          "description": "Text widget Text Scroll now offers Soft Start and Stop for Loop, Bounce, and Reset modes, easing in and out and pausing for the configured Hold time.",
+          "tags": [
+            16
+          ]
+        },
+        {
+          "title": "New: Home Assistant Support (Internal Beta)",
+          "description": "V3 also includes compatibility with Home Assistant as a closed internal beta. It is not publicly published yet, and several features are still being refined compared to the Homey version. Send a PM if you would like to test it or report Home Assistant bugs.",
+          "tags": []
+        },
+        {
+          "title": "Improved: Multi-Select Galleries and Widget Placement",
+          "description": "Multi-select galleries now use a single check mark pattern (click to select, click again to clear, Shift-click for a range). Selecting multiple widgets in the Widget Gallery packs them into open spots as one undo step, while a single widget centers on the current page.",
+          "tags": [
+            39,
+            42
+          ]
+        },
+        {
+          "title": "Improved: Sidebar Section Controls and Toolbar Cleanup",
+          "description": "Open All Sections and Close All Sections sit directly under the Pages card outside any card, matching the dark and light panel fills. Group headers toggle their sections while keeping section names visible. Duplicate Image Gallery and Audio Gallery buttons were removed from the Quick Toolbar, the open-group button was renamed to Detach, and Theme Correction sliders use even spacing and height.",
+          "tags": [
+            42
+          ]
+        },
+        {
+          "title": "Improved: Create Widget Menu Workflow",
+          "description": "Selecting a widget type in the Create Widget dropdown now adds it to the canvas immediately, while + Add inserts another instance of the selected type.",
+          "tags": [
+            42
+          ]
+        },
+        {
+          "title": "Improved: Independent Hosting Driver Preferences",
+          "description": "Hosting drivers now save Dashboard Studio preferences independently of the selected data driver.",
+          "tags": []
+        },
+        {
+          "title": "Fixed: Clock Sizing on Hidden Pages",
+          "description": "Flip and Date Time Text clocks on pages hidden at load now keep the same size as on the start page instead of storing an unmeasured fallback size during warmup.",
+          "tags": [
+            3
+          ]
+        },
+        {
+          "title": "Fixed: iPhone Single-Line Text Sizing",
+          "description": "Disabled Safari text autosizing on the text block, scroll track, and page so long single-line text no longer grows unexpectedly on iPhone.",
+          "tags": [
+            16
+          ]
+        },
+        {
+          "title": "Fixed: Image Widget Teardown Race",
+          "description": "Guarded image load and swap handlers and detached timers on removal to prevent errors when an Image widget is removed while loading.",
+          "tags": [
+            9
+          ]
+        },
+        {
+          "title": "Fixed: Inspector Label Wrapping and Help Truncation",
+          "description": "Inspector labels no longer split words in the middle, theme color names wrap onto two lines in the color picker, and Help contents titles truncate with an ellipsis when they do not fit the column.",
+          "tags": [
+            42,
+            44
+          ]
+        },
+        {
+          "title": "Fixed: Duplicate Browser Tooltips",
+          "description": "Editor controls that open the large hint card no longer show the native browser tooltip at the same time.",
+          "tags": [
+            42
+          ]
+        },
+        {
+          "title": "Fixed: Website Documentation Link Error",
+          "description": "Fixed an initialization error on the website documentation page when a ?docs= link did not match a topic title exactly.",
+          "tags": [
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.6.2",
+      "date": "2026-11-26",
+      "changes": [
+        {
+          "title": "Improved: Homey Memory Usage and Stability",
+          "description": "Lowered Homey memory usage during busy flows and large calendars, and improved handling of slow or disconnected dashboard screens for better long-term stability.",
+          "tags": [
+            33,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.6.1",
+      "date": "2026-11-25",
+      "changes": [
+        {
+          "title": "Improved: Homey Performance and Stability",
+          "description": "Reduced CPU usage on Homey for smoother and more reliable operation.",
+          "tags": [
+            33,
+            45
+          ]
+        }
+      ]
+    },
+    {
       "version": "2.6.0",
       "date": "2026-11-21",
       "changes": [

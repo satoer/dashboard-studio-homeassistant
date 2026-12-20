@@ -15,7 +15,8 @@
     "widgets/menu.js",
     "widgets/lightgrid.js",
     "widgets/icon.js",
-    "widgets/gauge.js"
+    "widgets/gauge.js",
+    "widgets/smartsvg.js"
   ],
   "experimental": [
     "widgets-experimental/videostream.js"

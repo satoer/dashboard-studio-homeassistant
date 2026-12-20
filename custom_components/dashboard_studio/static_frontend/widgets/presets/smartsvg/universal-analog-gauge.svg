@@ -1,0 +1,308 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.5 20.5 187 192" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Universal Analog Gauge",
+    "author": "Dashboard Studio",
+    "description": "Universal analog dial gauge with configurable min/max range, free-text units, color thresholds, spring-animated rotating needle, and a secondary readout pill.",
+    "tags": [
+      "gauge",
+      "dial",
+      "meter",
+      "needle",
+      "analog",
+      "sensor"
+    ],
+    "categories": [
+      "Sensors",
+      "Tools"
+    ]
+  },
+  "colors": [
+    {
+      "id": "needleColor",
+      "label": "Needle Color",
+      "default": "@thumb",
+      "basic": true
+    },
+    {
+      "id": "trackColor",
+      "label": "Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "readings",
+      "title": "Readings",
+      "icon": "ph-gauge",
+      "basic": true
+    },
+    {
+      "id": "scale",
+      "title": "Scale & Units",
+      "icon": "ph-sliders",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mainValue",
+      "section": "readings",
+      "type": "number",
+      "label": "Primary Value",
+      "default": 64,
+      "min": -20000,
+      "max": 50000,
+      "step": 1,
+      "basic": true
+    },
+    {
+      "id": "subValue",
+      "section": "readings",
+      "type": "number",
+      "label": "Secondary Value",
+      "default": 48.5,
+      "min": -20000,
+      "max": 50000,
+      "step": 0.1,
+      "basic": true
+    },
+    {
+      "id": "minRange",
+      "section": "scale",
+      "type": "number",
+      "label": "Min Range",
+      "default": 0,
+      "min": -20000,
+      "max": 20000,
+      "step": 10,
+      "basic": true
+    },
+    {
+      "id": "maxRange",
+      "section": "scale",
+      "type": "number",
+      "label": "Max Range",
+      "default": 100,
+      "min": 1,
+      "max": 50000,
+      "step": 10,
+      "basic": true
+    },
+    {
+      "id": "mainUnit",
+      "section": "scale",
+      "type": "text",
+      "label": "Primary Unit",
+      "default": "%",
+      "basic": true
+    },
+    {
+      "id": "subUnit",
+      "section": "scale",
+      "type": "text",
+      "label": "Secondary Unit",
+      "default": "%",
+      "basic": false
+    },
+    {
+      "id": "labelTitle",
+      "section": "labels",
+      "type": "text",
+      "label": "Title Label",
+      "default": "GAUGE",
+      "basic": true
+    },
+    {
+      "id": "labelSubPrefix",
+      "section": "labels",
+      "type": "text",
+      "label": "Secondary Prefix Label",
+      "default": "Avg",
+      "basic": true
+    }
+  ],
+  "actions": [],
+  "behaviors": [
+    {
+      "target": "meter-progress",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "mainValue",
+      "min": 0,
+      "max": 100,
+      "minInput": "minRange",
+      "maxInput": "maxRange"
+    },
+    {
+      "target": "meter-progress",
+      "type": "color",
+      "property": "stroke",
+      "input": "mainValue",
+      "smooth": true,
+      "stops": [
+        {
+          "value": 25,
+          "color": "@success"
+        },
+        {
+          "value": 65,
+          "color": "@warning"
+        },
+        {
+          "value": 85,
+          "color": "@danger"
+        }
+      ]
+    },
+    {
+      "target": "meter-needle",
+      "type": "rotate",
+      "input": "mainValue",
+      "min": 0,
+      "max": 100,
+      "minInput": "minRange",
+      "maxInput": "maxRange",
+      "from": -125,
+      "to": 125,
+      "pivot": [
+        120,
+        114
+      ]
+    },
+    {
+      "target": "main-val",
+      "type": "text",
+      "input": "mainValue",
+      "decimals": 1,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "suffix": "",
+      "suffixInput": "mainUnit",
+      "anchor": "middle",
+      "maxWidth": 134
+    },
+    {
+      "target": "sub-val",
+      "type": "text",
+      "input": "subValue",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "prefix": "Avg ",
+      "suffix": "",
+      "prefixInput": "labelSubPrefix",
+      "suffixInput": "subUnit",
+      "anchor": "middle",
+      "maxWidth": 112
+    },
+    {
+      "target": "meter-title",
+      "type": "text",
+      "input": "labelTitle",
+      "anchor": "middle",
+      "maxWidth": 84
+    },
+    {
+      "target": "min-range-val",
+      "type": "text",
+      "input": "minRange",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "anchor": "middle",
+      "maxWidth": 44
+    },
+    {
+      "target": "max-range-val",
+      "type": "text",
+      "input": "maxRange",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "anchor": "middle",
+      "maxWidth": 44
+    }
+  ],
+  "setup": {
+    "instructions": "Link **Primary Value** to a numeric reading. Set **Min Range**, **Max Range** and **Primary Unit** to match that reading. **Secondary Value** can use its own topic, label and unit."
+  }
+}
+]]></metadata>
+  
+
+  <defs>
+    <radialGradient id="dial-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--ds-surface, #0F2E52)" stop-opacity="0.55" />
+      <stop offset="75%" stop-color="var(--ds-surfaceAlt, #010E26)" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="var(--ds-surfaceAlt, #010E26)" stop-opacity="0" />
+    </radialGradient>
+    <filter id="needle-shadow" x="-50%" y="-30%" width="200%" height="180%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+    <style>
+      .pm-num { font-variant-numeric: tabular-nums; }
+      #meter-needle {
+        transition: transform 1.2s linear(
+          0, 0.25 8%, 0.72 18%, 1.18 30%,
+          1.08 38%, 0.91 50%, 0.96 58%,
+          1.04 68%, 0.985 80%, 1.006 90%, 1
+        );
+      }
+      #meter-progress {
+        transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                    stroke 0.5s ease;
+      }
+    </style>
+  </defs>
+
+  
+  <circle id="dial-backdrop" cx="120" cy="114" r="80" fill="url(#dial-glow)" />
+  <path id="dial-inner-ring" d="M 60.2 155.9 A 73 73 0 1 1 179.8 155.9" fill="none" stroke="var(--ds-border, #1E3A5F)" stroke-width="1" stroke-opacity="0.55" />
+
+  
+  <path id="meter-track" d="M 47.91 164.47 A 88 88 0 1 1 192.09 164.47" fill="none" stroke="var(--svg-trackColor, #475569)" stroke-opacity="0.32" stroke-width="11" stroke-linecap="round" />
+  <path id="meter-progress" d="M 47.91 164.47 A 88 88 0 1 1 192.09 164.47" fill="none" stroke="var(--ds-warning, #f59e0b)" stroke-width="11" stroke-linecap="round" />
+
+  
+  <g id="meter-ticks-major" stroke="var(--ds-textMuted, #94a3b8)" stroke-opacity="0.65" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)">
+    <line id="tick-0" x1="58.56" y1="157.02" x2="65.12" y2="152.43" />
+    <line id="tick-25" x1="53.47" y1="79.37" x2="60.57" y2="83.06" />
+    <line id="tick-50" x1="120" y1="39" x2="120" y2="47" />
+    <line id="tick-75" x1="186.53" y1="79.37" x2="179.43" y2="83.06" />
+    <line id="tick-100" x1="181.44" y1="157.02" x2="174.88" y2="152.43" />
+  </g>
+  <g id="meter-ticks-minor" stroke="var(--ds-borderAccent, #1A3869)" stroke-opacity="0.85" stroke-width="1.5" stroke-linecap="round">
+    <line id="tick-12" x1="45.16" y1="118.91" x2="49.65" y2="118.61" />
+    <line id="tick-37" x1="81.09" y1="49.88" x2="83.43" y2="53.73" />
+    <line id="tick-62" x1="158.91" y1="49.88" x2="156.57" y2="53.73" />
+    <line id="tick-87" x1="194.84" y1="118.91" x2="190.35" y2="118.61" />
+  </g>
+
+  
+  <text id="meter-title" x="120" y="78" fill="var(--ds-textMuted, #94a3b8)" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central" letter-spacing="1.4">GAUGE</text>
+
+  
+  <g id="meter-needle" filter="url(#needle-shadow)">
+    <path id="needle-blade" d="M 120 45 L 123.2 114 L 121.6 126 L 118.4 126 L 116.8 114 Z" fill="var(--svg-needleColor, #ffffff)" />
+    <circle id="needle-cap" cx="120" cy="114" r="8" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-needleColor, #ffffff)" stroke-width="2.5" />
+    <circle id="needle-pin" cx="120" cy="114" r="2.6" fill="var(--svg-needleColor, #ffffff)" />
+  </g>
+
+  
+  <text id="min-range-val" class="pm-num" x="38" y="178" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="central">0</text>
+  <text id="max-range-val" class="pm-num" x="202" y="178" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="central">100</text>
+
+  
+  <text id="main-val" class="pm-num" x="120" y="156" fill="var(--ds-text, #f8fafc)" font-size="26" font-weight="800" text-anchor="middle" dominant-baseline="central" letter-spacing="-0.4">64%</text>
+
+  
+  <rect id="sub-pill" x="58" y="188" width="124" height="24" rx="12" style="rx:var(--ds-inset-radius, 12px);ry:var(--ds-inset-radius-y, 12px)" fill="var(--ds-inset-bg, #010E26)" fill-opacity="var(--ds-inset-opacity, 1)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)" />
+  <text id="sub-val" class="pm-num" x="120" y="200" fill="var(--ds-textMuted, #94a3b8)" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central">Avg 48.5%</text>
+</svg>

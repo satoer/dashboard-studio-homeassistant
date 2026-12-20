@@ -38,10 +38,17 @@
         const platformHomey = platformDriver === 'homey' || platformDriver === 'homeassistant';
         const activeHomey = activeDriver === 'homey' || activeDriver === 'homeassistant';
         const show = (platformHomey || activeHomey) ? 'flex' : 'none';
+        const isVisible = show === 'flex';
         const galleryBtn = document.getElementById('btn-gallery');
         const audioBtn = document.getElementById('btn-audio-gallery');
-        if (galleryBtn) galleryBtn.style.display = show;
-        if (audioBtn) audioBtn.style.display = show;
+        if (galleryBtn) {
+            galleryBtn.style.display = show;
+            galleryBtn.classList.toggle('is-hidden', !isVisible);
+        }
+        if (audioBtn) {
+            audioBtn.style.display = show;
+            audioBtn.classList.toggle('is-hidden', !isVisible);
+        }
         const serverGroup = document.getElementById('btn-group-dashboard-server');
         if (serverGroup) {
             const isHa = platformDriver === 'homeassistant' || activeDriver === 'homeassistant';

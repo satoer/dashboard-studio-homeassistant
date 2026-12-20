@@ -9,7 +9,7 @@
     var SETTINGS_METADATA = {
     "editor-tools": {
         "title": "Editor Tools",
-        "description": "Quick toolbar actions to manage galleries, snippets, helper scripts, and editor display modes.",
+        "description": "Galleries, sharing, helper scripts, and how this editor looks while you work.\n• Image Gallery and Audio Gallery: Files stored on Homey, ready to use on a widget.\n• Share: Copy the selected widgets as a snippet, or paste a snippet onto this canvas.\n• Tools: Scripts such as the preset editor, link targets, and the auto-widget gallery.\n• Editor theme: Auto follows the dashboard background. You can force light or dark.\n• Help: Open the documentation for the control you are using.",
         "help": {
             "topic": "Editor Interface Guide",
             "anchor": "2-editor-tools"
@@ -22,12 +22,15 @@
     },
     "viewer-url": {
         "title": "Viewer URL",
-        "description": "Direct address link to display this dashboard in fullscreen viewer mode on tablets and wall displays.",
-        "help": null
+        "description": "Open this dashboard on a wall tablet, and save or load the file.\n• Viewer link: The address for view mode. It appears after the dashboard has been saved.\n• Save and load: Homey storage when you are on Homey, or a JSON file on this computer.\n• Reset Canvas: Start over with the setup wizard. The current layout is cleared.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "3-viewer-url-dashboard-files"
+        }
     },
     "theme": {
         "title": "Theme",
-        "description": "Selects the active color palette and visual styling preset applied across dashboard widgets. You can link this setting to a data topic to switch themes dynamically, such as automatically adapting palettes based on the time of day or activating custom event themes.",
+        "description": "The palette this dashboard uses. Widgets that use a theme color update when you pick another theme.\n• List: Built-in themes, adjustment themes, and themes you saved.\n• Theme Explorer: Preview a theme on the canvas, then apply it or cancel.\n• Save, export, import: Keep a palette on Homey, or as a file you can share.\n• Topic: Bind this setting so a message can switch the theme, for day and night or for an event.",
         "help": {
             "topic": "Styling & Layering",
             "anchor": "2-themes-theme-explorer"
@@ -35,14 +38,14 @@
     },
     "create-widget": {
         "title": "Create Widget",
-        "description": "Add a new smart home widget such as a switch, gauge, slider, battery, or graph to the canvas.",
+        "description": "Place a new control on the canvas.\n• Type: Pick a widget such as a switch, gauge, clock, or text block.\n• Add: Drops it in the center on a fixed layout, or into the next cell in Responsive Columns.\n• Gallery: Browse presets and add a finished widget instead of a blank one.",
         "help": {
             "topic": "Widgets"
         }
     },
     "selected-widget": {
         "title": "Selected Widget",
-        "description": "Select an active widget from the list to inspect and edit its properties in this panel.",
+        "description": "The widget you are editing. Its settings open under Pages.\n• List: Jump to any widget on this page, or choose Dashboard Settings for the master panel.\n• Arrange: Lock, change the layer order, move to another page, duplicate, or delete.\n• Colors: Current puts this widget's colors back on the theme. All does that for every widget.",
         "help": {
             "topic": "Editor Interface Guide",
             "anchor": "6-selected-widget-tools"
@@ -50,8 +53,11 @@
     },
     "universal-actions": {
         "title": "Universal Actions",
-        "description": "Clipboard and history operations including copy, cut, paste, undo, and redo for canvas widgets.",
-        "help": null
+        "description": "Copy widgets around, and step back through changes.\n• Copy, Cut, Paste: Move a widget snippet onto another page or into another dashboard.\n• Undo and Redo: Take back a move, a resize, or a setting change.\n• Group: When several widgets are selected, group them so they move together.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "7-universal-actions"
+        }
     },
     "undo": {
         "title": "Undo",
@@ -218,6 +224,62 @@
     "showGrid": {
         "title": "Show Grid Overlay",
         "description": "Display visual grid dots or lines on the canvas to help align controls precisely.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackground": {
+        "title": "Editor Background",
+        "description": "The wash behind the editor, and around the canvas when the canvas does not fill the screen. View mode uses the same wash.\n• Animated: A moving wash. Base is the theme Background. Accent is Background Accent. Both follow the theme.\n• Tinted Animation: The same motion. Base is the wash. Accent is the moving color.\n• Flat Color: A still fill from Color.\n• Image: A picture from the gallery or an address. Image Fit and Dim appear with it.\n• Saved with you: These choices follow you across dashboards when your account can store them. Otherwise they are saved in the dashboard file. When both exist, your personal choices are used.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundTintBase": {
+        "title": "Base",
+        "description": "The still wash behind the moving shapes. Tinted Animation uses this color as it is.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundTintAccent": {
+        "title": "Accent",
+        "description": "The moving color in Tinted Animation. The largest shape uses this color as it is. The other shapes mix it with Base so the wash stays soft.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundFlatColor": {
+        "title": "Color",
+        "description": "The still fill behind the editor when Editor Background is Flat Color.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundImage": {
+        "title": "Image",
+        "description": "The picture behind the editor. Choose one from the gallery or paste an address.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundFit": {
+        "title": "Image Fit",
+        "description": "How the editor picture sits on the screen.\n• Fit: The whole picture stays visible. Empty bars show when the shape does not match.\n• Fill: The picture covers the screen. Edges can crop.\n• Tile: The picture repeats.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "editorBackgroundDim": {
+        "title": "Dim",
+        "description": "Lays a soft veil over the picture so the editor panels stay easy to read. 0 leaves the picture as it is.",
         "help": {
             "topic": "Editor Interface Guide",
             "anchor": "11-editor-environment"
@@ -1620,6 +1682,22 @@
             "widgetSub": "gauge"
         }
     },
+    "gauge.gaugeAnimation": {
+        "title": "Animation",
+        "description": "Smooth eases in and out. Linear moves at a steady speed. Overshoot swings past the reading and back. Bounce hits the reading and rebounds. Disabled shows each reading immediately."
+    },
+    "gauge.gaugeValueTransition": {
+        "title": "Value Transition",
+        "description": "Crossfade blends the old reading into the new one. Count Up or Down follows the moving bar with up to 10 updates per second. Instant shows the new reading right away while the bar moves."
+    },
+    "gauge.gaugeAnimationDuration": {
+        "title": "Duration (s)",
+        "description": "How many seconds the gauge takes to reach the new reading, including any bounces or swings."
+    },
+    "gauge.gaugeAnimateOnShow": {
+        "title": "Animate on Show",
+        "description": "When the gauge appears, start at the minimum or the Baseline Value if Baseline Mode is on. Turn this off to animate only later changes."
+    },
     "gauge.value": {
         "title": "Gauge Reading",
         "description": "Current numerical sensor value displayed on the dial.",
@@ -2683,6 +2761,14 @@
             "widgetSub": "text"
         }
     },
+    "text.textScrollGentle": {
+        "title": "Soft Start and Stop",
+        "description": "The scroll eases away and eases to a stop, then rests before it moves again.\n• Loop: Rests when the start of the text is back in view, then moves off again.\n• Bounce: Rests at both ends of the line.\n• Reset: Rests before the trip and again after it, then fades and starts over.\nThe rest uses Pause or Hold.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "text"
+        }
+    },
     "text.textScrollSpeed": {
         "title": "Ticker Scroll Speed",
         "description": "Velocity of the animated marquee text in pixels per second.",
@@ -2709,7 +2795,7 @@
     },
     "text.textScrollHold": {
         "title": "Ticker Pause Duration",
-        "description": "Pause duration in seconds before marquee restarts scrolling.",
+        "description": "How long the text rests, in seconds.\n• Loop: Waits this long before the first move. With Soft Start and Stop, it rests this long each time the start of the text is back in view.\n• Bounce: With Soft Start and Stop, rests this long at both ends.\n• Reset: Rests this long after the text has scrolled across. With Soft Start and Stop, it also rests this long before each trip.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "text"
@@ -7008,7 +7094,7 @@
     },
     "btn-theme-toggle": {
         "title": "Editor Theme",
-        "description": "Switch editor panels between dark mode, light mode, or automatic mode matching your canvas background.",
+        "description": "Switch the editor between dark, light, and automatic. Automatic follows Color 1 of the dashboard background.\n• Saved with you: kept on your account when the host can store it.\n• Dashboard file: used when account storage is not available.\n• Both: your account choice is the one that shows.",
         "help": null
     },
     "btn-help": {
@@ -7031,7 +7117,7 @@
     },
     "dashboard-save-homey": {
         "title": "Save to Homey",
-        "description": "Persist the current dashboard layout and widget configurations directly to Homey storage.",
+        "description": "Persist the current dashboard layout and widget configurations directly to Homey storage.\n• dashboard: This name is the page that opens by default. Deleting that saved page restores the original default page.\n• factorydefault: This name is the page that loads after a canvas reset. Deleting that saved page restores the original default page.",
         "help": null
     },
     "dashboard-load-homey": {
@@ -7114,6 +7200,14 @@
             "topic": "Widgets"
         }
     },
+    "widget-gallery-btn": {
+        "title": "Widget Gallery",
+        "description": "Opens a visual gallery of widgets in your active dashboard theme. Click cards to select one or more, then add them together into open spots on the canvas.\n• Default Building Blocks: Standard built-in widgets such as switches, gauges, sliders, clocks, and graphs.\n• My SmartSVG Widgets: Custom SmartSVG widgets you saved locally.\n• Built-in SmartSVG Widgets: Ready-to-use animated SmartSVG presets included with Dashboard Studio.\n• Community SmartSVG Widgets: Online widgets shared by other users.\n• Add Selected to Canvas: One widget lands in the center of the page, on top of the widgets already there. Several widgets fill the open spots, the same way Auto-Widget Gallery packs a batch.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "5-create-widget"
+        }
+    },
     "widget-select-btn": {
         "title": "Widget Selection List",
         "description": "Open dropdown of all canvas widgets to quickly jump to and focus on any specific widget.",
@@ -7152,6 +7246,11 @@
         "description": "Group selected widgets together into a container so they can be moved and scaled as one unit.",
         "help": null
     },
+    "btn-group-detach": {
+        "title": "Detach",
+        "description": "Take the selected widgets out of this open group. They stay on the canvas.\n• Some widgets: Those leave the group. The others stay together.\n• All, or all but one: The group is removed. A group needs two widgets.",
+        "help": null
+    },
     "btn-group-ungroup": {
         "title": "Ungroup Widgets",
         "description": "Break apart the selected group container and keep all individual member widgets on the canvas.",
@@ -7184,10 +7283,139 @@
     },
     "pages-toolbar": {
         "title": "Pages",
-        "description": "Move between dashboard pages, open the Page Manager, and open or close the settings sections below.",
+        "description": "Move around the dashboard, and open the settings under this bar.\n• Page Manager: Name pages, add pages, and remove pages.\n• Arrows and the page box: Step through pages, or jump to a page by number or name.\n• Open All and Close All: Expand or collapse the settings sections below.",
         "help": {
             "topic": "Editor Interface Guide",
             "anchor": "8-page-navigator-utilities"
+        }
+    },
+    "band.connection": {
+        "title": "Connection Settings",
+        "description": "Where this dashboard connects to your home, and where you watch the live messages widgets can use.\n• Platform: Homey, Home Assistant, Node-RED, MQTT, or a local Simulation with no hub.\n• Platform settings: Address, token, and the other details for the platform you picked.\n• Data Stream Explorer: Topics that have arrived, with the latest value, so you can bind a widget to a real device.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "9-platform-connection"
+        }
+    },
+    "band.editor": {
+        "title": "Editor Settings",
+        "description": "How the editor behaves while you design this dashboard. A wall display in view mode does not show the grid, the labels, or the quick toolbar.\n• Editor Mode: Basic keeps each inspector short. Advanced opens every styling section.\n• Quick Toolbar: The icon bar can stay on the canvas edge, hide while this panel is in view, or stay off.\n• Grid: The step size, snapping, and the overlay you line widgets up with.\n• Canvas labels: Hide the type and name, show them always, or only while the pointer is on a widget.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "band.dashboard": {
+        "title": "Dashboard Settings",
+        "description": "The dashboard people see. Page, size, theme, swipes, sound, type, the card frame, and the shared confirmation.\n• Dashboard Environment: Active page, layout mode, canvas size, and background.\n• Theme Colors: The named colors widgets follow, such as accent or danger.\n• Regional & Localization: Language, clock, and date formats for the whole dashboard.\n• Gesture Controls: Swipes that change page or send a topic.\n• Audio: A sound when a topic receives a new value, such as a door chime.\n• Typography: Font and sizes that new widgets inherit.\n• Container Style: The card behind widgets, including radius, border, and glow.\n• Dialog Box: The shared Yes or No question a switch can show before it acts.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "12-dashboard-environment"
+        }
+    },
+    "band.widget-settings": {
+        "title": "Widget Settings",
+        "description": "Settings for the widget you have selected. They begin as that type's master defaults. A change here updates this widget. The next one you add of the same type still uses the master.\n• Name: The label is the widget type, such as Gauge or Switch / Button.\n• Sections below: Layout, data, appearance, and the other slideouts for this widget.",
+        "help": {
+            "topic": "Widgets"
+        }
+    },
+    "band.widgets": {
+        "title": "Widget Master Defaults",
+        "description": "Starting values for each kind of widget, such as Arrow, Gauge, and Switch. Change a value here and every widget of that type that is still linked to the master updates with it.\n• Linked: The field has no blue outline, so it still uses the master and updates with it.\n• Edited: A blue outline means this widget has its own value and keeps it.\n• New widget: The next one you add uses these masters, including changes you make here.\n• Restore: Reset all widget default settings returns these to the factory values. Edited widgets keep their own values.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "17-master-widget-settings"
+        }
+    },
+    "section.platform-connection": {
+        "title": "Platform Connection",
+        "description": "The home system that feeds this dashboard. Topics you bind on widgets come from here.\n• Homey, Home Assistant, Node-RED, MQTT: Live devices and messages.\n• Simulation: Demo values on this computer, so you can design before a hub is connected.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "9-platform-connection"
+        }
+    },
+    "section.driver-settings": {
+        "title": "Platform Settings",
+        "description": "The address and sign-in for the platform you picked. This card is named for that platform, such as Homey Settings or MQTT Settings.\n• Details: Host, port, token, or broker. Each platform asks for its own.\n• Saved with this dashboard: Reopening the file reconnects with these details.",
+        "help": null
+    },
+    "section.data-stream-explorer": {
+        "title": "Data Stream Explorer",
+        "description": "Topics that have arrived from the platform, with the latest value. This is where you find the path a light, sensor, or switch should use.\n• Filter: Narrow the list when many devices are online.\n• Auto-Widget Gallery: Turn arriving topics into widgets and add them together.\n• Copy names: Take the topic list with you. Advanced Explorer opens the wider statistics view.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "10-data-stream-explorer"
+        }
+    },
+    "section.editor-environment": {
+        "title": "Editor Environment",
+        "description": "How this editor behaves while you design. View mode on a wall display does not show the grid or these labels. These choices follow you across dashboards when your account can store them. Otherwise they are saved in the dashboard file. When both exist, your personal choices are used.\n• Editor Mode: Basic keeps each widget inspector short. Advanced opens the full styling sections.\n• Editor Background: A moving wash from the theme, a tinted wash, a flat color, or a picture. The same wash shows around the canvas in view mode.\n• Quick Toolbar: The icon bar on the canvas edge can stay, hide while this panel is in view, or stay off.\n• Grid: Step size, snap while dragging, and the overlay.\n• Widget labels: The type and name on each widget can be hidden, always on, or only under the pointer.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "11-editor-environment"
+        }
+    },
+    "section.dashboard-environment": {
+        "title": "Dashboard Environment",
+        "description": "Page, size, layout, and the background of the dashboard people see.\n• Active page: Which page is open, and a topic that reports the page number.\n• Layout: Fixed pixels, scale that layout to the screen, or responsive columns.\n• Canvas: A resolution preset, or your own width and height. Zero on an axis fills the space.\n• Background: Color, gradient, or an image, plus scrollbars on the dashboard.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "12-dashboard-environment"
+        }
+    },
+    "section.theme-colors": {
+        "title": "Theme Colors",
+        "description": "The named colors of this dashboard. A widget set to a theme color such as accent or danger follows this list.\n• Slots: Background, text, cards, borders, success, warning, danger, and the rest of the palette.\n• Theme change: Switching theme replaces these colors, and every widget using them updates.\n• Corrections: Shift tone, intensity, contrast, and brightness together. Saving keeps the colors you see.\n• Bind a slot: A topic can recolor one slot, for example a warning color when a sensor crosses a limit.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "14-theme-colors"
+        }
+    },
+    "section.regional": {
+        "title": "Regional & Localization",
+        "description": "Language and formats used across the dashboard.\n• Language: Weekday names, month names, and countdown words. You can edit the word list.\n• Time and date: A 12-hour or 24-hour clock, and the date order lists and graphs use.\n• First day of week: Where a calendar week starts in a text widget.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "13-regional-localization"
+        }
+    },
+    "section.gestures": {
+        "title": "Gesture Controls",
+        "description": "Swipes on the canvas in view mode. A wall tablet can change page or send a command without a mouse.\n• Direction: Left, right, up, and down can each do something different.\n• Page: Go to the next page, the previous page, or a page you name.\n• Topic: Send a payload instead, such as true when someone swipes down to close the blinds.\n• Touchscreen Only: Mouse drags on a computer stay as editing, and do not fire a swipe.",
+        "help": null
+    },
+    "section.audio": {
+        "title": "Audio",
+        "description": "Play a sound when a topic changes. A door, an alarm, or a spoken status can use a clip from the Audio Gallery.\n• Topic map: Pick a topic and the clip that plays when a new value arrives.\n• Startup quiet: The first few seconds after load stay silent, so a burst of old messages does not play every clip at once.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "15-audio"
+        }
+    },
+    "section.typography": {
+        "title": "Typography",
+        "description": "The font and sizes new widgets start with. A widget can still set its own type.\n• Font: The family used across the dashboard, including a Google font you name.\n• Sizes: Base, value, label, and unit.\n• Color and alignment: Label color, value color, case, and where the text sits.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "16-typography"
+        }
+    },
+    "section.container-style": {
+        "title": "Container Style",
+        "description": "The card behind widgets. New widgets start with this frame. One widget can turn the card off or restyle its own.\n• Fill: Start and end color, opacity, angle, and blur.\n• Edge: Corner radius, border, and an optional glow.\n• Size: The width, height, and padding a new widget is created with.",
+        "help": {
+            "topic": "Editor Interface Guide",
+            "anchor": "17-master-widget-settings"
+        }
+    },
+    "section.dialog-box": {
+        "title": "Dialog Box",
+        "description": "The shared Yes or No question. A switch can show it before the action runs. Change it here and every confirmation that has not set its own look follows along.\n• Message and buttons: The question, the two captions, and the button color.\n• Placement: Centered on the canvas, or a size and position you set.\n• One switch: Override this look on that switch under Confirmation Dialog Appearance.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "dialog-box"
         }
     },
     "page-indicator": {
@@ -15570,6 +15798,707 @@
             "topic": "Styling & Layering",
             "anchor": "2-themes-theme-explorer"
         }
+    },
+    "svgIn_artworkOnly": {
+        "title": "Show Artwork Only",
+        "description": "Hide the labels, buttons and sliders to fit the window to the widget. Drag the covering to adjust its position."
+    },
+    "svgInstructions": {
+        "title": "Instructions",
+        "description": "Read the author's setup notes and copy code for your platform. You can give a second copy its own data source.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "setup-and-instructions" }
+    },
+    "smartsvg.batch": {
+        "title": "Coordinate Updates",
+        "description": "Show a complete collection together. Choose this when the publisher sends start and complete markers around all values.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.repeaterName": {
+        "title": "Repeater Topic Name",
+        "description": "Use a short name such as tracker. Dashboard Studio adds the item number and field name.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.count": {
+        "title": "Use Item Count Topic",
+        "description": "Let the publisher remove items by sending the new total. A count of zero clears the list.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.autoFill": {
+        "title": "Enable Auto Fill",
+        "description": "Offer Automatic mode for this list. One set of field names connects every incoming item.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.copyTopic": {
+        "title": "Copy Topic",
+        "description": "Copy the complete topic for this reading to use it in another widget or check the incoming data.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.shared": {
+        "title": "Shared Appearance & Actions",
+        "description": "Choose one appearance and one set of tap actions for every automatic item. Switch to Manual for individual controls.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.resolvedPrefix": {
+        "title": "Topic Prefix",
+        "description": "This is the active source for the whole widget. Choose Connect Topics to give another copy its own data.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.rawValue": {
+        "title": "Incoming Value",
+        "description": "Check the full value sent by the publisher before any formula or display formatting is applied.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.source": {
+        "title": "Data Source",
+        "description": "Choose who manages this list.\n• Manual: Add items and set their values or topics yourself.\n• Automatic: Follow incoming numbered topics and inspect each reading. Your manual list stays available.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "svgConnectTopics": {
+        "title": "Connect Topics",
+        "description": "Review the shared topics and the first item of each automatic list. Confirm once to connect the widget. Custom connections stay in place unless you choose to replace them.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg",
+            "anchor": "setup-and-instructions"
+        }
+    },
+    "smartsvg.design": {
+        "title": "SVG Design System",
+        "description": "Every SmartSVG has these controls. They style parts linked to a Design Role in SmartSVG Studio. Lists also have a sizing control. Reset an override to follow the SmartSVG defaults again. You can hide the outer container without losing the inner panel styling.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelBg": {
+        "title": "Panel Background",
+        "description": "Choose the fill behind grouped readings. A theme color follows day and night changes.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelOpacity": {
+        "title": "Panel Background Opacity",
+        "description": "Lower the percentage to reveal the surface behind a panel while keeping text and borders clear.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelRadius": {
+        "title": "Panel Corner Radius",
+        "description": "Follow the corners in Container Style or set a radius in dashboard pixels. Zero gives square corners.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelBorder": {
+        "title": "Panel Border Color",
+        "description": "Choose the outline around each linked panel. Reset to follow the shared container border color.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelBorderWidth": {
+        "title": "Panel Border Width",
+        "description": "Set the thickness of the outline in pixels. Use zero to remove it from every linked panel.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignPanelBorderOpacity": {
+        "title": "Panel Border Opacity",
+        "description": "Soften the outline between adjacent panels without changing their background or content.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignInsetBg": {
+        "title": "Inset Background",
+        "description": "Choose a contrasting surface for small displays and recessed areas within a panel.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignInsetOpacity": {
+        "title": "Inset Background Opacity",
+        "description": "Adjust how much of the panel shows through its inset areas. A higher percentage gives more separation.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignInsetRadius": {
+        "title": "Inset Corner Radius",
+        "description": "Round the corners of inner surfaces. The inherited radius is half the panel radius.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignDividerColor": {
+        "title": "Divider Color",
+        "description": "Choose a theme color for lines separating readings or groups of controls.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignDividerWidth": {
+        "title": "Divider Width",
+        "description": "Set the thickness of separating lines in pixels. Zero hides them.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignDividerOpacity": {
+        "title": "Divider Opacity",
+        "description": "Reduce the percentage for quieter separation in a dense list of sensor readings.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonRadius": {
+        "title": "Button Corner Radius",
+        "description": "Match panel corners or choose a separate radius for rectangular controls. Circular buttons keep their shape.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonBg": {
+        "title": "Button Background",
+        "description": "Choose the regular button fill for actions such as raising a blind or increasing a temperature.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonActiveBg": {
+        "title": "Button Background (On)",
+        "description": "Highlight an active control, such as a room light that is on. Choose a color that contrasts with the active text.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonInactiveBg": {
+        "title": "Button Background (Off)",
+        "description": "Give an inactive switch a quieter color so active devices are easy to find.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonText": {
+        "title": "Button Text Color",
+        "description": "Choose a readable color for labels and symbols on regular buttons.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonActiveText": {
+        "title": "Button Text Color (On)",
+        "description": "Choose a contrasting label color for active buttons. This helps keep bright accent colors readable.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonBorder": {
+        "title": "Button Border Color",
+        "description": "Match the panel outline or give interactive parts a distinct edge.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonBorderWidth": {
+        "title": "Button Border Width",
+        "description": "Choose a thicker outline to make touch controls easier to spot. Set zero to hide the outline.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonBorderOpacity": {
+        "title": "Button Border Opacity",
+        "description": "Control the strength of the button outline independently of the button fill.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignButtonDisabledOpacity": {
+        "title": "Disabled Opacity",
+        "description": "Set how faded a disabled button looks when the drawing links its unavailable state to this setting. The SVG controls when taps are allowed.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignIconStrokeWidth": {
+        "title": "Icon Stroke Width",
+        "description": "Set the thickness of outline icons in pixels. Use a stronger line for wall displays viewed from a distance.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignIconLinecap": {
+        "title": "Line Cap",
+        "description": "Choose how an open icon stroke ends. Round softens the tip, butt stops at the endpoint and square extends past it.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.svgDesignIconLinejoin": {
+        "title": "Line Join",
+        "description": "Choose how two strokes meet. Round softens the corner, miter keeps a point and bevel cuts the corner flat.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.items": {
+        "title": "Repeated Items",
+        "description": "Each card controls one copy of the drawing. Drag the handle to change its position. Hidden items keep their settings and still count toward a fixed limit.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.addItem": {
+        "title": "Add Item",
+        "description": "Create a new item from the field defaults and connect each reading to its own topic. Choose Grow Widget or Scale to Fit to add items beyond the original drawing.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.duplicateItem": {
+        "title": "Duplicate Item",
+        "description": "Copy this item below the original, including its topic links and actions. Check the topics before using it for another device.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.deleteItem": {
+        "title": "Delete Item",
+        "description": "Remove the item and its links. Other items close the gap. The minimum keeps required rows in place.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.itemField": {
+        "title": "Item Setting",
+        "description": "This value belongs to one item. Link a reading to a topic to show a different device, price or temperature in each copy.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.role": {
+        "title": "Design Role",
+        "description": "Link a shape to dashboard styling. Choose a panel or inset for a background, a button for a control, or an icon for outline strokes. Enter an override to disconnect a single property.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "match-your-dashboard-with-svg-design-system" }
+    },
+    "smartsvg.affix": {
+        "title": "Prefix and Suffix Fields",
+        "description": "Use a text field for words such as Target or minutes left. Change those words from the dashboard sidebar without altering the reading.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.textWidth": {
+        "title": "Maximum Text Width",
+        "description": "Reserve space in drawing units for a long caption. With automatic fitting enabled, the font shrinks when needed. Leave this blank to follow the original width."
+    },
+    "smartsvg.zeros": {
+        "title": "Keep Trailing Zeros",
+        "description": "Keep the chosen decimal places on round numbers, so 21 can appear as 21.0."
+    },
+    "smartsvg.fieldRange": {
+        "title": "Number Range",
+        "description": "Choose the smallest and largest values and the distance between steps. A thermostat might use 15 to 25 with a step of 0.5."
+    },
+    "smartsvg.fieldDefault": {
+        "title": "Default Value",
+        "description": "Choose the starting value in the shareable drawing. A connected device supplies its own value on the dashboard."
+    },
+    "smartsvg.basic": {
+        "title": "Show in Basic Settings",
+        "description": "Include this setting in the compact editor. Changing this for a whole section updates all of its fields and actions."
+    },
+    "smartsvg.fieldType": {
+        "title": "Field Type",
+        "description": "Choose the kind of value this field receives. Use a dropdown for named states, a number for a measurement or On / Off for a switch."
+    },
+    "smartsvg.equals": {
+        "title": "Show When Value Equals",
+        "description": "Enter a matching value such as heating to show the layer in that state. Leave this blank to use the usual on and off test."
+    },
+    "smartsvg.flow": {
+        "title": "Flow Line",
+        "description": "Stop movement around zero to avoid flicker. Enter the dash length and gap as two numbers separated by a space, such as 8 6."
+    },
+    "smartsvg.reverse": {
+        "title": "Reverse Direction",
+        "description": "Start the progress line at the opposite end of the path. This also changes the direction of a progress ring."
+    },
+    "smartsvg.fallback": {
+        "title": "Fallback Image",
+        "description": "Choose a picture to display when no image is available. You can also keep the original vector shape or use the dashboard placeholder."
+    },
+    "smartsvg.confirm": {
+        "title": "Require Confirmation",
+        "description": "Ask before running this tap action on the dashboard. Test Taps only simulates the action."
+    },
+    "smartsvg.info": {
+        "title": "Widget Info",
+        "description": "Add a name, author, short description, comma-separated tags and up to three categories. These details travel with the shared drawing."
+    },
+    "smartsvg.settings": {
+        "title": "Settings",
+        "description": "Organize the fields people will see in the dashboard sidebar. Studio opens on Basic. Switch to Advanced to edit sections, defaults, colors, and Show in Basic Settings.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.describe": {
+        "title": "Docs",
+        "description": "Name this SmartSVG and write the notes and code people need to use it.\n• Name and tags: These show in the gallery and on the library site.\n• Instructions: Bold, italic, lists, code, and links. Preview them the way users will see them.\n• Code: Add a Homey or Home Assistant file and expand the editor when you need more room.\n• Topics: Set the prefix and the readings this widget expects.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "setup-and-instructions" }
+    },
+    "smartsvg.library": {
+        "title": "Start",
+        "description": "Replace the drawing from the gallery, a preset, a file, or pasted SVG. Clear Drawing starts from an empty canvas. Create with AI copies the boarding prompt so you can bring a finished drawing back here."
+    },
+    "smartsvg.clearDrawing": {
+        "title": "Clear Drawing",
+        "description": "Remove the artwork, fields, colors, and actions so the canvas is empty.\n• Undo: Brings the previous drawing back before you press Done.\n• Raw SVG: Delete all of the code and press Apply Raw SVG to do the same thing."
+    },
+    "smartsvg.designTab": {
+        "title": "Design",
+        "description": "Click a part, choose what it should do, and map fixed colors to the dashboard theme. The preview stays on the canvas."
+    },
+    "smartsvg.exportTab": {
+        "title": "Export",
+        "description": "Review save issues, copy or download the SVG, save it to My SmartSVGs, or share it. Name and description are edited on Docs."
+    },
+    "smartsvg.rawTab": {
+        "title": "Raw SVG",
+        "description": "Read and repair the markup. Apply the text before leaving this tab. Delete all of the code and apply it to start from an empty canvas. A drawing that cannot be read opens here."
+    },
+    "smartsvg.applyStudio": {
+        "title": "Apply",
+        "description": "Save the current drawing onto the widget and keep Studio open. Done does the same and closes the window."
+    },
+    "smartsvg.colorsMode": {
+        "title": "Colors",
+        "description": "See every fixed fill and stroke, including colors set by a style rule. Preview a theme color, then Apply or Cancel. Cancel is one undo step."
+    },
+    "smartsvg.capabilities": {
+        "title": "Capabilities",
+        "description": "List extra capabilities as comma-separated words. Repeat is added automatically when the drawing has a list."
+    },
+    "smartsvg.idleOpacity": {
+        "title": "Idle Opacity",
+        "description": "How faint a flow line looks when it is not moving. Leave the usual value to use 0.3."
+    },
+    "smartsvg.payloadOn": {
+        "title": "Payload On",
+        "description": "The value sent when a toggle turns on. The usual value is true."
+    },
+    "smartsvg.payloadOff": {
+        "title": "Payload Off",
+        "description": "The value sent when a toggle turns off. The usual value is false."
+    },
+    "smartsvg.prefixSpace": {
+        "title": "Space After Prefix",
+        "description": "Keep a space between the prefix and the value. Turn it off for units that sit against the number."
+    },
+    "smartsvg.suffixSpace": {
+        "title": "Space Before Suffix",
+        "description": "Add a space between the value and the suffix. Leave it off when the suffix should sit against the number."
+    },
+    "smartsvg.hidePlaceholder": {
+        "title": "Hide Placeholder",
+        "description": "Hide the empty image frame until a picture is available. Turn it off to keep the placeholder visible."
+    },
+    "smartsvg.layer": {
+        "title": "Layer Properties",
+        "description": "Give the layer an easy name. Its original SVG ID stays the same, so the existing connections keep working.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.autoSize": {
+        "title": "Auto Size",
+        "description": "Fits the background frame around the visible drawing, with the margin you set.\n• Visible parts: shapes, text, and images that belong to the design.\n• Motion: spinning, rotating, sliding, and animated parts keep room for their full movement.\n• Left out: hidden layers, helper click zones, and other invisible guides.",
+        "help": { "topic": "Tutorials", "widgetSub": "smartsvg-studio" }
+    },
+    "smartsvg.frameMargin": {
+        "title": "Margin",
+        "description": "Sets the empty space Auto Size leaves around the drawing. The default is 0 for a tight fit. Increase it to add space in SVG units on each side.",
+        "help": { "topic": "Tutorials", "widgetSub": "smartsvg-studio" }
+    },
+    "smartsvg.frameSize": {
+        "title": "Frame Size",
+        "description": "Sets the width or height of the widget drawing area. The artwork stays where it is.",
+        "help": { "topic": "Tutorials", "widgetSub": "smartsvg-studio" }
+    },
+    "smartsvg.editLabel": {
+        "title": "Edit Label",
+        "description": "Turns the layer name into a text box so you can rename the part right away. Connections keep using the original SVG ID.",
+        "help": { "topic": "Tutorials", "widgetSub": "smartsvg-studio" }
+    },
+    "smartsvg.backgroundFrame": {
+        "title": "Background Frame",
+        "description": "Selects the outline of the whole widget. Drag the handles to change the drawing area. Fill and stroke stay with the widget container, so this frame remains transparent.",
+        "help": { "topic": "Tutorials", "widgetSub": "smartsvg-studio" }
+    },
+    "smartsvg.behind": {
+        "title": "Select Behind",
+        "description": "Cycle through parts under the center of this layer. Hold Alt and click the drawing to choose a different point.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.connect": {
+        "title": "Connect a Field",
+        "description": "Choose an existing field to make parts react together, or create one for an independent reading. In a list you can use a separate value for each item.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.uses": {
+        "title": "Field Connections",
+        "description": "See every part that reads or changes this value. Open a connection to edit that behavior on the drawing.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.label": {
+        "title": "Editable Label",
+        "description": "Put this text in Labels so you can rename a room or translate a caption from the widget sidebar.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.warning": {
+        "title": "Add Color Warning",
+        "description": "Choose a value and two colors. A low tank can turn red below 20% and return to the accent color at 20%. Review the preview before replacing an existing fill rule.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.tryValue": {
+        "title": "Try a Value",
+        "description": "Compare the color just below the threshold with the color at the threshold. Only the test value changes.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.applyDraft": {
+        "title": "Apply",
+        "description": "Keep this connection and any new field in Studio. Undo reverses the whole change. Done saves the drawing to the widget.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.cancelDraft": {
+        "title": "Cancel",
+        "description": "Discard the proposed connection, new field and preview changes. The drawing returns to its previous state."
+    },
+    "smartsvg.filter": {
+        "title": "Test Bench Fields",
+        "description": "Show just the controls that affect the selected part or expand the list to test the entire widget.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.resetPreview": {
+        "title": "Reset Preview",
+        "description": "Return the test controls to the field defaults and list examples. This keeps your design changes."
+    },
+    "smartsvg.useDefault": {
+        "title": "Use as Default",
+        "description": "Save this preview value as the starting value in the SVG. Choose a fictional example if you plan to share the design.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.options": {
+        "title": "More Options",
+        "description": "Fine-tune this behavior, such as a label width, the value where a fan reaches full speed or when a flow line stops.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.choices": {
+        "title": "Dropdown Choices",
+        "description": "Give each device value a readable display name. Keep the value unique and match the spelling sent by the device.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.order": {
+        "title": "Move Up or Down",
+        "description": "Change the order of entries in the sidebar. Connections and values stay with the entry."
+    },
+    "smartsvg.removeField": {
+        "title": "Remove Setting",
+        "description": "Remove an unused setting. For a shared field, open each connection and choose another field first.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.revertRaw": {
+        "title": "Revert Edits",
+        "description": "Discard changes typed since you last applied the Raw SVG. Earlier edits in Studio are kept.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.review": {
+        "title": "Review Before Saving",
+        "description": "Open a broken connection to repair it, or use Raw SVG to correct missing layers, duplicate IDs and invalid markup. Export lists the same issues before you save.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.layoutCheck": {
+        "title": "Check Layout",
+        "description": "Check visible text for possible overlap or clipping at the current test values. Try long translations and large numbers, then check again.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.draw": {
+        "title": "Add to Canvas",
+        "description": "Insert text or an image frame, or drag a rectangle or circle. Line and Slider Path place points. Drag a point to pull its curve, then finish with the check.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.dragPath": {
+        "title": "Slider Path",
+        "description": "Click to place each point of a slider track. Drag while holding to pull the curve handles, like a pen tool. The check, Enter, or Escape finishes a real path.\n• Move: drag the stroke to move the whole path, or use the scale handles\n• Point: drag a square to move only that point\n• Curve: drag a round handle to bend the path\n• Line: Add to Canvas, Line uses the same points\n• Use as Slider Track: connect the finished path to a value",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.includeDrawing": {
+        "title": "Include My Current Drawing",
+        "description": "Add the drawing you have open to the copied prompt. Leave this off when you want a new widget from the description alone."
+    },
+    "smartsvg.liveColor": {
+        "title": "Edit Color Behavior",
+        "description": "This paint is driven by Change Color. Open that behavior to set the ranges or the color field.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.describeWidget": {
+        "title": "Describe Your Widget",
+        "description": "Describe the readings, settings and controls you want in your widget."
+    },
+    "smartsvg.clip": {
+        "title": "Clip to Shape",
+        "description": "Use one selected shape as the outline for the other. The outline becomes a clipping area and the artwork outside it disappears.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.stepPair": {
+        "title": "Add Minus and Plus Buttons",
+        "description": "Add two buttons to decrease and increase this number. They start with this field's step and limits. Move the pair together and try Test Taps.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.motion": {
+        "title": "Motion Preset",
+        "description": "Choose Pulse for a flashing indicator or Fade In and Out for a gradual change. Set the duration in seconds. Use Scrub Animation to control progress with a value.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "editing-widget-settings" }
+    },
+    "smartsvg.knob": {
+        "title": "Pick Knob on Canvas",
+        "description": "Select the part that should follow the slider track. For a repeated item, choose a layer in the same template."
+    },
+    "smartsvg.spacing": {
+        "title": "Set Spacing on Canvas",
+        "description": "Drag the outline to the next item position. Apply Repeater Settings to keep the new spacing.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.makeRepeating": {
+        "title": "Create List or Grid",
+        "description": "Use a group or the selected layers as the template for a list or grid. Each copy can display a different device. Inputs shared with artwork outside the group stay global.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatNames": {
+        "title": "Item Names",
+        "description": "Name the inspector section, a single item and the add button. For example, use Stocks, Stock and Add Stock.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatTitle": {
+        "title": "Card Title",
+        "description": "Use an item field such as the room name to identify each card. An empty field shows the item name and number.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatVisible": {
+        "title": "Visible When",
+        "description": "Choose a true or false field to control the whole item. Link it to an open sensor to show only open windows.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatLayout": {
+        "title": "Item Layout",
+        "description": "Choose a vertical list, a horizontal strip or a grid. X and Y steps measure the distance between item origins, including the gap. Grid columns set how many items fit across.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatSizing": {
+        "title": "List Sizing",
+        "description": "Grow Widget is the default. It extends the dashboard widget as you add extra rows or columns. Scale to Fit keeps the widget size and shrinks the drawing. Fixed Limit stops adding items when the reserved slots are full.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatCount": {
+        "title": "Item Counts",
+        "description": "Base Slots is the number of items that fit in the original drawing. Initial Count sets how many appear at first. Allow a minimum of zero for an optional list.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatFields": {
+        "title": "Item Fields",
+        "description": "Define a reading, color or action once and configure it separately in every card. Default values are used when adding an item. Disconnect a field from its behaviors before removing it.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatPreview": {
+        "title": "Preview Data",
+        "description": "Examples for Studio, the gallery, and the first items on a new widget. Use fictional values because they are included when sharing.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatApply": {
+        "title": "Apply Repeater Settings",
+        "description": "Check the layout and refresh every copy in Studio. Save the widget to keep the new template and settings.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.repeatRemove": {
+        "title": "Remove Repeater",
+        "description": "Return to a single editable group. Applying the change removes the configured item rows and their topic links.",
+        "help": { "topic": "Widgets", "widgetSub": "smartsvg", "anchor": "create-a-list-with-smartsvg-repeaters" }
+    },
+    "smartsvg.svgPreset": {
+        "title": "SmartSVG Library",
+        "description": "Loads one of the built-in theme-aware SmartSVG widgets into this widget. Picking an item replaces the current SVG artwork and creates matching color and data fields automatically.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgGallery": {
+        "title": "SmartSVG Gallery",
+        "description": "Opens SmartSVG Studio on Library. Browse built-in, Community, and My SmartSVGs in the current theme, then load one into the drawing.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgCode": {
+        "title": "Raw SVG Code",
+        "description": "Displays the full self-contained SVG code for this widget. You can paste SVG code directly from an AI assistant, clear the field to start from an empty canvas, or bind this field to a topic or formula to swap graphics dynamically.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.openSvgStudio": {
+        "title": "Open SmartSVG Studio",
+        "description": "Opens SmartSVG Studio on Design. Use Library to replace the drawing, Colors to match the theme, Settings for sidebar fields, Docs for instructions, and Export to share.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgFitMode": {
+        "title": "Fit Mode",
+        "description": "Controls how the SVG artwork scales inside the widget box:\n• Contain: Keeps the full SVG visible without cropping while preserving proportions.\n• Fill (Cover): Fills the entire widget box while preserving proportions, cropping edges if needed.\n• Stretch: Stretches the SVG to match the exact widget width and height.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgPadding": {
+        "title": "Inner Padding",
+        "description": "Adds breathing room in pixels between the widget border and the SVG artwork.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgImportFile": {
+        "title": "Import .svg",
+        "description": "Opens SmartSVG Studio on Library so you can drop, paste, or choose an .svg file. Dynamic rules stored in the file come with it.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgCopyCode": {
+        "title": "Copy SVG",
+        "description": "Opens SmartSVG Studio on Export, where you can copy the self-contained SVG. Private device topic links stay out of the copy.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgExportFile": {
+        "title": "Export .svg",
+        "description": "Opens SmartSVG Studio on Export, where you can download a shareable .svg file. Private device topic links stay out of the file.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.svgTextFont": {
+        "title": "SVG Font Family",
+        "description": "Sets the font used inside SVG text elements via the --ds-font CSS variable, defaulting to your global dashboard font while falling back to Inter outside Dashboard Studio.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.restoreCreations": {
+        "title": "Restore Shared Creations",
+        "description": "Connects to SmartSVG Community using your Creator Key and restores every widget you previously shared back into My SmartSVGs on this installation.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.creatorGenerate": {
+        "title": "Generate Creator Key",
+        "description": "Creates a new high-entropy Creator Key on your device. Download a backup right away because only this key can update or restore your shared widgets.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "smartsvg"
+        }
+    },
+    "smartsvg.creatorContactHomey": {
+        "title": "Reach me on the Homey Community",
+        "description": "Adds a button in the opened SmartSVG Library item on the website that links your Public Display Name to your Homey Community profile. Leave this off if you prefer not to be contacted."
+    },
+    "smartsvg.creatorContactHomeAssistant": {
+        "title": "Reach me on the Home Assistant Community",
+        "description": "Adds a button in the opened SmartSVG Library item on the website that links your Public Display Name to your Home Assistant Community profile. Leave this off if you prefer not to be contacted."
     }
 };
 

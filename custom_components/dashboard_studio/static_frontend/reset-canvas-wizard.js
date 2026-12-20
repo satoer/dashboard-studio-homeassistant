@@ -99,7 +99,7 @@ const ResetCanvasWizard = {
         const t = String(topic || '');
         if (!t) return true;
         if (t.indexOf('local/') === 0) return true;
-        if (t.indexOf('homey/event/') === 0) return true;
+        if (t.indexOf('homey/event/') === 0 || t.indexOf('homeassistant/event/') === 0) return true;
         if (t.indexOf('homey/insight/') === 0) return true;
         return false;
     },
@@ -133,6 +133,7 @@ const ResetCanvasWizard = {
         for (let i = 0; i < names.length; i++) {
             const name = names[i];
             if (name.indexOf('homey/event/') === 0) bareEvents[name.slice(12)] = true;
+            else if (name.indexOf('homeassistant/event/') === 0) bareEvents[name.slice(20)] = true;
             else if (name.indexOf('homey/insight/') === 0) bareEvents[name.slice(14)] = true;
         }
         const homey = this._driverType() === 'homey' || this._driverType() === 'homeassistant';

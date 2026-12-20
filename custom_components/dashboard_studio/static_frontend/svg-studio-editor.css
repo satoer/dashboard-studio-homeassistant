@@ -1,0 +1,1810 @@
+/* Dashboard Studio - Visual SVG Studio (lazy-loaded on demand in Editor Mode only)
+   Reuses native dialog, control-group, btn-tool, control-input, ds-select, ds-checkbox-row,
+   and EditorColorPicker styling from assets/editor.css. */
+
+.svg-studio-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10005;
+    background: var(--dialog-scrim, rgba(2, 6, 23, 0.48));
+    -webkit-backdrop-filter: var(--dialog-scrim-blur, blur(14px) saturate(1.2));
+    backdrop-filter: var(--dialog-scrim-blur, blur(14px) saturate(1.2));
+    animation: ds-dialog-fade-in 150ms ease-out both;
+}
+
+.ds-dialog.svg-studio-window {
+    background: var(--glass-panel-bg, var(--glass-bg));
+    backdrop-filter: var(--glass-blur-shell);
+    -webkit-backdrop-filter: var(--glass-blur-shell);
+    container-type: inline-size;
+    position: fixed;
+    z-index: 10010;
+    min-width: 880px;
+    min-height: 520px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+}
+
+.svg-studio-window [hidden] {
+    display: none !important;
+}
+
+.svg-studio-window .control-group {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+}
+
+.svg-studio-inspector > * {
+    flex-shrink: 0;
+}
+
+body.svg-studio-open #help-panel.open {
+    z-index: 10040;
+}
+
+.svg-studio-help-btn {
+    text-decoration: none;
+}
+
+.svg-studio-window .control-group.is-behavior {
+    border-left: 3px solid var(--accent, var(--ui-accent, #3b82f6));
+}
+
+.svg-studio-window .control-group .group-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.svg-studio-section-meta {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+}
+
+.svg-studio-section-title-acts {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.svg-studio-section-title-acts + i.chevron {
+    margin-left: 0.2rem !important;
+}
+
+/* Compact bar controls for dense header, canvas toolbar, and layer drawer headers */
+.svg-studio-compact-bar .btn-tool {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 0.65rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+}
+
+.svg-studio-compact-bar .btn-tool.btn-tool-icon-only {
+    min-width: 30px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+}
+
+.svg-studio-compact-bar .ds-select-wrapper {
+    width: auto;
+    min-width: 155px;
+    max-width: 210px;
+}
+
+.svg-studio-compact-bar .ds-select-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 0.55rem;
+    font-size: 0.74rem;
+}
+
+/* Header */
+.svg-studio-header {
+    gap: 0.65rem;
+    padding: 0.55rem 0.9rem;
+    flex-wrap: wrap;
+}
+
+.svg-studio-window.is-maximized .svg-studio-header {
+    cursor: default;
+}
+
+.svg-studio-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.svg-studio-chip.is-warn {
+    color: var(--warning, #f59e0b);
+    border-color: color-mix(in srgb, var(--warning, #f59e0b) 50%, transparent);
+}
+
+.svg-studio-tabs {
+    --seg-inset: 0.2rem;
+    padding: var(--seg-inset);
+    gap: var(--seg-inset);
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.svg-studio-tabs .ds-trans-tab-btn {
+    white-space: nowrap;
+}
+
+.svg-studio-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+}
+
+.svg-studio-file-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding: 0.42rem 0.9rem;
+    border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+    background: color-mix(in srgb, var(--surface-bg, rgba(15, 23, 42, 0.65)) 60%, transparent);
+    flex-shrink: 0;
+}
+
+body.edit-mode.ui-light .svg-studio-file-bar {
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+    background: rgba(248, 250, 252, 0.65);
+}
+
+.svg-studio-file-bar-group {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.svg-studio-dirty-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--warning, #f59e0b);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* Smart Color Import Banner */
+.svg-studio-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.95rem;
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 14%, var(--surface-bg, rgba(15, 23, 42, 0.7)));
+    border-bottom: 1px solid color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 35%, transparent);
+    font-size: 0.76rem;
+}
+
+.svg-studio-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.svg-studio-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.svg-studio-update-banner {
+    background: color-mix(in srgb, #10b981 14%, var(--surface-bg, rgba(15, 23, 42, 0.78)));
+    border-bottom-color: color-mix(in srgb, #10b981 38%, transparent);
+}
+
+.svg-studio-update-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.35;
+}
+
+.svg-studio-update-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.svg-studio-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 1.25rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    background: transparent;
+}
+
+.svg-studio-page > * {
+    width: min(880px, 100%);
+}
+
+.svg-studio-describe > * {
+    width: min(1080px, 100%);
+}
+
+
+/* Main Body & 3-Pane Workspace */
+.svg-studio-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.svg-studio-workspace {
+    flex: 1 1 0;
+    min-height: 180px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr) 380px;
+    overflow: hidden;
+}
+
+.svg-studio-workspace.is-layers-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr) 380px;
+}
+
+/* Left Layers Drawer */
+.svg-studio-layers {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+    background: var(--surface-bg, rgba(8, 14, 28, 0.45));
+}
+
+body.edit-mode.ui-light .svg-studio-layers {
+    background: rgba(241, 245, 249, 0.7);
+    border-right-color: rgba(15, 23, 42, 0.1);
+}
+
+.svg-studio-pane-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    padding: 0.52rem 0.75rem;
+    border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+}
+
+.svg-studio-pane-hdr-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.svg-studio-pane-hdr-actions .btn-tool {
+    min-height: 25px;
+    height: 25px;
+    padding: 0 0.48rem;
+    font-size: 0.68rem;
+}
+
+.svg-studio-layers-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0.35rem;
+}
+
+.svg-studio-layer-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--text-main, var(--ui-text, #f8fafc));
+    transition: background 0.1s ease;
+}
+
+.svg-studio-layer-item:hover {
+    background: var(--surface-bg-hover, rgba(255, 255, 255, 0.07));
+}
+
+.svg-studio-layer-item.is-selected {
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 24%, transparent);
+    color: var(--text-main, #ffffff);
+}
+
+.svg-studio-layer-item.is-multi-selected:not(.is-selected) {
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 14%, transparent);
+}
+
+.svg-studio-layer-item.is-hidden-peek .svg-studio-layer-name {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+body.edit-mode.ui-light .svg-studio-layer-item {
+    color: #1e293b;
+}
+
+body.edit-mode.ui-light .svg-studio-layer-item:hover {
+    background: rgba(15, 23, 42, 0.06);
+}
+
+body.edit-mode.ui-light .svg-studio-layer-item.is-selected {
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 16%, transparent);
+    color: #0f172a;
+}
+
+.svg-studio-layer-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.svg-studio-rig-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--success, #10b981);
+    flex-shrink: 0;
+}
+
+.svg-studio-rig-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--success, #10b981) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success, #10b981) 55%, transparent);
+    color: var(--success, #10b981);
+    font-size: 0.63rem;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.svg-studio-layer-anim-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 18%, transparent);
+    color: var(--accent, var(--ui-accent, #3b82f6));
+    font-size: 0.68rem;
+    flex-shrink: 0;
+}
+
+.svg-studio-scrub-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-control, 0.75rem);
+    border: 1px solid var(--glass-border, var(--ui-border));
+    background: var(--input-bg, rgba(10, 16, 30, 0.5));
+}
+
+body.edit-mode.ui-light .svg-studio-scrub-preview-row {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+.svg-studio-scrub-preview-row input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--accent, var(--ui-accent, #3b82f6));
+}
+
+.svg-studio-shared-scrub-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+}
+
+body.edit-mode.ui-light .svg-studio-shared-scrub-box {
+    border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+.svg-studio-layer-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.svg-studio-layer-eye,
+.svg-studio-layer-edit,
+.svg-studio-layer-del {
+    width: 22px;
+    height: 22px;
+    opacity: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.svg-studio-layer-item:hover .svg-studio-layer-eye,
+.svg-studio-layer-item.is-selected .svg-studio-layer-eye,
+.svg-studio-layer-item.is-hidden-peek .svg-studio-layer-eye,
+.svg-studio-layer-item:hover .svg-studio-layer-edit,
+.svg-studio-layer-item.is-selected .svg-studio-layer-edit,
+.svg-studio-layer-item:hover .svg-studio-layer-del,
+.svg-studio-layer-item.is-selected .svg-studio-layer-del {
+    opacity: 0.75;
+}
+
+.svg-studio-layer-item.is-hidden-peek .svg-studio-layer-eye {
+    color: var(--warning, #f59e0b);
+}
+
+.svg-studio-layer-eye:hover,
+.svg-studio-layer-edit:hover {
+    opacity: 1 !important;
+    color: var(--text-main, #f8fafc);
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.svg-studio-layer-name-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 4px;
+    border: 1px solid var(--ui-accent, var(--accent, #3b82f6));
+    background: var(--input-bg, rgba(10, 16, 30, 0.7));
+    color: inherit;
+    font: inherit;
+}
+
+.svg-studio-layer-item.is-background-frame .svg-studio-layer-name {
+    font-weight: 600;
+}
+
+.svg-studio-layer-del:hover {
+    opacity: 1 !important;
+    color: var(--danger, #ef4444);
+    background: color-mix(in srgb, var(--danger, #ef4444) 16%, transparent);
+}
+
+/* Center Canvas Column */
+.svg-studio-center {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+}
+
+.svg-studio-canvas-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.42rem 0.75rem;
+    border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+    font-size: 0.73rem;
+    flex-wrap: wrap;
+}
+
+.svg-studio-toolbar-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 0.18rem;
+    background: var(--glass-border, rgba(255, 255, 255, 0.14));
+    flex-shrink: 0;
+}
+
+body.edit-mode.ui-light .svg-studio-toolbar-sep {
+    background: rgba(15, 23, 42, 0.14);
+}
+
+.svg-studio-zoom-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-control, 0.75rem);
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+    background: var(--glass-bg, rgba(15, 23, 42, 0.55));
+}
+
+body.edit-mode.ui-light .svg-studio-zoom-group {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+.svg-studio-zoom-group .btn-tool {
+    min-height: 24px;
+    height: 24px;
+    min-width: 24px;
+    padding: 0 0.42rem;
+    border-radius: 0.45rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.7rem;
+}
+
+.svg-studio-zoom-group .btn-tool.btn-tool-icon-only {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+}
+
+.svg-studio-zoom-readout {
+    min-width: 38px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main, var(--ui-text, #f8fafc));
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+body.edit-mode.ui-light .svg-studio-zoom-readout {
+    color: #0f172a;
+}
+
+.svg-studio-canvas-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    overflow: auto;
+    background-image:
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.16) 1px, transparent 0);
+    background-size: 18px 18px;
+    user-select: none;
+}
+
+.svg-studio-canvas-stage.is-preview-dark {
+    background-color: #0b1120;
+}
+
+.svg-studio-canvas-stage.is-preview-light {
+    background-color: #eef2f7;
+}
+
+.svg-studio-canvas-stage.is-box-selecting,
+.svg-studio-canvas-stage.is-box-selecting * {
+    cursor: crosshair !important;
+}
+
+.svg-studio-preview-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 540px;
+    max-height: 420px;
+    flex-shrink: 0;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+/* The card reserves room for handles. Only the SVG viewport is the drawing area. */
+.svg-studio-svg-mount > svg {
+    outline: 1px dashed rgba(148, 163, 184, 0.28);
+    outline-offset: -1px;
+    background: var(--svg-preview-surface, rgba(15, 23, 42, 0.35));
+}
+
+.svg-studio-canvas-stage.is-preview-light .svg-studio-svg-mount > svg {
+    background: rgba(255, 255, 255, 0.8);
+    outline-color: rgba(15, 23, 42, 0.16);
+}
+
+.svg-studio-mode-status {
+    flex: 0 0 auto;
+    margin: 0 10px 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--warning, #f59e0b) 18%, transparent);
+    color: var(--text-main, #f8fafc);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.svg-studio-canvas-stage.is-test-taps .svg-studio-svg-mount > svg {
+    animation: svg-studio-test-breathe 1.6s ease-in-out infinite;
+}
+
+.svg-studio-window .btn-tool.is-test-live {
+    color: var(--warning, #f59e0b);
+    border-color: color-mix(in srgb, var(--warning, #f59e0b) 75%, transparent);
+    animation: svg-studio-test-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes svg-studio-test-breathe {
+    0%, 100% {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning, #f59e0b) 40%, transparent), 0 0 8px color-mix(in srgb, var(--warning, #f59e0b) 28%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 0 2px var(--warning, #f59e0b), 0 0 22px color-mix(in srgb, var(--warning, #f59e0b) 72%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .svg-studio-canvas-stage.is-test-taps .svg-studio-svg-mount > svg,
+    .svg-studio-window .btn-tool.is-test-live {
+        animation: none;
+        box-shadow: 0 0 0 2px var(--warning, #f59e0b), 0 0 14px color-mix(in srgb, var(--warning, #f59e0b) 55%, transparent);
+    }
+}
+
+.svg-studio-svg-mount {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.svg-studio-svg-mount [data-ds-peek-hidden] {
+    display: none !important;
+}
+
+.svg-studio-svg-mount.can-move-shape {
+    cursor: grab;
+}
+
+.svg-studio-svg-mount.is-dragging-shape,
+.svg-studio-svg-mount.is-dragging-shape * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.svg-studio-svg-mount.is-drawing-zone,
+.svg-studio-svg-mount.is-drawing-zone *,
+.svg-studio-svg-mount.is-drawing-path,
+.svg-studio-svg-mount.is-drawing-path * {
+    cursor: crosshair !important;
+    user-select: none;
+}
+
+.svg-studio-svg-mount > svg {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+.svg-studio-svg-mount.is-frame-resizing {
+    display: block;
+}
+
+.svg-studio-svg-mount.is-frame-resizing > svg {
+    position: absolute;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+}
+
+.svg-studio-svg-mount.is-frame-canvas-locked > svg {
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    flex-shrink: 0;
+}
+
+/* Marquee Lasso Box (matches main Dashboard Studio lasso) */
+.svg-studio-marquee-box {
+    position: absolute;
+    border: 1px dashed #0ea5e9;
+    background-color: rgba(14, 165, 233, 0.12);
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 12;
+}
+
+/* Selection, Multi-Select, Center Crosshair & Hover Overlays */
+.svg-studio-overlay-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.svg-studio-spacing-ghost {
+    position: absolute;
+    z-index: 5;
+    pointer-events: auto;
+    cursor: move;
+    touch-action: none;
+    border: 2px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--text-main);
+    display: grid;
+    place-items: center;
+    font-size: var(--type-control);
+}
+
+.svg-studio-hitzones-layer,
+.svg-studio-multi-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.svg-studio-hitzone-box {
+    position: absolute;
+    border: 1.5px dashed var(--warning, #f59e0b);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--warning, #f59e0b) 9%, transparent);
+    pointer-events: none;
+}
+
+.svg-studio-hitzone-tag {
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    padding: 1px 5px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    border-radius: 4px 0 4px 0;
+    background: var(--warning, #f59e0b);
+    color: #0f172a;
+    max-width: calc(100% - 4px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.svg-studio-hitzone-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--warning, #f59e0b);
+    border: 1.5px solid #0f172a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.svg-studio-track-svg,
+.svg-studio-path-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.svg-studio-track-guide {
+    fill: none;
+    stroke: var(--warning, #f59e0b);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.svg-studio-path-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.svg-studio-path-line {
+    position: absolute;
+    height: 1px;
+    background: color-mix(in srgb, var(--warning, #f59e0b) 85%, white);
+    transform-origin: 0 50%;
+    pointer-events: none;
+}
+
+.svg-studio-path-handle {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    margin-top: -5.5px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1.5px solid #ffffff;
+    background: var(--warning, #f59e0b);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+    cursor: grab;
+    z-index: 2;
+}
+
+.svg-studio-path-handle.is-anchor {
+    border-radius: 2px;
+    background: var(--text-main, #f8fafc);
+    border-color: var(--warning, #f59e0b);
+}
+
+.svg-studio-path-handle.is-preview {
+    pointer-events: none;
+}
+
+.svg-studio-pen-stroke {
+    fill: none;
+    stroke: var(--accent, #38bdf8);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.svg-studio-pen-rubber {
+    fill: none;
+    stroke: var(--accent, #38bdf8);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    stroke-linecap: round;
+}
+
+.svg-studio-pen-finish {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--success, #22c55e);
+    color: #052e16;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 8;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.svg-studio-pen-finish i {
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.svg-studio-layers.is-chrome-locked .svg-studio-pane-hdr-actions,
+.svg-studio-layers.is-chrome-locked .svg-studio-layer-actions {
+    display: none;
+}
+
+.svg-studio-multi-box {
+    position: absolute;
+    border: 1.5px dashed var(--ui-accent, var(--accent, #3b82f6));
+    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+.svg-studio-draw-preview {
+    position: absolute;
+    border: 2px dashed var(--ui-accent, var(--accent, #3b82f6));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ui-accent, var(--accent, #3b82f6)) 14%, transparent);
+    pointer-events: none;
+    z-index: 5;
+}
+
+.svg-studio-hover-box {
+    position: absolute;
+    border: 1.5px dashed var(--ui-accent, var(--accent, #3b82f6));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ui-accent, var(--accent, #3b82f6)) 8%, transparent);
+    pointer-events: none;
+}
+
+.svg-studio-select-box {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid var(--ui-accent, var(--accent, #3b82f6));
+    border-radius: 4px;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ui-accent, var(--accent, #3b82f6)) 30%, transparent);
+    pointer-events: none;
+}
+
+.svg-studio-center-crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    border-radius: 999px;
+    border: 1.5px solid #ffffff;
+    background: var(--ui-accent, var(--accent, #3b82f6));
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 4;
+}
+
+.svg-studio-center-crosshair::before,
+.svg-studio-center-crosshair::after {
+    content: '';
+    position: absolute;
+    background: #ffffff;
+}
+
+.svg-studio-center-crosshair::before {
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 1.5px;
+    margin-top: -0.75px;
+}
+
+.svg-studio-center-crosshair::after {
+    top: 2px;
+    bottom: 2px;
+    left: 50%;
+    width: 1.5px;
+    margin-left: -0.75px;
+}
+
+.svg-studio-resize-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ui-accent, var(--accent, #3b82f6));
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+    z-index: 4;
+    touch-action: none;
+    padding: 0;
+    transition: transform 0.1s ease;
+}
+
+.svg-studio-resize-handle:hover {
+    transform: scale(1.2);
+}
+
+.svg-studio-resize-handle::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+}
+
+.svg-studio-resize-handle.rh-nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.svg-studio-resize-handle.rh-ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.svg-studio-resize-handle.rh-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.svg-studio-resize-handle.rh-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.svg-studio-resize-handle.rh-n { top: -6px; left: 50%; margin-left: -5px; cursor: ns-resize; }
+.svg-studio-resize-handle.rh-s { bottom: -6px; left: 50%; margin-left: -5px; cursor: ns-resize; }
+.svg-studio-resize-handle.rh-w { left: -6px; top: 50%; margin-top: -5px; cursor: ew-resize; }
+.svg-studio-resize-handle.rh-e { right: -6px; top: 50%; margin-top: -5px; cursor: ew-resize; }
+
+.svg-studio-pivot-handle {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
+    border-radius: 999px;
+    border: 2px solid #ffffff;
+    background: var(--warning, #f59e0b);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.svg-studio-toast {
+    position: absolute;
+    bottom: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--glass-panel-bg-solid, rgba(15, 23, 42, 0.94));
+    border: 1px solid var(--p-border, var(--accent, #3b82f6));
+    color: var(--p-text-strong, #f8fafc);
+    font-size: 11.5px;
+    font-weight: 600;
+    box-shadow: var(--p-shell-shadow, 0 8px 24px rgba(0, 0, 0, 0.4));
+    pointer-events: none;
+    z-index: 20;
+    max-width: calc(100% - 32px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Breadcrumb Bar */
+.svg-studio-breadcrumb {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.38rem 0.75rem;
+    border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+    font-size: 0.72rem;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+}
+
+.svg-studio-crumb-trail {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.svg-studio-breadcrumb-hint {
+    flex-shrink: 0;
+    font-size: 0.67rem;
+    opacity: 0.65;
+    white-space: nowrap;
+}
+
+@media (max-width: 1020px) {
+    .svg-studio-breadcrumb-hint {
+        display: none;
+    }
+}
+
+.svg-studio-crumb-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.12rem 0.35rem;
+    border-radius: 4px;
+}
+
+.svg-studio-crumb-btn:hover,
+.svg-studio-crumb-btn.is-current {
+    color: var(--text-main, var(--ui-text, #f8fafc));
+    background: var(--glass-bg, rgba(255, 255, 255, 0.08));
+}
+
+body.edit-mode.ui-light .svg-studio-crumb-btn:hover,
+body.edit-mode.ui-light .svg-studio-crumb-btn.is-current {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+/* Right Inspector (matches #editor-panel column width & spacing) */
+.svg-studio-inspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-left: 1px solid var(--p-header-border, var(--glass-border, rgba(255, 255, 255, 0.1)));
+    background: var(--p-header-bg, var(--surface-bg, rgba(8, 14, 28, 0.45)));
+    padding: 10px;
+    gap: 8px;
+}
+
+body.edit-mode.ui-light .svg-studio-inspector {
+    background: var(--p-header-bg, rgba(235, 243, 251, 0.75));
+    border-left-color: var(--p-header-border, rgba(15, 23, 42, 0.08));
+}
+
+@keyframes svgStudioFlash {
+    0% { box-shadow: 0 0 0 2px var(--accent, #3b82f6); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.control-group.is-flash {
+    animation: svgStudioFlash 0.9s ease-out;
+}
+
+.svg-studio-dyn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--success, #10b981) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success, #10b981) 45%, transparent);
+    color: var(--success, #10b981);
+    font-size: 0.69rem;
+    font-weight: 700;
+}
+
+.svg-studio-icon-pick {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.svg-studio-icon-pick .control-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.svg-studio-icon-pick-btn {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.svg-studio-color-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.svg-studio-color-row .ds-color-picker-trigger-row {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.svg-studio-stop-row {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) var(--control-height, 2.25rem);
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.svg-studio-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.svg-studio-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.svg-studio-pivot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 22px);
+    gap: 3px;
+}
+
+.svg-studio-pivot-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
+    background: var(--input-bg, rgba(10, 16, 30, 0.6));
+    cursor: pointer;
+    padding: 0;
+}
+
+.svg-studio-pivot-dot:hover {
+    border-color: var(--accent, #3b82f6);
+    background: color-mix(in srgb, var(--accent, #3b82f6) 28%, transparent);
+}
+
+/* Position & Size Inspector Controls */
+.svg-studio-scale-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.4rem;
+    align-items: end;
+}
+
+.svg-studio-quick-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.svg-studio-quick-row .btn-tool {
+    flex: 1 1 0;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+}
+
+.svg-studio-align-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.svg-studio-order-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.svg-studio-align-group .btn-tool,
+.svg-studio-order-row .btn-tool {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 0.35rem;
+    font-size: 0.71rem;
+}
+
+/* Bottom Live Test Bench */
+.svg-studio-testbench {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+    background: var(--surface-bg, rgba(8, 14, 28, 0.65));
+    padding: 0.55rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: min(320px, 42%);
+    overflow-y: auto;
+}
+
+.svg-studio-testbench.is-collapsed .svg-studio-test-items {
+    display: none;
+}
+
+body.edit-mode.ui-light .svg-studio-testbench {
+    background: rgba(241, 245, 249, 0.88);
+    border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+.svg-studio-test-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.svg-studio-test-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.6rem;
+    border-radius: var(--radius-control, 0.75rem);
+    background: var(--glass-bg, rgba(15, 23, 42, 0.6));
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+    font-size: 0.74rem;
+}
+
+body.edit-mode.ui-light .svg-studio-test-item {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+.svg-studio-details {
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-control);
+    background: var(--glass-bg);
+    padding: .6rem .7rem;
+    font-size: var(--type-control);
+}
+
+.svg-studio-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    font-weight: 600;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.svg-studio-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.svg-studio-details > summary::marker {
+    content: "";
+}
+
+/* Docs sections use the same card and title inset as Widget Info. */
+.svg-studio-window .svg-studio-describe .ss-author > details {
+    border: 1px solid var(--p-acc-border);
+    border-radius: var(--radius-acc, 12px);
+    background: var(--p-acc-bg);
+    margin: 0;
+    overflow: hidden;
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 9px 12px 9px 34px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--p-acc-head-text);
+    cursor: pointer;
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details > summary::marker {
+    content: "";
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details > summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-right: 1.5px solid var(--p-icon-muted);
+    border-bottom: 1.5px solid var(--p-icon-muted);
+    transform: rotate(45deg) translateY(-2px);
+    flex-shrink: 0;
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details[open] > summary {
+    background: var(--p-acc-head-hover);
+    border-bottom: 1px solid var(--p-acc-divider);
+}
+
+.svg-studio-window .svg-studio-describe .ss-author > details[open] > summary::after {
+    transform: rotate(-135deg) translateY(-1px);
+}
+
+.svg-studio-window .svg-studio-describe .ss-author .ss-author-body {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 11px 12px 12px;
+}
+
+.svg-studio-window .ss-author-body > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.svg-studio-details > * + * {
+    margin-top: .65rem;
+}
+
+.svg-studio-note {
+    font-size: var(--type-control);
+    line-height: 1.5;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.svg-studio-window .section-title > span:first-of-type {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.svg-studio-stack,
+.svg-studio-choice-row {
+    display: grid;
+    gap: .5rem;
+    align-items: end;
+}
+
+.svg-studio-choice-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+.svg-studio-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.ds-trans-segmented.svg-studio-suggestions {
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.svg-studio-suggestions > button {
+    flex: 1 1 auto;
+}
+
+.svg-studio-window .svg-studio-inspector .btn-tool {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.svg-studio-details > .btn-tool,
+.svg-studio-window .svg-studio-choice {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+.svg-studio-window .svg-studio-test-item.is-linked {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 var(--accent);
+    order: -1;
+}
+
+.svg-studio-behavior-card.is-unavailable { order: 1; }
+
+.svg-studio-window .svg-studio-test-item { max-width: 100%; }
+.svg-studio-test-item > span:first-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.svg-studio-test-item > .font-mono { white-space: nowrap; flex-shrink: 0; }
+.svg-studio-test-item > input[type="range"] {
+    width: auto;
+    flex: 1 1 5.5rem;
+    min-width: 4.5rem;
+}
+.svg-studio-compact-bar .ds-select-wrapper.svg-studio-insert { min-width: 130px; max-width: 150px; }
+.svg-studio-inspector .tfe-field { min-width: 0; }
+.svg-studio-inspector .section-title { height: auto; }
+.svg-studio-window .svg-studio-section-title-acts { flex-shrink: 0; }
+.svg-studio-window .svg-studio-section-title-acts .btn-tool { white-space: nowrap; }
+
+@container (max-width: 1120px) {
+    .svg-studio-workspace:not(.is-layers-collapsed) {
+        grid-template-columns: 190px minmax(0, 1fr) 350px;
+    }
+    .svg-studio-workspace.is-layers-collapsed {
+        grid-template-columns: 0 minmax(0, 1fr) 350px;
+    }
+    .svg-studio-header .svg-studio-chip { display: none; }
+    .svg-studio-window .svg-studio-canvas-toolbar { gap: .3rem; }
+}
+
+.svg-studio-raw-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.svg-studio-raw-textarea {
+    flex: 1 1 auto;
+    min-height: 220px;
+    width: 100%;
+    padding: 0.75rem;
+    font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    resize: none;
+}
+
+/* Sub-Modals (inherits native .ds-dialog + .ds-dialog-backdrop frosted glass) */
+.svg-studio-submodal-backdrop {
+    z-index: 10025;
+    padding: 1rem;
+}
+
+.svg-studio-submodal {
+    width: min(700px, 100%);
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.svg-studio-submodal-hdr {
+    padding: 0.8rem 1.05rem;
+    cursor: default;
+}
+
+.svg-studio-submodal-sub {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+    margin-top: 2px;
+}
+
+.svg-studio-submodal-body {
+    padding: 0.95rem 1.05rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.svg-studio-behavior-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.svg-studio-behavior-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-control, 0.75rem);
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+    background: var(--glass-bg, rgba(15, 23, 42, 0.55));
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+}
+
+.svg-studio-behavior-card:hover:not(:disabled) {
+    border-color: var(--accent, var(--ui-accent, #3b82f6));
+    background: color-mix(in srgb, var(--accent, var(--ui-accent, #3b82f6)) 14%, transparent);
+}
+
+.svg-studio-behavior-card.is-active-beh {
+    border-color: color-mix(in srgb, var(--success, #10b981) 55%, transparent);
+    background: color-mix(in srgb, var(--success, #10b981) 10%, var(--glass-bg, rgba(15, 23, 42, 0.55)));
+}
+
+.svg-studio-behavior-card.is-disabled,
+.svg-studio-behavior-card:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+body.edit-mode.ui-light .svg-studio-behavior-card {
+    background: rgba(248, 250, 252, 0.85);
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+body.edit-mode.ui-light .svg-studio-behavior-card.is-active-beh {
+    border-color: color-mix(in srgb, var(--success, #10b981) 55%, transparent);
+    background: color-mix(in srgb, var(--success, #10b981) 10%, #ffffff);
+}
+
+.svg-studio-behavior-card i {
+    font-size: 1.25rem;
+    color: var(--accent, var(--ui-accent, #3b82f6));
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.svg-studio-behavior-card.is-active-beh i {
+    color: var(--success, #10b981);
+}
+
+.svg-studio-behavior-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.svg-studio-behavior-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin-bottom: 0.15rem;
+}
+
+.svg-studio-behavior-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.svg-studio-beh-badge {
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    font-size: 0.63rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.svg-studio-beh-badge.is-active {
+    background: color-mix(in srgb, var(--success, #10b981) 20%, transparent);
+    color: var(--success, #10b981);
+    border: 1px solid color-mix(in srgb, var(--success, #10b981) 45%, transparent);
+}
+
+.svg-studio-beh-badge.is-muted {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.svg-studio-behavior-desc {
+    font-size: 0.71rem;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+    line-height: 1.35;
+}
+
+/* Window resize grip uses the shared dialog corner arc in editor.css. */
+
+.svg-studio-tab-badge {
+    margin-left: 0.28rem;
+    min-width: 1.05rem;
+    padding: 0 0.28rem;
+    border-radius: 999px;
+    background: var(--accent, #3b82f6);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+}
+
+.svg-studio-split {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 38%);
+    overflow: hidden;
+}
+
+.svg-studio-split.is-stage-collapsed {
+    grid-template-columns: minmax(0, 1fr) 46px;
+}
+
+.svg-studio-stage-col {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+    background: var(--surface-bg, rgba(8, 14, 28, 0.35));
+}
+
+.svg-studio-preview-toggle {
+    align-self: flex-end;
+    margin: 0.35rem;
+}
+
+.svg-studio-stage-col .svg-studio-center {
+    flex: 1 1 auto;
+}
+
+.svg-studio-stage-col.is-collapsed .svg-studio-center,
+.svg-studio-stage-col.is-collapsed .svg-studio-testbench {
+    display: none;
+}
+
+.svg-studio-center.is-view-stage .svg-studio-edit-tools {
+    display: none;
+}
+
+.svg-studio-library > *,
+.svg-studio-export > * {
+    width: min(1080px, 100%);
+}
+
+.svg-start-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: .5rem;
+}
+.svg-start-choices .svg-start-choice {
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: left;
+    gap: .65rem;
+    padding: .85rem;
+    min-height: 48px;
+}
+.svg-start-choice i { font-size: 1.15rem; }
+.svg-start-choice[aria-pressed="true"] {
+    border-color: var(--accent, #3b82f6);
+    background: color-mix(in srgb, var(--accent, #3b82f6) 18%, transparent);
+}
+.svg-start-panel {
+    display: grid;
+    gap: .85rem;
+    align-content: start;
+    padding: 1rem;
+    background: var(--p-acc-bg);
+    border: 1px solid var(--p-acc-border);
+    border-radius: var(--radius-acc, 12px);
+}
+.svg-start-panel[aria-label="Current Drawing"] {
+    display: flex;
+    flex-wrap: wrap;
+}
+.svg-start-panel > .btn-tool { justify-self: start; }
+.svg-start-panel .svg-studio-note { margin: 0; }
+.svg-start-panel .svg-studio-note a { color: var(--accent, #3b82f6); }
+.svg-studio-drop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.85rem;
+    border: 1px dashed var(--glass-border, rgba(255, 255, 255, 0.22));
+    border-radius: 10px;
+    color: var(--text-muted, var(--ui-text-muted, #94a3b8));
+}
+
+.svg-studio-drop.is-over {
+    border-color: var(--accent, #3b82f6);
+    background: color-mix(in srgb, var(--accent, #3b82f6) 10%, transparent);
+}
+
+.svg-studio-color-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.1rem;
+}
+
+.svg-studio-color-swatch {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.16));
+}
+
+.svg-studio-color-hit {
+    outline: 2px solid var(--accent, #3b82f6);
+    outline-offset: 2px;
+}
+
+.svg-studio-export-host,
+.svg-studio-library .svg-gallery-root {
+    width: 100%;
+}
+
+.svg-studio-library .svg-gallery-root {
+    min-height: 420px;
+}
+
+.svg-studio-note.ss-error {
+    color: var(--danger, #ef4444);
+}

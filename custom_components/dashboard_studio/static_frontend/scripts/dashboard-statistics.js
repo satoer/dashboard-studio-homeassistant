@@ -12,66 +12,68 @@
     const CSS_STYLES = `
     /* Statistics Dialog Core Glass & Tokens (Dark & Light Mode) */
     .ds-stats-dialog {
-        --ds-text: var(--ui-text, var(--text-main, #f8fafc));
-        --ds-text-dim: var(--ui-text-muted, var(--text-muted, #94a3b8));
-        --ds-card-bg: var(--surface-bg, rgba(10, 16, 32, 0.55));
-        --ds-card-border: var(--glass-border, rgba(255, 255, 255, 0.08));
-        --ds-card-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.25);
-        --ds-subtle-bg: rgba(255, 255, 255, 0.03);
-        --ds-subtle-border: rgba(255, 255, 255, 0.07);
-        --ds-input-bg: var(--input-bg, rgba(10, 16, 30, 0.78));
-        --ds-input-border: var(--glass-border, rgba(255, 255, 255, 0.12));
-        --ds-val-chip-bg: rgba(255, 255, 255, 0.05);
+        --ds-text: var(--p-text-strong, var(--ui-text, #f1f5ff));
+        --ds-text-dim: var(--p-text-muted, var(--ui-text-muted, #94a3b8));
+        --ds-card-bg: var(--p-group-bg, var(--surface-bg, rgba(16, 26, 46, 0.72)));
+        --ds-card-border: var(--p-group-border, var(--glass-border, rgba(165, 200, 255, 0.12)));
+        --ds-card-shadow: var(--p-group-shadow, 0 4px 16px -2px rgba(0, 0, 0, 0.25));
+        --ds-subtle-bg: var(--p-acc-bg, rgba(11, 19, 36, 0.56));
+        --ds-subtle-border: var(--p-acc-border, rgba(155, 195, 255, 0.10));
+        --ds-input-bg: var(--p-input-bg, rgba(9, 16, 30, 0.74));
+        --ds-input-border: var(--p-input-border, rgba(155, 195, 255, 0.15));
+        --ds-val-chip-bg: rgba(56, 189, 248, 0.12);
         --ds-val-chip-color: #38bdf8;
-        --ds-val-chip-border: transparent;
-        --ds-tab-active-bg: rgba(14, 165, 233, 0.18);
-        --ds-tab-active-border: rgba(14, 165, 233, 0.4);
-        --ds-tab-active-color: #38bdf8;
+        --ds-val-chip-border: rgba(56, 189, 248, 0.26);
+        --ds-tab-active-bg: var(--p-primary-bg, linear-gradient(135deg, #2563eb, #0ea5e9));
+        --ds-tab-active-border: transparent;
+        --ds-tab-active-color: #ffffff;
         --ds-accent-cyan: #38bdf8;
         --ds-accent-emerald: #34d399;
         --ds-accent-amber: #fbbf24;
         --ds-accent-rose: #fb7185;
         --ds-accent-violet: #c084fc;
-        --ds-osc-bg: rgba(4, 9, 20, 0.65);
-        --ds-osc-border: rgba(255, 255, 255, 0.08);
-        --ds-drawer-bg: rgba(0, 0, 0, 0.25);
+        --ds-osc-bg: rgba(6, 12, 24, 0.74);
+        --ds-osc-border: rgba(155, 195, 255, 0.12);
+        --ds-drawer-bg: rgba(7, 13, 25, 0.52);
     }
     body.ui-light .ds-stats-dialog,
     :root.ui-light .ds-stats-dialog {
-        --ds-text: #0f172a;
-        --ds-text-dim: #64748b;
-        --ds-card-bg: rgba(255, 255, 255, 0.76);
-        --ds-card-border: rgba(148, 163, 184, 0.35);
-        --ds-card-shadow: 0 4px 16px -4px rgba(31, 38, 135, 0.1);
-        --ds-subtle-bg: rgba(241, 245, 249, 0.75);
-        --ds-subtle-border: rgba(203, 213, 225, 0.75);
-        --ds-input-bg: rgba(255, 255, 255, 0.9);
-        --ds-input-border: rgba(148, 163, 184, 0.45);
+        --ds-text: var(--p-text-strong, #0f172a);
+        --ds-text-dim: var(--p-text-muted, #475569);
+        --ds-card-bg: var(--p-group-bg, rgba(255, 255, 255, 0.78));
+        --ds-card-border: var(--p-group-border, rgba(255, 255, 255, 0.85));
+        --ds-card-shadow: var(--p-group-shadow, 0 4px 16px -4px rgba(15, 23, 42, 0.08));
+        --ds-subtle-bg: var(--p-acc-bg, rgba(240, 246, 252, 0.72));
+        --ds-subtle-border: var(--p-acc-border, rgba(148, 163, 184, 0.24));
+        --ds-input-bg: var(--p-input-bg, rgba(255, 255, 255, 0.90));
+        --ds-input-border: var(--p-input-border, rgba(148, 163, 184, 0.36));
         --ds-val-chip-bg: rgba(14, 165, 233, 0.12);
         --ds-val-chip-color: #0369a1;
         --ds-val-chip-border: rgba(14, 165, 233, 0.28);
-        --ds-tab-active-bg: rgba(14, 165, 233, 0.15);
-        --ds-tab-active-border: #0284c7;
-        --ds-tab-active-color: #0284c7;
+        --ds-tab-active-bg: var(--p-primary-bg, linear-gradient(135deg, #2563eb, #0284c7));
+        --ds-tab-active-border: transparent;
+        --ds-tab-active-color: #ffffff;
         --ds-accent-cyan: #0284c7;
         --ds-accent-emerald: #059669;
         --ds-accent-amber: #d97706;
         --ds-accent-rose: #e11d48;
         --ds-accent-violet: #7c3aed;
         --ds-osc-bg: rgba(248, 250, 252, 0.95);
-        --ds-osc-border: rgba(148, 163, 184, 0.35);
-        --ds-drawer-bg: rgba(241, 245, 249, 0.65);
+        --ds-osc-border: rgba(148, 163, 184, 0.32);
+        --ds-drawer-bg: rgba(235, 243, 251, 0.72);
     }
 
     .ds-stats-dialog.ds-dialog-host-panel {
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        border-radius: var(--radius-card, 1rem);
+        border-radius: var(--radius-panel, 22px);
+        background: var(--glass-panel-bg-solid, rgba(15, 23, 42, 0.92));
         background: var(--glass-panel-bg, rgba(15, 23, 42, 0.85));
-        backdrop-filter: var(--glass-blur-dialog, blur(36px) saturate(1.5));
-        -webkit-backdrop-filter: var(--glass-blur-dialog, blur(36px) saturate(1.5));
-        box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--glass-border, rgba(255, 255, 255, 0.12));
+        backdrop-filter: var(--glass-blur-dialog, blur(32px) saturate(1.4));
+        -webkit-backdrop-filter: var(--glass-blur-dialog, blur(32px) saturate(1.4));
+        border: 1px solid var(--p-border, rgba(165, 200, 255, 0.16));
+        box-shadow: var(--p-shell-shadow, 0 24px 64px -12px rgba(0, 0, 0, 0.56));
     }
     .ds-stats-dialog .ds-dialog-host-body {
         display: flex;
@@ -93,37 +95,38 @@
     .ds-stats-nav {
         display: flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.65rem 1.15rem;
-        background: var(--surface-bg, rgba(8, 14, 28, 0.5));
-        border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+        gap: 6px;
+        padding: 10px 16px;
+        background: var(--p-header-bg, rgba(8, 14, 28, 0.5));
+        border-bottom: 1px solid var(--p-header-border, rgba(255, 255, 255, 0.08));
         overflow-x: auto;
         flex-shrink: 0;
     }
     .ds-stats-tab-btn {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.45rem 0.85rem;
-        border-radius: var(--radius-control, 0.5rem);
-        border: 1px solid transparent;
-        background: transparent;
-        color: var(--ds-text-dim);
-        font-size: 0.82rem;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: var(--radius-control, 11px);
+        border: 1px solid var(--p-btn-border, transparent);
+        background: var(--p-btn-bg, transparent);
+        color: var(--p-btn-text, var(--ds-text-dim));
+        font-size: 11.5px;
         font-weight: 500;
         cursor: pointer;
-        transition: all 0.18s ease;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         white-space: nowrap;
     }
     .ds-stats-tab-btn:hover {
-        background: var(--glass-bg-hover, rgba(255, 255, 255, 0.08));
-        color: var(--ds-text);
+        background: var(--p-btn-hover-bg, rgba(255, 255, 255, 0.08));
+        color: var(--p-btn-hover-text, var(--ds-text));
     }
     .ds-stats-tab-btn.is-active {
         background: var(--ds-tab-active-bg);
         border-color: var(--ds-tab-active-border);
         color: var(--ds-tab-active-color);
-        box-shadow: 0 0 16px -2px rgba(14, 165, 233, 0.28);
+        box-shadow: var(--p-btn-group-shadow, 0 2px 10px rgba(14, 165, 233, 0.28));
         font-weight: 600;
     }
     .ds-stats-tab-btn i {
@@ -1381,6 +1384,220 @@
     }
     .ds-stats-about-tagline strong {
         color: var(--ds-text);
+    }
+    /* Creator Profile Card */
+    .ds-stats-creator-intro {
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--ds-text-dim);
+        margin: -0.2rem 0 0.15rem 0;
+    }
+    .ds-stats-creator-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        padding: 0.95rem 1rem;
+        border-radius: var(--radius-control, 0.6rem);
+        background: var(--ds-subtle-bg);
+        border: 1px solid var(--ds-subtle-border);
+    }
+    .ds-stats-creator-group-title {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--ds-text);
+        letter-spacing: 0.01em;
+    }
+    .ds-stats-creator-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.75rem;
+    }
+    .ds-stats-creator-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+    .ds-stats-creator-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ds-text-dim);
+    }
+    .ds-stats-creator-input {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius-control, 0.5rem);
+        background: var(--ds-input-bg);
+        border: 1px solid var(--ds-input-border);
+        color: var(--ds-text);
+        font-size: 0.82rem;
+        box-sizing: border-box;
+    }
+    .ds-stats-creator-input.is-mono {
+        font-family: var(--font-mono, monospace);
+        font-size: 0.78rem;
+    }
+    .ds-stats-creator-row {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+    }
+    .ds-stats-creator-row .ds-stats-creator-input {
+        flex: 1 1 200px;
+    }
+    .ds-stats-creator-contact-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        padding: 0.8rem 0.9rem;
+        border-radius: var(--radius-control, 0.55rem);
+        background: var(--ds-card-bg);
+        border: 1px solid var(--ds-card-border);
+    }
+    .ds-stats-creator-contact-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--ds-text);
+    }
+    .ds-stats-creator-contact-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.5rem;
+    }
+    .ds-stats-creator-check {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.55rem 0.7rem;
+        border-radius: var(--radius-control, 0.5rem);
+        background: var(--ds-subtle-bg);
+        border: 1px solid var(--ds-subtle-border);
+        color: var(--ds-text);
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        user-select: none;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .ds-stats-creator-check:hover {
+        border-color: var(--ds-accent-cyan, #0ea5e9);
+    }
+    .ds-stats-creator-check input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: var(--ds-accent-cyan, #0ea5e9);
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .ds-stats-creator-check-icon {
+        font-size: 0.95rem;
+        color: var(--ds-accent-cyan, #0ea5e9);
+        flex-shrink: 0;
+    }
+    .ds-stats-creator-contact-note {
+        font-size: 0.76rem;
+        line-height: 1.5;
+        color: var(--ds-text-dim);
+        margin: 0;
+    }
+    .ds-stats-creator-contact-note strong {
+        color: var(--ds-text);
+        font-weight: 600;
+    }
+    .ds-stats-creator-contact-feedback {
+        font-size: 0.75rem;
+        line-height: 1.4;
+        color: var(--ds-text-dim);
+        min-height: 0;
+    }
+    .ds-stats-creator-contact-feedback:empty {
+        display: none;
+    }
+    .ds-stats-creator-contact-feedback.is-error {
+        color: var(--ds-accent-rose);
+        font-weight: 500;
+    }
+    .ds-stats-creator-contact-feedback.is-preview {
+        color: var(--ds-accent-cyan);
+        font-family: var(--font-mono, monospace);
+        font-size: 0.72rem;
+    }
+    .ds-stats-creator-warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.6rem 0.8rem;
+        border-radius: var(--radius-control, 0.5rem);
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: var(--ds-accent-amber);
+        font-size: 0.76rem;
+        line-height: 1.45;
+    }
+    .ds-stats-creator-warn i {
+        font-size: 1rem;
+        flex-shrink: 0;
+        margin-top: 0.08rem;
+    }
+    .ds-stats-creator-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        padding-top: 0.15rem;
+    }
+    .ds-stats-creator-status {
+        font-size: 0.78rem;
+        color: var(--ds-text-dim);
+        min-height: 1.1em;
+    }
+    .ds-stats-creator-status.is-error {
+        color: var(--ds-accent-rose);
+    }
+    .ds-stats-creator-header {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .ds-stats-creator-title-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .ds-stats-creator-id-pill {
+        font-size: 0.72rem;
+        font-family: var(--font-mono, monospace);
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: var(--ds-subtle-bg);
+        border: 1px solid var(--ds-subtle-border);
+        color: var(--ds-text-dim);
+    }
+    .ds-stats-creator-id-pill.is-active {
+        color: var(--ds-accent-emerald);
+        border-color: rgba(16, 185, 129, 0.35);
+        background: rgba(16, 185, 129, 0.1);
+    }
+    .ds-stats-creator-avail {
+        font-size: 0.72rem;
+        min-height: 1em;
+        color: var(--ds-text-dim);
+    }
+    .ds-stats-creator-avail.is-ok {
+        color: var(--ds-accent-emerald);
+    }
+    .ds-stats-creator-avail.is-taken {
+        color: var(--ds-accent-rose);
     }
     .ds-stats-glance-card {
         background: var(--ds-card-bg);
@@ -3069,6 +3286,371 @@
         return 0;
     }
 
+    async function initCreatorProfileSection() {
+        const nameInp = document.getElementById('ds-creator-name-input');
+        const nameAvailEl = document.getElementById('ds-creator-name-availability');
+        const contactHomeyChk = document.getElementById('ds-creator-contact-homey');
+        const contactHaChk = document.getElementById('ds-creator-contact-ha');
+        const contactFeedbackEl = document.getElementById('ds-creator-contact-feedback');
+        const keyInp = document.getElementById('ds-creator-key-input');
+        const idPill = document.getElementById('ds-creator-id-pill');
+        const statusEl = document.getElementById('ds-creator-status');
+        const revealBtn = document.getElementById('ds-creator-reveal-btn');
+        const copyBtn = document.getElementById('ds-creator-copy-btn');
+        const genBtn = document.getElementById('ds-creator-gen-btn');
+        const saveBtn = document.getElementById('ds-creator-save-btn');
+        const backupBtn = document.getElementById('ds-creator-backup-btn');
+        const importBtn = document.getElementById('ds-creator-import-btn');
+        const restoreBtn = document.getElementById('ds-creator-restore-online-btn');
+        if (!nameInp || !keyInp) return;
+
+        const setStatus = (msg, isErr) => {
+            if (!statusEl) return;
+            statusEl.textContent = msg || '';
+            statusEl.classList.toggle('is-error', !!isErr);
+        };
+
+        if (typeof window.SvgCommunityClient === 'undefined' && typeof WidgetScriptLoader !== 'undefined' && typeof WidgetScriptLoader.loadScript === 'function') {
+            try {
+                await WidgetScriptLoader.loadScript('svg-community-client.js');
+            } catch (err) {
+                setStatus('Could not load Creator Profile client.', true);
+                return;
+            }
+        }
+        const client = window.SvgCommunityClient;
+        if (!client) return;
+
+        const isValidForumUsername = (val) => {
+            if (typeof client.isValidForumUsername === 'function') {
+                return client.isValidForumUsername(val);
+            }
+            const s = String(val || '').trim();
+            return !!s && s.length <= 50 && s.indexOf('..') === -1 && /^[A-Za-z0-9_.-]+$/.test(s);
+        };
+
+        const updateContactFeedback = (showEmptyError) => {
+            if (!contactFeedbackEl) return;
+            const wantsHomey = !!(contactHomeyChk && contactHomeyChk.checked);
+            const wantsHa = !!(contactHaChk && contactHaChk.checked);
+            if (!wantsHomey && !wantsHa) {
+                contactFeedbackEl.textContent = '';
+                contactFeedbackEl.className = 'ds-stats-creator-contact-feedback';
+                return;
+            }
+            const disp = String(nameInp.value || '').trim();
+            if (!disp) {
+                if (showEmptyError) {
+                    contactFeedbackEl.textContent = 'Enter your exact forum username in Public Display Name to enable forum contact links.';
+                    contactFeedbackEl.className = 'ds-stats-creator-contact-feedback is-error';
+                } else {
+                    contactFeedbackEl.textContent = '';
+                    contactFeedbackEl.className = 'ds-stats-creator-contact-feedback';
+                }
+                return;
+            }
+            if (!isValidForumUsername(disp)) {
+                contactFeedbackEl.textContent = 'Forum usernames can only use letters, numbers, _, ., or - with no spaces. Match your forum username or leave both options unchecked.';
+                contactFeedbackEl.className = 'ds-stats-creator-contact-feedback is-error';
+                return;
+            }
+            const parts = [];
+            if (wantsHomey) parts.push('community.homey.app/u/' + encodeURIComponent(disp) + '/summary');
+            if (wantsHa) parts.push('community.home-assistant.io/u/' + encodeURIComponent(disp) + '/summary');
+            contactFeedbackEl.textContent = 'Links to: ' + parts.join('  •  ');
+            contactFeedbackEl.className = 'ds-stats-creator-contact-feedback is-preview';
+        };
+
+        let hasKey = false;
+        const showProfile = (profile) => {
+            hasKey = !!(profile && profile.hasCreatorKey);
+            keyInp.placeholder = hasKey ? 'Key configured. Leave blank to keep it.' : 'DSK-XXXX-XXXX-...';
+            if (idPill) {
+                idPill.textContent = hasKey ? 'Profile active' : 'Not configured';
+                idPill.classList.toggle('is-active', hasKey);
+            }
+            if (contactHomeyChk) contactHomeyChk.checked = !!(profile && profile.contactHomey);
+            if (contactHaChk) contactHaChk.checked = !!(profile && profile.contactHomeAssistant);
+            updateContactFeedback(false);
+        };
+        const syncDisplay = async () => {
+            const p = await client.loadProfile();
+            nameInp.value = p.displayName || '';
+            keyInp.value = '';
+            const legacyNow = client.legacyProfile();
+            if (p.sessionOnly && legacyNow) {
+                if (!nameInp.value && legacyNow.displayName) nameInp.value = legacyNow.displayName;
+                if (legacyNow.creatorKey) keyInp.value = legacyNow.creatorKey;
+            }
+            showProfile(p);
+            if (p.sessionOnly && hasKey) {
+                setStatus('This browser can remember your display name and Creator Key. Sharing still requires Home Assistant sign-in or Homey token protection.', false);
+            } else if (p.sessionOnly) {
+                setStatus('Generate or import a key, then save. This browser can remember it if local storage is available. Sharing still requires Home Assistant sign-in or Homey token protection.', false);
+            } else if (hasKey) {
+                setStatus('The server keeps your key private. You can restore creations without entering it.', false);
+            } else {
+                setStatus('Generate or import a key. Download a backup while the key is visible.', false);
+            }
+            const legacy = client.legacyProfile();
+            const recover = document.getElementById('ds-creator-recover-btn');
+            if (legacy && recover) {
+                const alreadyShown = keyInp.value === legacy.creatorKey && (!!nameInp.value || !legacy.displayName);
+                recover.hidden = alreadyShown;
+                recover.onclick = () => {
+                    keyInp.value = legacy.creatorKey;
+                    if (legacy.displayName) nameInp.value = legacy.displayName;
+                    if (contactHomeyChk && typeof legacy.contactHomey === 'boolean') contactHomeyChk.checked = legacy.contactHomey;
+                    if (contactHaChk && typeof legacy.contactHomeAssistant === 'boolean') contactHaChk.checked = legacy.contactHomeAssistant;
+                    updateContactFeedback(false);
+                    setStatus('Back up this browser key. Save Profile to use it for the current account.', false);
+                };
+            }
+        };
+
+        try { await syncDisplay(); }
+        catch (err) {
+            setStatus('Cannot load your Creator Profile. Check your connection and sign in again.', true);
+            return;
+        }
+
+        let nameCheckTimer = null;
+        let nameCheckSeq = 0;
+        const runLiveNameCheck = async () => {
+            if (!nameAvailEl) return;
+            const val = String(nameInp.value || '').trim();
+            if (!val) {
+                nameAvailEl.textContent = '';
+                nameAvailEl.className = 'ds-stats-creator-avail';
+                return;
+            }
+            const seq = ++nameCheckSeq;
+            nameAvailEl.textContent = 'Checking availability...';
+            nameAvailEl.className = 'ds-stats-creator-avail';
+            const res = await client.checkDisplayName(val, String(keyInp.value || '').trim());
+            if (seq !== nameCheckSeq) return;
+            if (res.offline) {
+                nameAvailEl.textContent = '';
+                nameAvailEl.className = 'ds-stats-creator-avail';
+                return;
+            }
+            if (res.available) {
+                nameAvailEl.textContent = res.ownedByYou ? 'This Display Name is registered to your Creator Key.' : 'Display Name is available.';
+                nameAvailEl.className = 'ds-stats-creator-avail is-ok';
+            } else {
+                nameAvailEl.textContent = res.message || 'This Display Name is already registered.';
+                nameAvailEl.className = 'ds-stats-creator-avail is-taken';
+            }
+        };
+        nameInp.addEventListener('input', () => {
+            updateContactFeedback(false);
+            if (nameCheckTimer) clearTimeout(nameCheckTimer);
+            nameCheckTimer = setTimeout(() => { void runLiveNameCheck(); }, 450);
+        });
+        if (contactHomeyChk) contactHomeyChk.addEventListener('change', () => updateContactFeedback(false));
+        if (contactHaChk) contactHaChk.addEventListener('change', () => updateContactFeedback(false));
+        if (String(nameInp.value || '').trim()) {
+            void runLiveNameCheck();
+        }
+
+        if (revealBtn) {
+            revealBtn.onclick = () => {
+                const show = keyInp.type === 'password';
+                keyInp.type = show ? 'text' : 'password';
+                revealBtn.textContent = show ? 'Hide' : 'Show';
+            };
+        }
+
+        if (copyBtn) {
+            copyBtn.onclick = () => {
+                const val = String(keyInp.value || '').trim();
+                if (!val) { setStatus('No Creator Key to copy.', true); return; }
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    void navigator.clipboard.writeText(val).then(() => setStatus('Creator Key copied to clipboard.', false));
+                }
+            };
+        }
+
+        if (genBtn) {
+            genBtn.onclick = async () => {
+                const existing = String(keyInp.value || '').trim();
+                if ((existing || hasKey) && typeof CustomDialog !== 'undefined' && typeof CustomDialog.confirm === 'function') {
+                    const ok = await CustomDialog.confirm(
+                        'Generating a new Creator Key will replace the current key in this field. You will no longer be able to overwrite widgets uploaded with the old key unless you keep a backup. Continue?',
+                        'Replace Creator Key?'
+                    );
+                    if (!ok) return;
+                }
+                keyInp.value = client.generateCreatorKey();
+                keyInp.type = 'text';
+                if (revealBtn) revealBtn.textContent = 'Hide';
+                setStatus('New key generated. Click Save Profile and download a backup!', false);
+            };
+        }
+
+        if (saveBtn) {
+            saveBtn.onclick = async () => {
+                const disp = String(nameInp.value || '').trim();
+                let rawKey = String(keyInp.value || '').trim();
+                const contactHomey = !!(contactHomeyChk && contactHomeyChk.checked);
+                const contactHomeAssistant = !!(contactHaChk && contactHaChk.checked);
+                if (!disp) {
+                    updateContactFeedback(true);
+                    setStatus('Please enter a Display Name.', true);
+                    nameInp.focus();
+                    return;
+                }
+                if ((contactHomey || contactHomeAssistant) && !isValidForumUsername(disp)) {
+                    updateContactFeedback(true);
+                    setStatus('To enable forum contact links, use your exact forum username (letters, numbers, _, ., or - with no spaces) or uncheck the forum options.', true);
+                    nameInp.focus();
+                    return;
+                }
+                saveBtn.disabled = true;
+                try {
+                    const chk = await client.checkDisplayName(disp, rawKey);
+                    if (!chk.offline && !chk.available) {
+                        if (nameAvailEl) {
+                            nameAvailEl.textContent = chk.message || 'This Display Name is already registered.';
+                            nameAvailEl.className = 'ds-stats-creator-avail is-taken';
+                        }
+                        setStatus(chk.message || 'Display Name is already taken by another creator.', true);
+                        return;
+                    }
+                    if (!rawKey && !hasKey) {
+                        rawKey = client.generateCreatorKey();
+                        keyInp.value = rawKey;
+                    }
+                    const saved = await client.saveProfile({
+                        displayName: disp,
+                        creatorKey: rawKey,
+                        contactHomey: contactHomey,
+                        contactHomeAssistant: contactHomeAssistant
+                    });
+                    showProfile(saved);
+                    setStatus(saved.sessionOnly ? 'Profile saved. Keep a private backup in case your browser loses the key.' :
+                        (rawKey ? 'Profile saved. Download a backup while the key is available.' : 'Profile saved.'), false);
+                    void runLiveNameCheck();
+                } catch (err) {
+                    setStatus((err && err.message) ? err.message : 'Failed to save profile.', true);
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            };
+        }
+
+        if (backupBtn) {
+            backupBtn.onclick = async () => {
+                const disp = String(nameInp.value || '').trim();
+                const rawKey = String(keyInp.value || '').trim();
+                if (!rawKey) { setStatus(hasKey ? 'The saved key is private. Only a newly generated or entered key can be downloaded.' : 'Generate or enter a Creator Key first.', true); return; }
+                const cid = await client.deriveCreatorId(rawKey);
+                const text = client.formatBackupText({ displayName: disp, creatorKey: rawKey, creatorId: cid });
+                const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dashboard-studio-creator-key.txt';
+                document.body.appendChild(a);
+                a.click();
+                if (a.parentNode) a.parentNode.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                setStatus('Backup file downloaded. Store it safely.', false);
+            };
+        }
+
+        if (importBtn) {
+            importBtn.onclick = () => {
+                const inp = document.createElement('input');
+                inp.type = 'file';
+                inp.accept = '.txt,.json';
+                inp.style.display = 'none';
+                inp.onchange = () => {
+                    const file = inp.files && inp.files[0];
+                    if (inp.parentNode) inp.parentNode.removeChild(inp);
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async () => {
+                        const parsed = client.parseBackupText(String(reader.result || ''));
+                        if (!parsed || !client.isValidCreatorKey(parsed.creatorKey)) {
+                            setStatus('Could not find a valid Creator Key in the selected file.', true);
+                            return;
+                        }
+                        if (parsed.displayName) nameInp.value = parsed.displayName;
+                        const existingProfile = await client.loadProfile();
+                        if (existingProfile.hasCreatorKey && existingProfile.creatorId !== await client.deriveCreatorId(parsed.creatorKey)) {
+                            if (typeof CustomDialog !== 'undefined' && typeof CustomDialog.confirm === 'function') {
+                                const ok = await CustomDialog.confirm(
+                                    'Importing this backup will replace your currently stored Creator Key. Make sure you have backed up the current key if you still need it. Continue?',
+                                    'Replace Creator Key?'
+                                );
+                                if (!ok) return;
+                            }
+                        }
+                        keyInp.value = parsed.creatorKey;
+                        try {
+                            const saved = await client.saveProfile({
+                                displayName: String(nameInp.value || '').trim() || 'Creator',
+                                creatorKey: parsed.creatorKey
+                            });
+                            showProfile(saved);
+                            setStatus(saved.sessionOnly ? 'Key imported into this browser. Keep the backup file.' : 'Creator Key imported and saved. You can now restore your shared creations.', false);
+                        } catch (err) {
+                            setStatus((err && err.message) ? err.message : 'Import failed.', true);
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                document.body.appendChild(inp);
+                inp.click();
+            };
+        }
+
+        if (restoreBtn) {
+            restoreBtn.onclick = async () => {
+                const rawKey = String(keyInp.value || '').trim();
+                const disp = String(nameInp.value || '').trim();
+                if ((rawKey || !hasKey) && !client.isValidCreatorKey(rawKey)) {
+                    setStatus('Enter or import a valid Creator Key first.', true);
+                    return;
+                }
+                restoreBtn.disabled = true;
+                setStatus('Fetching your shared creations from SmartSVG Community...', false);
+                try {
+                    const existingProfile = await client.loadProfile();
+                    const normNew = client.normalizeCreatorKey(rawKey);
+                    if (normNew && existingProfile.hasCreatorKey && existingProfile.creatorId !== await client.deriveCreatorId(normNew)) {
+                        if (typeof CustomDialog !== 'undefined' && typeof CustomDialog.confirm === 'function') {
+                            const ok = await CustomDialog.confirm(
+                                'Restoring with a different Creator Key will replace your currently stored Creator Key on this device. Continue?',
+                                'Replace Creator Key?'
+                            );
+                            if (!ok) {
+                                setStatus('Restore cancelled.', false);
+                                return;
+                            }
+                        }
+                    }
+                    const activeProfile = !rawKey ? existingProfile : await client.saveProfile({
+                        displayName: disp || 'Creator',
+                        creatorKey: rawKey
+                    });
+                    showProfile(activeProfile);
+                    const summary = await client.restoreFromOnline(activeProfile);
+                    const msg = 'Found ' + summary.total + ' creation(s): restored ' + summary.restored + ' new, updated ' + summary.updated + ', skipped ' + summary.skipped + '.';
+                    setStatus(msg, false);
+                    if (typeof CustomDialog !== 'undefined' && typeof CustomDialog.alert === 'function') {
+                        await CustomDialog.alert(msg, 'Restore Shared Creations');
+                    }
+                } catch (err) {
+                    setStatus('Restore failed: ' + (err && err.message ? err.message : String(err)), true);
+                } finally {
+                    restoreBtn.disabled = false;
+                }
+            };
+        }
+    }
+
     /**
      * Returns the platform build number (stamped by the Home Assistant publisher), or 0 when absent.
      */
@@ -3364,6 +3946,8 @@
             ensureChangelogLoaded();
         } else if (target === 'about') {
             updateAboutVersionUI();
+        } else if (target === 'user-info') {
+            void initCreatorProfileSection();
         } else if (target === 'diagnostics') {
             renderConsoleLogs();
         }
@@ -3424,6 +4008,9 @@
             <nav class="ds-stats-nav">
                 <button type="button" class="ds-stats-tab-btn is-active" data-tab="about">
                     <i class="ph-bold ph-heart"></i><span>About &amp; Support</span>
+                </button>
+                <button type="button" class="ds-stats-tab-btn" data-tab="user-info">
+                    <i class="ph-bold ph-identification-card"></i><span>User Info</span>
                 </button>
                 <button type="button" class="ds-stats-tab-btn" data-tab="changelog">
                     <i class="ph-bold ph-rocket-launch"></i><span>Changelog</span>
@@ -3494,6 +4081,98 @@
                     </div>
                 </div>
 
+                <!-- Tab 2: User Info & SmartSVG Creator Profile -->
+                <div class="ds-stats-tab-pane" id="ds-tab-user-info">
+                    <div class="ds-stats-section" id="ds-creator-profile-section">
+                        <div class="ds-stats-section-title ds-stats-creator-header">
+                            <div class="ds-stats-creator-title-group">
+                                <i class="ph-bold ph-identification-card ds-glow-violet"></i><span>User Info &amp; SmartSVG Creator Profile</span>
+                            </div>
+                            <span id="ds-creator-id-pill" class="ds-stats-creator-id-pill">Not configured</span>
+                        </div>
+                        <p class="ds-stats-creator-intro">
+                            This is how others see you when you share a SmartSVG widget with the community. Pick a display name, optionally let people reach you on the forums, and keep your private key safely backed up.
+                        </p>
+
+                        <!-- Public Profile -->
+                        <div class="ds-stats-creator-group">
+                            <div class="ds-stats-creator-group-title">
+                                <i class="ph-bold ph-user-circle ds-glow-cyan"></i><span>Public Profile</span>
+                            </div>
+                            <div class="ds-stats-creator-field">
+                                <label class="ds-stats-creator-label" for="ds-creator-name-input">Public Display Name</label>
+                                <input type="text" id="ds-creator-name-input" class="ds-stats-creator-input" placeholder="e.g. AlexSmartHome" maxlength="50" />
+                                <div class="ds-stats-creator-avail" id="ds-creator-name-availability"></div>
+                            </div>
+
+                            <div class="ds-stats-creator-contact-card">
+                                <div class="ds-stats-creator-contact-heading">
+                                    <i class="ph-bold ph-chat-circle-dots ds-glow-cyan"></i><span>Let people reach you</span>
+                                </div>
+                                <div class="ds-stats-creator-contact-options">
+                                    <label class="ds-stats-creator-check" data-editor-tooltip="smartsvg.creatorContactHomey">
+                                        <input type="checkbox" id="ds-creator-contact-homey" />
+                                        <i class="ph-bold ph-chats-circle ds-stats-creator-check-icon"></i>
+                                        <span>Reach me on the Homey Community</span>
+                                    </label>
+                                    <label class="ds-stats-creator-check" data-editor-tooltip="smartsvg.creatorContactHomeAssistant">
+                                        <input type="checkbox" id="ds-creator-contact-ha" />
+                                        <i class="ph-bold ph-chats-circle ds-stats-creator-check-icon"></i>
+                                        <span>Reach me on the Home Assistant Community</span>
+                                    </label>
+                                </div>
+                                <p class="ds-stats-creator-contact-note">
+                                    Checking a forum links your <strong>Public Display Name</strong> directly to your profile there so other users can get in touch about your shared widgets. Make sure to enter the exact same username you use on that forum (letters, numbers, <code>_</code>, <code>.</code>, or <code>-</code>, with no spaces). Prefer not to be contacted? Simply leave both options unchecked and no contact button will be shown.
+                                </p>
+                                <div class="ds-stats-creator-contact-feedback" id="ds-creator-contact-feedback"></div>
+                            </div>
+                        </div>
+
+                        <!-- Private Creator Key & Backup -->
+                        <div class="ds-stats-creator-group">
+                            <div class="ds-stats-creator-group-title">
+                                <i class="ph-bold ph-key ds-glow-amber"></i><span>Private Creator Key &amp; Backup</span>
+                            </div>
+                            <div class="ds-stats-creator-warn">
+                                <i class="ph-bold ph-shield-warning"></i>
+                                <div>
+                                    <strong>Keep a private backup of your Creator Key.</strong> Your browser or installation may remember it, but the community library cannot recover it. If you lose every copy, you can no longer upload or update widgets under this creator identity.
+                                </div>
+                            </div>
+                            <div class="ds-stats-creator-field">
+                                <label class="ds-stats-creator-label" for="ds-creator-key-input">Creator Key (Secret)</label>
+                                <div class="ds-stats-creator-row">
+                                    <input type="password" id="ds-creator-key-input" class="ds-stats-creator-input is-mono" placeholder="DSK-XXXX-XXXX-..." autocomplete="off" spellcheck="false" />
+                                    <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-reveal-btn">Show</button>
+                                    <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-copy-btn">Copy</button>
+                                </div>
+                            </div>
+                            <div class="ds-stats-creator-row">
+                                <button type="button" hidden class="btn-tool ds-stats-action-btn" id="ds-creator-recover-btn">Recover Browser Key</button>
+                                <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-gen-btn" data-editor-tooltip="smartsvg.creatorGenerate">
+                                    <i class="ph-bold ph-key"></i><span>Generate Key</span>
+                                </button>
+                                <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-backup-btn">
+                                    <i class="ph-bold ph-download-simple"></i><span>Download Backup (.txt)</span>
+                                </button>
+                                <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-import-btn">
+                                    <i class="ph-bold ph-upload-simple"></i><span>Import Backup</span>
+                                </button>
+                                <button type="button" class="btn-tool ds-stats-action-btn" id="ds-creator-restore-online-btn" data-editor-tooltip="smartsvg.restoreCreations">
+                                    <i class="ph-bold ph-cloud-arrow-down"></i><span>Restore Shared Creations</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="ds-stats-creator-footer">
+                            <div class="ds-stats-creator-status" id="ds-creator-status"></div>
+                            <button type="button" class="btn-tool ds-stats-action-btn primary" id="ds-creator-save-btn">
+                                <i class="ph-bold ph-floppy-disk"></i><span>Save Profile</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tab 2: Changelog -->
                 <div class="ds-stats-tab-pane" id="ds-tab-changelog">
                     <div class="ds-stats-section">
@@ -3501,7 +4180,7 @@
                             <div style="display:flex; align-items:center; gap:0.4rem;">
                                 <i class="ph-bold ph-rocket-launch ds-glow-cyan"></i><span>What's New &amp; Release History</span>
                             </div>
-                            <label class="ds-stats-changelog-filter-label" title="Show only NEW additions">
+                            <label class="ds-stats-changelog-filter-label">
                                 <input type="checkbox" id="ds-stats-changelog-new-only" />
                                 <span>Show only NEW additions</span>
                             </label>
@@ -3704,10 +4383,10 @@
                                 <span class="ds-stats-pill" id="ds-console-count-pill" style="font-size:0.72rem;padding:2px 8px;">0 entries</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:0.4rem;">
-                                <button type="button" class="ds-stats-btn ds-stats-btn-secondary ds-stats-btn-sm" id="ds-console-copy-btn" title="Copy console output to clipboard">
+                                <button type="button" class="ds-stats-btn ds-stats-btn-secondary ds-stats-btn-sm" id="ds-console-copy-btn">
                                     <i class="ph-bold ph-copy"></i><span>Copy Log</span>
                                 </button>
-                                <button type="button" class="ds-stats-btn ds-stats-btn-secondary ds-stats-btn-sm" id="ds-console-clear-btn" title="Clear console buffer">
+                                <button type="button" class="ds-stats-btn ds-stats-btn-secondary ds-stats-btn-sm" id="ds-console-clear-btn">
                                     <i class="ph-bold ph-trash"></i><span>Clear</span>
                                 </button>
                             </div>
@@ -5165,6 +5844,7 @@
             },
             onOpen: function () {
                 updateAboutVersionUI();
+                void initCreatorProfileSection();
                 if (targetTab) {
                     switchTab(targetTab);
                 }

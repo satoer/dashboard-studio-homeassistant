@@ -824,7 +824,6 @@
             var closeBtn = el('button', 'ds-dialog-close');
             closeBtn.type = 'button';
             closeBtn.setAttribute('aria-label', 'Close');
-            closeBtn.title = 'Close (Esc)';
             closeBtn.innerHTML = '<i class="ph-bold ph-x"></i>';
             closeBtn.onclick = function () { self.close(); };
 

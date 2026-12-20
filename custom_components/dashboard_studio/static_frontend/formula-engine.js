@@ -6,11 +6,37 @@
  */
 const FormulaEngine = (function () {
     const MAX_LEN = 512;
+    // Repeated event names can be long after resolving a SmartSVG instance prefix.
+    // Keep the expression budget unchanged and bound the extra topic text.
+    function formulaLimit(text) {
+        if (text.length <= MAX_LEN) return MAX_LEN;
+        const refs = text.match(/\{\{(?:homey|homeassistant)?\/event\/[a-z0-9-]+\}\}/g);
+        return refs ? Math.min(2048, MAX_LEN + refs.reduce(function (n, ref) {
+            return n + Math.max(0, ref.length - 20);
+        }, 0)) : MAX_LEN;
+    }
     const ALLOWED_FUNCS = {
         round: true,
+        floor: true,
+        ceil: true,
         min: true,
         max: true,
+        clamp: true,
         abs: true,
+        pow: true,
+        sqrt: true,
+        log: true,
+        log10: true,
+        ln: true,
+        exp: true,
+        mod: true,
+        sin: true,
+        cos: true,
+        tan: true,
+        rad: true,
+        deg: true,
+        pi: true,
+        e: true,
         if: true,
         number: true,
         and: true,
@@ -212,7 +238,7 @@ const FormulaEngine = (function () {
     function normalize(raw) {
         if (raw === undefined || raw === null) return '';
         let s = String(raw).trim();
-        if (s.length > MAX_LEN) s = s.slice(0, MAX_LEN);
+        if (s.length > MAX_LEN) s = s.slice(0, formulaLimit(s));
         const topicPlaceholders = [];
         s = s.replace(/\{\{[^}]+\}\}/g, function (m) {
             topicPlaceholders.push(m);
@@ -472,6 +498,21 @@ const FormulaEngine = (function () {
             if (name === 'countdown' && (args.length < 1 || args.length > 6)) {
                 return { error: 'countdown() requires between 1 and 6 arguments' };
             }
+            if ((name === 'pi' || name === 'e') && args.length !== 0) {
+                return { error: name + '() requires 0 arguments' };
+            }
+            if ((name === 'sqrt' || name === 'log10' || name === 'ln' || name === 'exp' || name === 'sin' || name === 'cos' || name === 'tan' || name === 'rad' || name === 'deg' || name === 'floor' || name === 'ceil') && args.length !== 1) {
+                return { error: name + '() requires 1 argument' };
+            }
+            if ((name === 'pow' || name === 'mod') && args.length !== 2) {
+                return { error: name + '() requires 2 arguments' };
+            }
+            if (name === 'log' && (args.length < 1 || args.length > 2)) {
+                return { error: 'log() requires 1 or 2 arguments' };
+            }
+            if (name === 'clamp' && args.length !== 3) {
+                return { error: 'clamp() requires 3 arguments' };
+            }
             return { t: 'call', fn: name, args: args };
         }
 
@@ -489,7 +530,7 @@ const FormulaEngine = (function () {
 
     function parseFormula(str) {
         if (str === '') return { error: 'Empty formula' };
-        if (str.length > MAX_LEN) return { error: 'Formula too long' };
+        if (str.length > formulaLimit(str)) return { error: 'Formula too long' };
         if (parseCache[str]) {
             const hit = parseCacheOrder.indexOf(str);
             if (hit !== -1 && hit !== parseCacheOrder.length - 1) {
@@ -1372,6 +1413,61 @@ const FormulaEngine = (function () {
                 }
             } else if (fn === 'abs') {
                 result = Math.abs(evArgs[0]);
+            } else if (fn === 'pow') {
+                result = Math.pow(evArgs[0], evArgs[1]);
+            } else if (fn === 'sqrt') {
+                result = Math.sqrt(evArgs[0]);
+            } else if (fn === 'log' || fn === 'log10') {
+                const base = (fn === 'log10' || evArgs.length < 2) ? 10 : evArgs[1];
+                if (!(evArgs[0] > 0) || !(base > 0) || base === 1) {
+                    result = NaN;
+                } else if (base === 10) {
+                    result = Math.log10(evArgs[0]);
+                } else {
+                    result = Math.log(evArgs[0]) / Math.log(base);
+                }
+            } else if (fn === 'ln') {
+                result = Math.log(evArgs[0]);
+            } else if (fn === 'exp') {
+                result = Math.exp(evArgs[0]);
+            } else if (fn === 'sin') {
+                result = Math.sin(evArgs[0]);
+            } else if (fn === 'cos') {
+                result = Math.cos(evArgs[0]);
+            } else if (fn === 'tan') {
+                result = Math.tan(evArgs[0]);
+            } else if (fn === 'rad') {
+                result = evArgs[0] * Math.PI / 180;
+            } else if (fn === 'deg') {
+                result = evArgs[0] * 180 / Math.PI;
+            } else if (fn === 'pi') {
+                result = Math.PI;
+            } else if (fn === 'e') {
+                result = Math.E;
+            } else if (fn === 'floor') {
+                result = Math.floor(evArgs[0]);
+            } else if (fn === 'ceil') {
+                result = Math.ceil(evArgs[0]);
+            } else if (fn === 'clamp') {
+                let lo = evArgs[1];
+                let hi = evArgs[2];
+                if (lo > hi) {
+                    const swap = lo;
+                    lo = hi;
+                    hi = swap;
+                }
+                result = evArgs[0];
+                if (result < lo) result = lo;
+                else if (result > hi) result = hi;
+            } else if (fn === 'mod') {
+                const divisor = evArgs[1];
+                if (divisor > 0) {
+                    result = ((evArgs[0] % divisor) + divisor) % divisor;
+                } else if (divisor === 0) {
+                    result = NaN;
+                } else {
+                    result = evArgs[0] % divisor;
+                }
             } else if (fn === 'number') {
                 result = Number(evArgs[0]);
             } else if (fn === 'not') {
@@ -1940,8 +2036,8 @@ const FormulaEngine = (function () {
             const caret = getFormulaOffsetAtCaret(el);
             scanAndApplyChips(el);
             let val = getValue();
-            if (val.length > MAX_LEN) {
-                setFromString(val.slice(0, MAX_LEN));
+            if (val.length > formulaLimit(val)) {
+                setFromString(val.slice(0, formulaLimit(val)));
                 val = getValue();
             }
             ensureCaretAnchors(el);
@@ -2152,7 +2248,7 @@ const FormulaEngine = (function () {
         {
             label: 'Clamp 0-100',
             hint: 'Keeps the result within 0 and 100; values below 0 become 0, above 100 become 100.',
-            formula: 'min(max(value, 0), 100)'
+            formula: 'clamp(value, 0, 100)'
         },
         {
             label: 'Whole Number',
@@ -2316,6 +2412,7 @@ const FormulaEngine = (function () {
         TEXT_PRESETS: TEXT_PRESETS,
         ICON_PRESETS: ICON_PRESETS,
         COLOR_PRESETS: COLOR_PRESETS,
+        formulaLimit: formulaLimit,
         MAX_LEN: MAX_LEN
     };
 })();

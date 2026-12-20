@@ -147,6 +147,9 @@
             if (thumbRange) {
                 this.migrateLegacyThumbStorage();
                 this.syncSliderUi();
+                if (typeof Dashboard !== 'undefined' && typeof Dashboard.bindRangeSliderFill === 'function') {
+                    Dashboard.bindRangeSliderFill(thumbRange);
+                }
                 thumbRange.addEventListener('input', () => {
                     const v = parseInt(thumbRange.value, 10);
                     if (this._thumbSizeRaf) cancelAnimationFrame(this._thumbSizeRaf);
@@ -219,6 +222,9 @@
                 v = 100;
             }
             range.value = String(v);
+            if (typeof Dashboard !== 'undefined' && typeof Dashboard._paintRangeSliderFill === 'function') {
+                Dashboard._paintRangeSliderFill(range);
+            }
             if (label) {
                 label.textContent = this.viewMode === 'list' ? 'List preview' : 'Thumb size';
             }
@@ -566,6 +572,7 @@
             img.src = imageUrl(entry.name);
             wrap.appendChild(img);
             wrap.appendChild(this.buildHoverActions(entry.name));
+            if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(wrap);
 
             const cap = document.createElement('div');
             cap.className = 'gallery-item-name';
@@ -603,6 +610,7 @@
             img.src = imageUrl(entry.name);
             wrap.appendChild(img);
             wrap.appendChild(this.buildHoverActions(entry.name));
+            if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(wrap);
 
             const meta = document.createElement('div');
             meta.className = 'gallery-item-meta';

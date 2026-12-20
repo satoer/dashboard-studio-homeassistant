@@ -1241,7 +1241,7 @@ window.DashboardI18n = (function () {
         var closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'ds-dialog-close';
-        closeBtn.title = 'Close';
+        closeBtn.setAttribute('aria-label', 'Close');
         closeBtn.innerHTML = '<i class="ph-bold ph-x"></i>';
         function closeModal() {
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -1803,8 +1803,21 @@ const MASTER_SETTINGS = {
 
     /** Editor inspector complexity: `basic` | `advanced` (persisted under environment). */
     editorMode: 'advanced',
+    /** Editor chrome: `auto` follows the dashboard background, or `light` / `dark`. User preferences lead. */
+    editorAppearance: 'auto',
     /** Whether descriptive flyout tooltips show on setting hover in the editor. */
     editorTooltips: true,
+    /**
+     * Editor shell behind the panels: animated | tinted | flat | image.
+     * Kept with user preferences when that store is available. The dashboard file is the fallback.
+     */
+    editorBackground: 'animated',
+    editorBackgroundFlatColor: '#0e5a75',
+    editorBackgroundTintBase: '#071024',
+    editorBackgroundTintAccent: '#0e5a75',
+    editorBackgroundImage: '',
+    editorBackgroundFit: 'contain',
+    editorBackgroundDim: 35,
     /**
      * Edit-mode view scale in percent (20-200). Saved with the dashboard.
      * Not a live setting: changing it does not mark the file unsaved, and it cannot be bound.
@@ -1954,6 +1967,33 @@ const MASTER_SETTINGS = {
     defaultBorderWidth: 1,
     defaultBorderOpacity: 100,
     defaultCornerRadius: 12,
+
+    svgDesignPanelBg: '@surface',
+    svgDesignPanelOpacity: 100,
+    svgDesignPanelRadius: null,
+    svgDesignPanelBorder: null,
+    svgDesignPanelBorderWidth: null,
+    svgDesignPanelBorderOpacity: null,
+    svgDesignInsetBg: '@surfaceAlt',
+    svgDesignInsetOpacity: 100,
+    svgDesignInsetRadius: null,
+    svgDesignDividerColor: '@border',
+    svgDesignDividerWidth: 1,
+    svgDesignDividerOpacity: 60,
+    svgDesignButtonRadius: null,
+    svgDesignButtonBg: '@surfaceHover',
+    svgDesignButtonActiveBg: '@accent',
+    svgDesignButtonInactiveBg: '@controlOff',
+    svgDesignButtonText: '@text',
+    svgDesignButtonActiveText: '@onAccent',
+    svgDesignButtonBorder: null,
+    svgDesignButtonBorderWidth: null,
+    svgDesignButtonBorderOpacity: null,
+    svgDesignButtonDisabledOpacity: 40,
+    svgDesignIconStrokeWidth: 2,
+    svgDesignIconLinecap: 'round',
+    svgDesignIconLinejoin: 'round',
+
 
     innerGlow: 0,
     innerGlowColor: "@borderAccent",
@@ -2829,6 +2869,57 @@ const MASTER_SCHEMA = [
                 hint: 'Shows descriptive flyout tooltips and help links when hovering above settings labels in the editor.'
             },
             {
+                key: 'editorBackground', type: 'select', label: 'Editor Background', cols: 12, editorTier: 'both', noBind: true,
+                options: [
+                    { value: 'animated', text: 'Animated' },
+                    { value: 'tinted', text: 'Tinted Animation' },
+                    { value: 'flat', text: 'Flat Color' },
+                    { value: 'image', text: 'Image' }
+                ],
+                hint: 'The wash behind the editor and around a canvas that does not fill the screen. Animated uses the theme Background and Background Accent. Tinted Animation keeps that motion with Base and Accent. Flat Color is a still fill. Image uses a picture.'
+            },
+            {
+                key: 'editorBackgroundTintBase', type: 'color', label: 'Base', cols: 6, editorTier: 'both', noBind: true,
+                visibleWhen: function (values) { return values.editorBackground === 'tinted'; },
+                dependsOn: ['editorBackground'],
+                hint: 'The still wash behind the moving shapes. Tinted Animation uses this color as it is.'
+            },
+            {
+                key: 'editorBackgroundTintAccent', type: 'color', label: 'Accent', cols: 6, editorTier: 'both', noBind: true,
+                visibleWhen: function (values) { return values.editorBackground === 'tinted'; },
+                dependsOn: ['editorBackground'],
+                hint: 'The moving color. The largest shape uses this color as it is. The other shapes mix it with Base.'
+            },
+            {
+                key: 'editorBackgroundFlatColor', type: 'color', label: 'Color', cols: 12, editorTier: 'both', noBind: true,
+                visibleWhen: function (values) { return values.editorBackground === 'flat'; },
+                dependsOn: ['editorBackground'],
+                hint: 'Replaces the wash with a still fill.'
+            },
+            {
+                key: 'editorBackgroundImage', type: 'text', label: 'Image', cols: 12, imagePicker: true, editorTier: 'both', noBind: true,
+                visibleWhen: function (values) { return values.editorBackground === 'image'; },
+                dependsOn: ['editorBackground'],
+                hint: 'Picture behind the editor. Pick one from the gallery or paste an address.'
+            },
+            {
+                key: 'editorBackgroundFit', type: 'select', label: 'Image Fit', cols: 6, editorTier: 'both', noBind: true,
+                options: [
+                    { value: 'contain', text: 'Fit' },
+                    { value: 'cover', text: 'Fill' },
+                    { value: 'tile', text: 'Tile' }
+                ],
+                visibleWhen: function (values) { return values.editorBackground === 'image'; },
+                dependsOn: ['editorBackground'],
+                hint: 'Fit shows the whole picture. Fill covers the screen and can crop the edges. Tile repeats the picture.'
+            },
+            {
+                key: 'editorBackgroundDim', type: 'number', label: 'Dim', cols: 6, min: 0, max: 80, default: 35, editorTier: 'both', noBind: true,
+                visibleWhen: function (values) { return values.editorBackground === 'image'; },
+                dependsOn: ['editorBackground'],
+                hint: 'Softens the picture so the editor panels stay easy to read. 0 leaves the picture as it is.'
+            },
+            {
                 key: 'quickToolbarVisibility', type: 'select', label: 'Quick Toolbar',
                 cols: 12, default: 'auto', editorTier: 'both', noBind: true,
                 options: [
@@ -3043,22 +3134,22 @@ const MASTER_SCHEMA = [
                 key: 'canvasBg',
                 type: 'color',
                 label: 'Color 1 (Start/Flat)',
-                cols: 3,
+                cols: 6,
                 editorTier: 'advanced',
                 editThemeLiteralWhenRefMatchesToken: 'background',
                 hint: 'While this value is @background, it follows Theme Colors → Background; HSV sliders and used swatches edit that theme slot. Type a color and press Enter to set a fixed canvas color instead.'
             },
-            { key: 'canvasBgOpacity', type: 'number', min: 0, max: 100, label: 'Opacity 1', cols: 3, editorTier: 'advanced' },
+            { key: 'canvasBgOpacity', type: 'number', min: 0, max: 100, label: 'Opacity 1', cols: 6, editorTier: 'advanced' },
             {
                 key: 'canvasBgEnd',
                 type: 'color',
                 label: 'Color 2 (End)',
-                cols: 3,
+                cols: 6,
                 editorTier: 'advanced',
                 editThemeLiteralWhenRefMatchesToken: 'backgroundAccent',
                 hint: 'While this value is @backgroundAccent, it follows Theme Colors → Background Accent; HSV sliders and used swatches edit that theme slot. Type a color and press Enter to set a fixed canvas color instead.'
             },
-            { key: 'canvasBgEndOpacity', type: 'number', min: 0, max: 100, label: 'Opacity 2', cols: 3, editorTier: 'advanced' },
+            { key: 'canvasBgEndOpacity', type: 'number', min: 0, max: 100, label: 'Opacity 2', cols: 6, editorTier: 'advanced' },
             { key: 'canvasImage', type: 'text', label: 'Background Image URL', cols: 12, imagePicker: true, editorTier: 'advanced' },
             {
                 key: 'canvasBgSize', type: 'select', label: 'Image Fit', options: ['cover', 'contain', 'tile'], cols: 6, editorTier: 'advanced',

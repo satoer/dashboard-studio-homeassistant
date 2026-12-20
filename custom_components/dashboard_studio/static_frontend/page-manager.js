@@ -116,7 +116,6 @@
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
             closeBtn.className = 'ds-dialog-close';
-            closeBtn.title = 'Close';
             closeBtn.setAttribute('aria-label', 'Close');
             closeBtn.innerHTML = '<i class="ph-bold ph-x"></i>';
             header.appendChild(title);

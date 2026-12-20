@@ -60,18 +60,18 @@
         display: inline-block;
     }
     .help-details {
-        background: var(--help-md-details-background, rgba(255, 255, 255, 0.03));
-        border: var(--help-md-details-border-width, 1px) solid var(--help-md-details-border-color, var(--ui-border));
-        border-radius: var(--help-md-details-border-radius, 8px);
+        background: var(--help-md-details-background, var(--p-acc-bg, rgba(255, 255, 255, 0.03)));
+        border: var(--help-md-details-border-width, 1px) solid var(--help-md-details-border-color, var(--p-acc-border, var(--ui-border)));
+        border-radius: var(--help-md-details-border-radius, 12px);
         margin-top: var(--help-md-details-margin-top, 0);
         margin-bottom: var(--help-md-details-margin-bottom, 1rem);
         overflow: hidden;
     }
     .help-summary {
-        padding-top: var(--help-md-details-summary-padding-top, 1rem);
-        padding-bottom: var(--help-md-details-summary-padding-bottom, 1rem);
-        padding-left: var(--help-md-details-summary-padding-left, 1.25rem);
-        padding-right: var(--help-md-details-summary-padding-right, 1.25rem);
+        padding-top: var(--help-md-details-summary-padding-top, 0.85rem);
+        padding-bottom: var(--help-md-details-summary-padding-bottom, 0.85rem);
+        padding-left: var(--help-md-details-summary-padding-left, 1.1rem);
+        padding-right: var(--help-md-details-summary-padding-right, 1.1rem);
         font-size: var(--help-md-details-summary-font-size, inherit);
         line-height: var(--help-md-details-summary-line-height, inherit);
         font-weight: var(--help-md-details-summary-font-weight, 600);
@@ -81,41 +81,41 @@
         align-items: center;
         gap: var(--help-md-details-summary-gap, 0.75rem);
         user-select: none;
-        background: rgba(0, 0, 0, 0.2);
-        color: var(--ui-text);
-        transition: background 0.2s;
+        background: var(--p-group-bg, rgba(0, 0, 0, 0.2));
+        color: var(--p-text-strong, var(--ui-text));
+        transition: background 0.16s ease;
     }
     .help-summary:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--p-acc-head-hover, rgba(255, 255, 255, 0.06));
     }
     .help-summary::-webkit-details-marker {
         display: none;
     }
     .help-summary i.ph-caret-right {
         transition: transform 0.2s;
-        color: var(--ui-text-muted);
+        color: var(--p-icon-muted, var(--ui-text-muted));
     }
     .help-details[open] .help-summary i.ph-caret-right {
         transform: rotate(90deg);
     }
     .help-details[open] .help-summary {
-        border-bottom: 1px solid var(--ui-border);
+        border-bottom: 1px solid var(--p-acc-divider, var(--ui-border));
     }
     .help-details-content {
-        padding-top: var(--help-md-details-content-padding-top, 1.5rem);
-        padding-bottom: var(--help-md-details-content-padding-bottom, 1.5rem);
-        padding-left: var(--help-md-details-content-padding-left, 1.5rem);
-        padding-right: var(--help-md-details-content-padding-right, 1.5rem);
+        padding-top: var(--help-md-details-content-padding-top, 1.25rem);
+        padding-bottom: var(--help-md-details-content-padding-bottom, 1.25rem);
+        padding-left: var(--help-md-details-content-padding-left, 1.25rem);
+        padding-right: var(--help-md-details-content-padding-right, 1.25rem);
         font-size: var(--help-md-details-content-font-size, inherit);
         line-height: var(--help-md-details-content-line-height, inherit);
-        color: var(--ui-text-muted);
+        color: var(--p-text, var(--ui-text-muted));
     }
     .code-wrapper {
         position: relative;
         margin: 1.5rem 0;
-        background: var(--help-md-code-block-background, var(--ui-tool-bg));
-        border: 1px solid var(--help-md-code-block-border-color, var(--ui-border));
-        border-radius: var(--help-md-code-block-border-radius, 8px);
+        background: var(--help-md-code-block-background, var(--p-input-bg, var(--ui-tool-bg)));
+        border: 1px solid var(--help-md-code-block-border-color, var(--p-acc-border, var(--ui-border)));
+        border-radius: var(--help-md-code-block-border-radius, 12px);
     }
     .code-copy-btn {
         position: absolute;

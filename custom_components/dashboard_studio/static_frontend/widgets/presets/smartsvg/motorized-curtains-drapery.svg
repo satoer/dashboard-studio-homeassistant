@@ -1,0 +1,1128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 9 318 345.5">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Motorized Curtains & Drapery",
+    "author": "Dashboard Studio",
+    "description": "Window curtain widget with natural path-morphed Tableau Drape tieback curtains (top stays pinned while ropes cinch and loosen smoothly) or motorized Traverse Track pleats, editor-configurable Draw Configuration (Center Draw, Left Stack, Right Stack), position slider, motor state indicator, and Open/Stop/Close controls.",
+    "categories": [
+      "Covers & Blinds"
+    ],
+    "tags": [
+      "curtains",
+      "drapery",
+      "tableau",
+      "traverse",
+      "shading",
+      "cover",
+      "window"
+    ]
+  },
+  "colors": [
+    {
+      "id": "accentColor",
+      "label": "Accent & Slider Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "curtainColor",
+      "label": "Curtain Fabric Color",
+      "default": "@surface",
+      "basic": true
+    },
+    {
+      "id": "tiebackColor",
+      "label": "Tieback & Trim Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "glassColor",
+      "label": "Window Daylight Tint",
+      "default": "@accentSoft",
+      "basic": true
+    },
+    {
+      "id": "movingColor",
+      "label": "Moving State Color",
+      "default": "@accentSoft",
+      "basic": false
+    },
+    {
+      "id": "blockedColor",
+      "label": "Blocked Alert Color",
+      "default": "@danger",
+      "basic": false
+    },
+    {
+      "id": "trackColor",
+      "label": "Slider Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "position",
+      "title": "Curtain Position",
+      "icon": "ph-sliders",
+      "basic": true
+    },
+    {
+      "id": "drapery",
+      "title": "Drapery Style & Draw",
+      "icon": "ph-arrows-out-line-horizontal",
+      "basic": true
+    },
+    {
+      "id": "controls",
+      "title": "Quick Commands",
+      "icon": "ph-arrows-horizontal",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "position",
+      "section": "position",
+      "type": "number",
+      "label": "Open Position (%)",
+      "default": 100,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "drapeStyle",
+      "section": "drapery",
+      "type": "select",
+      "label": "Drapery Style",
+      "default": "tableau",
+      "basic": true,
+      "options": [
+        {
+          "value": "tableau",
+          "text": "Tableau Drape (Tieback)"
+        },
+        {
+          "value": "traverse",
+          "text": "Traverse Track (Motorized Rail)"
+        }
+      ]
+    },
+    {
+      "id": "drawDirection",
+      "section": "drapery",
+      "type": "select",
+      "label": "Draw Configuration",
+      "default": "center",
+      "basic": true,
+      "options": [
+        {
+          "value": "center",
+          "text": "Center Draw (Split)"
+        },
+        {
+          "value": "left",
+          "text": "Left Stack (One-Way Left)"
+        },
+        {
+          "value": "right",
+          "text": "Right Stack (One-Way Right)"
+        }
+      ]
+    },
+    {
+      "id": "artworkOnly",
+      "section": "position",
+      "type": "boolean",
+      "label": "Curtains Only (Full Size)",
+      "default": false,
+      "basic": true
+    },
+    {
+      "id": "coverState",
+      "section": "drapery",
+      "type": "select",
+      "label": "Operating State",
+      "default": "idle",
+      "basic": true,
+      "options": [
+        {
+          "value": "idle",
+          "text": "Idle"
+        },
+        {
+          "value": "opening",
+          "text": "Opening"
+        },
+        {
+          "value": "closing",
+          "text": "Closing"
+        },
+        {
+          "value": "blocked",
+          "text": "Blocked"
+        }
+      ]
+    },
+    {
+      "id": "labelPosition",
+      "section": "labels",
+      "type": "text",
+      "label": "Position Caption",
+      "default": "OPEN",
+      "basic": true
+    },
+    {
+      "id": "labelIdle",
+      "section": "labels",
+      "type": "text",
+      "label": "Idle Status",
+      "default": "Idle",
+      "basic": false
+    },
+    {
+      "id": "labelOpening",
+      "section": "labels",
+      "type": "text",
+      "label": "Opening Status",
+      "default": "Opening",
+      "basic": false
+    },
+    {
+      "id": "labelClosing",
+      "section": "labels",
+      "type": "text",
+      "label": "Closing Status",
+      "default": "Closing",
+      "basic": false
+    },
+    {
+      "id": "labelBlocked",
+      "section": "labels",
+      "type": "text",
+      "label": "Blocked Status",
+      "default": "Blocked",
+      "basic": false
+    },
+    {
+      "id": "labelBtnOpen",
+      "section": "labels",
+      "type": "text",
+      "label": "Open Button",
+      "default": "OPEN",
+      "basic": false
+    },
+    {
+      "id": "labelBtnStop",
+      "section": "labels",
+      "type": "text",
+      "label": "Stop Button",
+      "default": "STOP",
+      "basic": false
+    },
+    {
+      "id": "labelBtnClose",
+      "section": "labels",
+      "type": "text",
+      "label": "Close Button",
+      "default": "CLOSE",
+      "basic": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "cmdOpen",
+      "section": "controls",
+      "label": "Open Fully (100%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "position",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 100,
+      "stepMin": 0,
+      "stepMax": 100
+    },
+    {
+      "id": "cmdStop",
+      "section": "controls",
+      "label": "Stop Movement",
+      "mode": "topic",
+      "actionType": "topic",
+      "targetInput": "",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true
+    },
+    {
+      "id": "cmdClose",
+      "section": "controls",
+      "label": "Close Fully (0%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "position",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -100,
+      "stepMin": 0,
+      "stepMax": 100
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "state-badge-idle",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "state-badge-opening",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "opening"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-closing",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "closing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-blocked",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "blocked"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "rail-led-idle",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "rail-led-opening",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "opening"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "rail-led-closing",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "closing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "rail-led-blocked",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "blocked"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "style-traverse",
+      "type": "state",
+      "input": "drapeStyle",
+      "values": [
+        "traverse"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "style-tableau",
+      "type": "state",
+      "input": "drapeStyle",
+      "values": [
+        "tableau"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "traverse-dir-left",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "left"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "traverse-dir-right",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "right"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "traverse-dir-center",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "center"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "tableau-dir-left",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "left"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "tableau-dir-right",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "right"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "tableau-dir-center",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "center"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "traverse-left-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "traverse-right-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "traverse-cl-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "traverse-cr-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "tableau-left-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "tableau-right-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "tableau-cl-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "tableau-cr-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "pos-bar-fill",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "slider-pos-track",
+      "type": "slider",
+      "input": "position",
+      "knob": "slider-pos-knob",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 28
+    },
+    {
+      "target": "pos-text",
+      "type": "text",
+      "input": "position",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "hit-open",
+      "type": "action",
+      "action": "cmdOpen"
+    },
+    {
+      "target": "hit-stop",
+      "type": "action",
+      "action": "cmdStop"
+    },
+    {
+      "target": "hit-close",
+      "type": "action",
+      "action": "cmdClose"
+    },
+    {
+      "target": "pos-label",
+      "type": "text",
+      "input": "labelPosition",
+      "anchor": "end",
+      "maxWidth": 72
+    },
+    {
+      "target": "label-idle",
+      "type": "text",
+      "input": "labelIdle",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-opening",
+      "type": "text",
+      "input": "labelOpening",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-closing",
+      "type": "text",
+      "input": "labelClosing",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-blocked",
+      "type": "text",
+      "input": "labelBlocked",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-open",
+      "type": "text",
+      "input": "labelBtnOpen",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-stop",
+      "type": "text",
+      "input": "labelBtnStop",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-close",
+      "type": "text",
+      "input": "labelBtnClose",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "cover-header",
+      "type": "visibility",
+      "input": "artworkOnly",
+      "invert": true
+    },
+    {
+      "target": "drag-left",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "left"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "drag-left-track",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 192
+    },
+    {
+      "target": "drag-right",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "right"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "drag-right-track",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 192
+    },
+    {
+      "target": "drag-center",
+      "type": "state",
+      "input": "drawDirection",
+      "values": [
+        "center"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "drag-center-left",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 192
+    },
+    {
+      "target": "drag-center-right",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 192
+    },
+    {
+      "target": "cover-controls",
+      "type": "visibility",
+      "input": "artworkOnly",
+      "invert": true,
+      "hiddenViewBox": "21 45 318 212"
+    }
+  ],
+  "setup": {
+    "instructions": "Use `0` for fully closed and `100` for fully open. If your motor reports the opposite, apply `100 - value` to the position reading and reverse the outgoing commands to match.\n\nChoose the drapery style and draw direction to match the track. Use `idle`, `opening`, `closing` or `blocked` for **Operating State**. Assign the stop command separately from the position controls.\n\nDrag toward the stack to open or away from it to close. For a split opening, drag either half toward its outer edge to open. Turn on **Curtains Only (Full Size)** to hide the controls and keep dragging the artwork."
+  }
+}
+]]></metadata>
+
+
+  <defs>
+    <style>
+      .ds-txt {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .ds-num {
+        font-family: var(--ds-font, Inter, sans-serif);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .ds-clickable {
+        cursor: pointer;
+      }
+
+      /* Traverse Track (Motorized Rail) */
+      @keyframes traverse-oneway-draw {
+        0% { transform: scaleX(1); }
+        100% { transform: scaleX(0.18); }
+      }
+      @keyframes traverse-center-draw {
+        0% { transform: scaleX(1); }
+        100% { transform: scaleX(0.22); }
+      }
+      .anim-traverse-oneway {
+        animation: traverse-oneway-draw 1s linear both paused;
+        animation-delay: -0.999s;
+      }
+      .anim-traverse-center {
+        animation: traverse-center-draw 1s linear both paused;
+        animation-delay: -0.999s;
+      }
+
+      /* Tableau Drape — Center Draw (Top stays pinned 0..139.5; waist &amp; rope morph naturally) */
+      @keyframes tb-half-fabric-kf {
+        0%   { d: path("M 0 0 L 139.5 0 C 140 40 140 80 139.5 114 L 139.5 124 C 140 148 140 172 140 192 L 0 192 Z"); }
+        50%  { d: path("M 0 0 L 139.5 0 C 132 42 116 86 86 114 L 84 124 C 95 148 102 172 98 192 L 0 192 Z"); }
+        100% { d: path("M 0 0 L 139.5 0 C 124 46 86 92 36 114 L 34 124 C 46 146 52 170 48 192 L 0 192 Z"); }
+      }
+      @keyframes tb-half-crease1-kf {
+        0%   { d: path("M 42 14 C 43 46 44 80 44 114 L 38 113 C 39 80 40 46 42 14 Z"); }
+        50%  { d: path("M 36 22 C 35 50 32 78 29 109 L 22 108 C 27 78 32 50 36 22 Z"); }
+        100% { d: path("M 28 28 C 25 54 20 80 15 105 L 8 102 C 15 78 22 54 28 28 Z"); }
+      }
+      @keyframes tb-half-crease2-kf {
+        0%   { d: path("M 96 14 C 97 46 98 80 98 118 L 92 117 C 93 80 94 46 96 14 Z"); }
+        50%  { d: path("M 92 26 C 84 56 72 84 58 113 L 51 112 C 66 84 79 56 92 26 Z"); }
+        100% { d: path("M 86 36 C 68 64 49 88 28 111 L 21 108 C 43 84 65 62 86 36 Z"); }
+      }
+      @keyframes tb-half-crease3-kf {
+        0%   { d: path("M 68 125 C 69 144 69 164 69 182 C 73 164 74 144 74 125 Z"); }
+        50%  { d: path("M 44 123 C 47 142 48 160 48 178 C 51 160 52 142 51 124 Z"); }
+        100% { d: path("M 15 122 C 19 138 21 154 21 170 C 23 154 24 138 23 124 Z"); }
+      }
+      @keyframes tb-half-sash-kf {
+        0%   { d: path("M -1 105 C 44 117 94 121 139 115 C 141 115 141 121 139 121 C 94 128 44 124 -1 112 Z"); }
+        50%  { d: path("M -1 104 C 28 111 58 115 87 114 C 92 115 92 122 85 123 C 56 124 27 120 -1 113 Z"); }
+        100% { d: path("M -1 103 C 12 108 25 112 37 113 C 42 114 42 122 35 123 C 23 122 11 119 -1 114 Z"); }
+      }
+
+      /* Tableau Drape — One-Way Left/Right Stack (Top stays pinned 0..280) */
+      @keyframes tb-full-fabric-kf {
+        0%   { d: path("M 0 0 L 280 0 C 280 40 280 80 279.5 114 L 279.5 124 C 280 148 280 172 280 192 L 0 192 Z"); }
+        50%  { d: path("M 0 0 L 280 0 C 264 46 224 88 174 114 L 172 124 C 186 148 194 172 190 192 L 0 192 Z"); }
+        100% { d: path("M 0 0 L 280 0 C 242 52 158 94 68 114 L 64 124 C 82 146 92 170 86 192 L 0 192 Z"); }
+      }
+      @keyframes tb-full-crease1-kf {
+        0%   { d: path("M 86 14 C 87 46 88 80 88 116 L 80 115 C 81 80 83 46 86 14 Z"); }
+        50%  { d: path("M 72 22 C 69 50 62 78 56 109 L 47 108 C 55 78 64 50 72 22 Z"); }
+        100% { d: path("M 54 28 C 46 54 34 80 24 105 L 15 102 C 28 78 40 54 54 28 Z"); }
+      }
+      @keyframes tb-full-crease2-kf {
+        0%   { d: path("M 192 14 C 193 46 194 80 194 118 L 186 117 C 187 80 189 46 192 14 Z"); }
+        50%  { d: path("M 184 26 C 168 56 146 84 118 114 L 108 113 C 138 84 160 56 184 26 Z"); }
+        100% { d: path("M 168 34 C 132 64 92 88 50 111 L 40 108 C 84 84 126 60 168 34 Z"); }
+      }
+      @keyframes tb-full-crease3-kf {
+        0%   { d: path("M 136 125 C 138 144 139 164 139 182 C 145 164 146 144 146 125 Z"); }
+        50%  { d: path("M 88 123 C 92 142 95 160 96 178 C 101 160 102 142 100 124 Z"); }
+        100% { d: path("M 28 122 C 35 138 39 154 40 170 C 44 154 45 138 43 124 Z"); }
+      }
+      @keyframes tb-full-sash-kf {
+        0%   { d: path("M -1 105 C 90 119 188 123 279 115 C 281 115 281 121 279 121 C 188 130 90 126 -1 112 Z"); }
+        50%  { d: path("M -1 104 C 58 112 118 117 175 114 C 181 115 181 122 173 123 C 117 126 57 121 -1 113 Z"); }
+        100% { d: path("M -1 103 C 22 108 46 112 69 113 C 75 114 75 122 67 123 C 44 122 21 119 -1 114 Z"); }
+      }
+
+      .tb-half-fabric  { animation: tb-half-fabric-kf  1s linear both paused; animation-delay: -0.999s; }
+      .tb-half-crease1 { animation: tb-half-crease1-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-half-crease2 { animation: tb-half-crease2-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-half-crease3 { animation: tb-half-crease3-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-half-sash    { animation: tb-half-sash-kf    1s linear both paused; animation-delay: -0.999s; }
+
+      .tb-full-fabric  { animation: tb-full-fabric-kf  1s linear both paused; animation-delay: -0.999s; }
+      .tb-full-crease1 { animation: tb-full-crease1-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-full-crease2 { animation: tb-full-crease2-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-full-crease3 { animation: tb-full-crease3-kf 1s linear both paused; animation-delay: -0.999s; }
+      .tb-full-sash    { animation: tb-full-sash-kf    1s linear both paused; animation-delay: -0.999s; }
+    </style>
+    <filter id="knob-shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+    <linearGradient id="curtain-glass-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--svg-glassColor, #22d3ee)" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="var(--svg-glassColor, #22d3ee)" stop-opacity="0.08" />
+    </linearGradient>
+    <clipPath id="clip-window-full">
+      <rect x="40" y="62" width="280" height="192" />
+    </clipPath>
+    <clipPath id="clip-window-left">
+      <rect x="40" y="62" width="140" height="192" />
+    </clipPath>
+    <clipPath id="clip-window-right">
+      <rect x="180" y="62" width="140" height="192" />
+    </clipPath>
+  </defs>
+
+
+  <g id="cover-header">
+    <g id="header-readouts">
+      <text id="pos-label" class="ds-txt" x="250" y="25" text-anchor="end" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">OPEN</text>
+      <text id="pos-text" class="ds-num" x="338" y="23" text-anchor="end" dominant-baseline="central" font-size="28" font-weight="700" letter-spacing="-0.6" fill="var(--ds-text, #f8fafc)">100%</text>
+    </g>
+
+
+    <g id="state-badge-blocked">
+      <rect id="pill-blocked" x="22" y="10" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="1.35"  fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-blocked-tri" d="M 38 17 L 43.8 27.2 L 32.2 27.2 Z" fill="none" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.45)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <line id="icon-blocked-bar" x1="38" y1="20.5" x2="38" y2="23.8" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.45)" stroke-linecap="var(--ds-icon-linecap, round)" />
+      <circle id="icon-blocked-dot" cx="38" cy="25.6" r="0.8" fill="var(--svg-blockedColor, #ef4444)" />
+      <text id="label-blocked" class="ds-txt" x="51" y="23" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Blocked</text>
+    </g>
+
+    <g id="state-badge-closing">
+      <rect id="pill-closing" x="22" y="10" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="1.35"  fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-closing-l" d="M 32.5 20 L 35.8 23 L 32.5 26" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <path id="icon-closing-r" d="M 43.5 20 L 40.2 23 L 43.5 26" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <text id="label-closing" class="ds-txt" x="51" y="23" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Closing</text>
+    </g>
+
+    <g id="state-badge-opening">
+      <rect id="pill-opening" x="22" y="10" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="1.35"  fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-opening-l" d="M 35.8 20 L 32.5 23 L 35.8 26" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <path id="icon-opening-r" d="M 40.2 20 L 43.5 23 L 40.2 26" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <text id="label-opening" class="ds-txt" x="51" y="23" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Opening</text>
+    </g>
+
+    <g id="state-badge-idle">
+      <rect id="pill-idle" x="22" y="10" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--ds-iconMuted, #64748b)" stroke-width="1.35"  fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <circle id="icon-idle-ring" cx="38" cy="23" r="4.6" fill="none" stroke="var(--ds-iconMuted, #64748b)" stroke-width="var(--ds-icon-stroke-width, 1.5)" />
+      <circle id="icon-idle-dot" cx="38" cy="23" r="1.9" fill="var(--ds-iconMuted, #64748b)" />
+      <text id="label-idle" class="ds-txt" x="51" y="23" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Idle</text>
+    </g>
+  </g>
+
+  <g id="window-assembly">
+    <rect id="window-frame" x="32" y="60" width="296" height="196" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5" />
+
+
+
+
+    <g id="style-traverse">
+
+
+      <g id="traverse-dir-left" clip-path="url(#clip-window-full)">
+        <rect id="bg-tl" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+        <rect id="glass-tl" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+        <polygon id="glint-tl-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+        <polygon id="glint-tl-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+        <line id="mullion-tl-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+        <line id="mullion-tl-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+
+        <g id="traverse-left-anchor" transform="translate(40, 62)">
+          <g id="traverse-left-anim" class="anim-traverse-oneway">
+            <rect id="tl-fabric" x="0" y="0" width="280" height="192" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+            <g id="tl-pleats-dark" fill="#000000" fill-opacity="0.20">
+              <rect x="0" y="0" width="15" height="192" /><rect x="35" y="0" width="15" height="192" /><rect x="70" y="0" width="15" height="192" />
+              <rect x="105" y="0" width="15" height="192" /><rect x="140" y="0" width="15" height="192" /><rect x="175" y="0" width="15" height="192" />
+              <rect x="210" y="0" width="15" height="192" /><rect x="245" y="0" width="15" height="192" />
+            </g>
+            <g id="tl-pleats-light" fill="#ffffff" fill-opacity="0.06">
+              <rect x="17" y="0" width="11" height="192" /><rect x="52" y="0" width="11" height="192" /><rect x="87" y="0" width="11" height="192" />
+              <rect x="122" y="0" width="11" height="192" /><rect x="157" y="0" width="11" height="192" /><rect x="192" y="0" width="11" height="192" />
+              <rect x="227" y="0" width="11" height="192" /><rect x="262" y="0" width="11" height="192" />
+            </g>
+            <line id="tl-hem" x1="0" y1="184" x2="280" y2="184" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" vector-effect="non-scaling-stroke" />
+            <line id="tl-lead-edge" x1="279.5" y1="0" x2="279.5" y2="192" stroke="var(--svg-tiebackColor, #67e8f9)" stroke-opacity="0.65" stroke-width="1.6" vector-effect="non-scaling-stroke" />
+          </g>
+        </g>
+      </g>
+
+
+      <g id="traverse-dir-right" clip-path="url(#clip-window-full)">
+        <rect id="bg-tr" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+        <rect id="glass-tr" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+        <polygon id="glint-tr-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+        <polygon id="glint-tr-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+        <line id="mullion-tr-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+        <line id="mullion-tr-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+
+        <g id="traverse-right-anchor" transform="translate(320, 62)">
+          <g id="traverse-right-anim" class="anim-traverse-oneway">
+            <rect id="tr-fabric" x="-280" y="0" width="280" height="192" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+            <g id="tr-pleats-dark" fill="#000000" fill-opacity="0.20">
+              <rect x="-15" y="0" width="15" height="192" /><rect x="-50" y="0" width="15" height="192" /><rect x="-85" y="0" width="15" height="192" />
+              <rect x="-120" y="0" width="15" height="192" /><rect x="-155" y="0" width="15" height="192" /><rect x="-190" y="0" width="15" height="192" />
+              <rect x="-225" y="0" width="15" height="192" /><rect x="-260" y="0" width="15" height="192" />
+            </g>
+            <g id="tr-pleats-light" fill="#ffffff" fill-opacity="0.06">
+              <rect x="-28" y="0" width="11" height="192" /><rect x="-63" y="0" width="11" height="192" /><rect x="-98" y="0" width="11" height="192" />
+              <rect x="-133" y="0" width="11" height="192" /><rect x="-168" y="0" width="11" height="192" /><rect x="-203" y="0" width="11" height="192" />
+              <rect x="-238" y="0" width="11" height="192" /><rect x="-273" y="0" width="11" height="192" />
+            </g>
+            <line id="tr-hem" x1="-280" y1="184" x2="0" y2="184" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" vector-effect="non-scaling-stroke" />
+            <line id="tr-lead-edge" x1="-279.5" y1="0" x2="-279.5" y2="192" stroke="var(--svg-tiebackColor, #67e8f9)" stroke-opacity="0.65" stroke-width="1.6" vector-effect="non-scaling-stroke" />
+          </g>
+        </g>
+      </g>
+
+
+      <g id="traverse-dir-center" clip-path="url(#clip-window-full)">
+        <rect id="bg-tc" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+        <rect id="glass-tc" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+        <polygon id="glint-tc-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+        <polygon id="glint-tc-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+        <line id="mullion-tc-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+        <line id="mullion-tc-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+
+        <g id="traverse-cl-anchor" transform="translate(40, 62)">
+          <g id="traverse-cl-anim" class="anim-traverse-center">
+            <rect id="tcl-fabric" x="0" y="0" width="140" height="192" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+            <g id="tcl-pleats-dark" fill="#000000" fill-opacity="0.20">
+              <rect x="0" y="0" width="14" height="192" /><rect x="35" y="0" width="14" height="192" />
+              <rect x="70" y="0" width="14" height="192" /><rect x="105" y="0" width="14" height="192" />
+            </g>
+            <g id="tcl-pleats-light" fill="#ffffff" fill-opacity="0.06">
+              <rect x="17" y="0" width="11" height="192" /><rect x="52" y="0" width="11" height="192" />
+              <rect x="87" y="0" width="11" height="192" /><rect x="122" y="0" width="11" height="192" />
+            </g>
+            <line id="tcl-hem" x1="0" y1="184" x2="140" y2="184" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" vector-effect="non-scaling-stroke" />
+            <line id="tcl-lead-edge" x1="139.5" y1="0" x2="139.5" y2="192" stroke="var(--svg-tiebackColor, #67e8f9)" stroke-opacity="0.65" stroke-width="1.6" vector-effect="non-scaling-stroke" />
+          </g>
+        </g>
+
+        <g id="traverse-cr-anchor" transform="translate(320, 62)">
+          <g id="traverse-cr-anim" class="anim-traverse-center">
+            <rect id="tcr-fabric" x="-140" y="0" width="140" height="192" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+            <g id="tcr-pleats-dark" fill="#000000" fill-opacity="0.20">
+              <rect x="-14" y="0" width="14" height="192" /><rect x="-49" y="0" width="14" height="192" />
+              <rect x="-84" y="0" width="14" height="192" /><rect x="-119" y="0" width="14" height="192" />
+            </g>
+            <g id="tcr-pleats-light" fill="#ffffff" fill-opacity="0.06">
+              <rect x="-28" y="0" width="11" height="192" /><rect x="-63" y="0" width="11" height="192" />
+              <rect x="-98" y="0" width="11" height="192" /><rect x="-133" y="0" width="11" height="192" />
+            </g>
+            <line id="tcr-hem" x1="-140" y1="184" x2="0" y2="184" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" vector-effect="non-scaling-stroke" />
+            <line id="tcr-lead-edge" x1="-139.5" y1="0" x2="-139.5" y2="192" stroke="var(--svg-tiebackColor, #67e8f9)" stroke-opacity="0.65" stroke-width="1.6" vector-effect="non-scaling-stroke" />
+          </g>
+        </g>
+      </g>
+    </g>
+
+
+
+
+
+    <g id="style-tableau">
+
+
+      <g id="tableau-dir-left" clip-path="url(#clip-window-full)">
+        <rect id="bg-tbl" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+        <rect id="glass-tbl" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+        <polygon id="glint-tbl-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+        <polygon id="glint-tbl-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+        <line id="mullion-tbl-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+        <line id="mullion-tbl-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+
+        <g id="tableau-left-anchor" transform="translate(40, 62)">
+          <g id="tableau-left-anim">
+            <path id="tbl-fabric" class="tb-full-fabric" d="M 0 0 L 280 0 C 242 52 158 94 68 114 L 64 124 C 82 146 92 170 86 192 L 0 192 Z" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.3" />
+            <g id="tbl-creases" fill="var(--ds-surfaceAlt, #010E26)" fill-opacity="0.72">
+              <path id="tbl-crease-outer" class="tb-full-crease1" d="M 54 28 C 46 54 34 80 24 105 L 15 102 C 28 78 40 54 54 28 Z" />
+              <path id="tbl-crease-inner" class="tb-full-crease2" d="M 168 34 C 132 64 92 88 50 111 L 40 108 C 84 84 126 60 168 34 Z" />
+              <path id="tbl-crease-skirt" class="tb-full-crease3" d="M 28 122 C 35 138 39 154 40 170 C 44 154 45 138 43 124 Z" />
+            </g>
+            <path id="tbl-tieback-sash" class="tb-full-sash" d="M -1 103 C 22 108 46 112 69 113 C 75 114 75 122 67 123 C 44 122 21 119 -1 114 Z" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="2.6" stroke-linejoin="round" />
+          </g>
+        </g>
+        <circle id="tbl-wall-pin" cx="42.5" cy="171" r="2.6" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.1" />
+      </g>
+
+
+      <g id="tableau-dir-right" clip-path="url(#clip-window-full)">
+        <rect id="bg-tbr" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+        <rect id="glass-tbr" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+        <polygon id="glint-tbr-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+        <polygon id="glint-tbr-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+        <line id="mullion-tbr-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+        <line id="mullion-tbr-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+
+        <g id="tableau-right-anchor" transform="translate(320, 62) scale(-1, 1)">
+          <g id="tableau-right-anim">
+            <path id="tbr-fabric" class="tb-full-fabric" d="M 0 0 L 280 0 C 242 52 158 94 68 114 L 64 124 C 82 146 92 170 86 192 L 0 192 Z" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.3" />
+            <g id="tbr-creases" fill="var(--ds-surfaceAlt, #010E26)" fill-opacity="0.72">
+              <path id="tbr-crease-outer" class="tb-full-crease1" d="M 54 28 C 46 54 34 80 24 105 L 15 102 C 28 78 40 54 54 28 Z" />
+              <path id="tbr-crease-inner" class="tb-full-crease2" d="M 168 34 C 132 64 92 88 50 111 L 40 108 C 84 84 126 60 168 34 Z" />
+              <path id="tbr-crease-skirt" class="tb-full-crease3" d="M 28 122 C 35 138 39 154 40 170 C 44 154 45 138 43 124 Z" />
+            </g>
+            <path id="tbr-tieback-sash" class="tb-full-sash" d="M -1 103 C 22 108 46 112 69 113 C 75 114 75 122 67 123 C 44 122 21 119 -1 114 Z" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="2.6" stroke-linejoin="round" />
+          </g>
+        </g>
+        <circle id="tbr-wall-pin" cx="317.5" cy="171" r="2.6" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.1" />
+      </g>
+
+
+      <g id="tableau-dir-center">
+        <g id="tbc-window-bg" clip-path="url(#clip-window-full)">
+          <rect id="bg-tbc" x="40" y="62" width="280" height="192" fill="var(--ds-surfaceAlt, #010E26)" />
+          <rect id="glass-tbc" x="40" y="62" width="280" height="192" fill="url(#curtain-glass-grad)" />
+          <polygon id="glint-tbc-1" points="72,254 134,62 156,62 94,254" fill="#ffffff" fill-opacity="0.06" />
+          <polygon id="glint-tbc-2" points="204,254 266,62 280,62 218,254" fill="#ffffff" fill-opacity="0.04" />
+          <line id="mullion-tbc-v" x1="180" y1="62" x2="180" y2="254" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55" />
+          <line id="mullion-tbc-h" x1="40" y1="176" x2="320" y2="176" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.1" stroke-opacity="0.4" />
+        </g>
+
+
+        <g id="tableau-cl-clip" clip-path="url(#clip-window-left)">
+          <g id="tableau-cl-anchor" transform="translate(40, 62)">
+            <g id="tableau-cl-anim">
+              <path id="tbcl-fabric" class="tb-half-fabric" d="M 0 0 L 139.5 0 C 124 46 86 92 36 114 L 34 124 C 46 146 52 170 48 192 L 0 192 Z" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.3" />
+              <g id="tbcl-creases" fill="var(--ds-surfaceAlt, #010E26)" fill-opacity="0.72">
+                <path id="tbcl-crease-outer" class="tb-half-crease1" d="M 28 28 C 25 54 20 80 15 105 L 8 102 C 15 78 22 54 28 28 Z" />
+                <path id="tbcl-crease-inner" class="tb-half-crease2" d="M 86 36 C 68 64 49 88 28 111 L 21 108 C 43 84 65 62 86 36 Z" />
+                <path id="tbcl-crease-skirt" class="tb-half-crease3" d="M 15 122 C 19 138 21 154 21 170 C 23 154 24 138 23 124 Z" />
+              </g>
+              <path id="tbcl-tieback-sash" class="tb-half-sash" d="M -1 103 C 12 108 25 112 37 113 C 42 114 42 122 35 123 C 23 122 11 119 -1 114 Z" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="2.6" stroke-linejoin="round" />
+            </g>
+          </g>
+        </g>
+
+
+        <g id="tableau-cr-clip" clip-path="url(#clip-window-right)">
+          <g id="tableau-cr-anchor" transform="translate(320, 62) scale(-1, 1)">
+            <g id="tableau-cr-anim">
+              <path id="tbcr-fabric" class="tb-half-fabric" d="M 0 0 L 139.5 0 C 124 46 86 92 36 114 L 34 124 C 46 146 52 170 48 192 L 0 192 Z" fill="var(--svg-curtainColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.3" />
+              <g id="tbcr-creases" fill="var(--ds-surfaceAlt, #010E26)" fill-opacity="0.72">
+                <path id="tbcr-crease-outer" class="tb-half-crease1" d="M 28 28 C 25 54 20 80 15 105 L 8 102 C 15 78 22 54 28 28 Z" />
+                <path id="tbcr-crease-inner" class="tb-half-crease2" d="M 86 36 C 68 64 49 88 28 111 L 21 108 C 43 84 65 62 86 36 Z" />
+                <path id="tbcr-crease-skirt" class="tb-half-crease3" d="M 15 122 C 19 138 21 154 21 170 C 23 154 24 138 23 124 Z" />
+              </g>
+              <path id="tbcr-tieback-sash" class="tb-half-sash" d="M -1 103 C 12 108 25 112 37 113 C 42 114 42 122 35 123 C 23 122 11 119 -1 114 Z" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="2.6" stroke-linejoin="round" />
+            </g>
+          </g>
+        </g>
+
+
+        <circle id="tbc-wall-pin-l" cx="42.5" cy="171" r="2.6" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.1" />
+        <circle id="tbc-wall-pin-r" cx="317.5" cy="171" r="2.6" fill="var(--svg-tiebackColor, #67e8f9)" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.1" />
+      </g>
+    </g>
+
+
+    <rect id="curtain-rail-body" x="22" y="46" width="316" height="14" rx="4" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5" />
+    <line id="curtain-rail-channel" x1="32" y1="53" x2="314" y2="53" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.2" />
+
+
+    <circle id="rail-led-blocked" cx="326" cy="53" r="3.2" fill="var(--svg-blockedColor, #ef4444)" />
+    <circle id="rail-led-closing" cx="326" cy="53" r="3.2" fill="var(--svg-movingColor, #22d3ee)" />
+    <circle id="rail-led-opening" cx="326" cy="53" r="3.2" fill="var(--svg-movingColor, #22d3ee)" />
+    <circle id="rail-led-idle" cx="326" cy="53" r="3.2" fill="var(--ds-iconMuted, #64748b)" />
+
+
+    <rect id="window-sill" x="22" y="256" width="316" height="10" rx="4" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5" />
+  </g>
+
+
+    <g id="drag-left">
+      <g clip-path="url(#clip-window-full)">
+        <path id="drag-left-track" d="M 320 158 L 100 158" fill="none" stroke="transparent" />
+      </g>
+    </g>
+    <g id="drag-right">
+      <g clip-path="url(#clip-window-full)">
+        <path id="drag-right-track" d="M 40 158 L 260 158" fill="none" stroke="transparent" />
+      </g>
+    </g>
+    <g id="drag-center">
+      <g clip-path="url(#clip-window-left)">
+        <path id="drag-center-left" d="M 180 158 L 74 158" fill="none" stroke="transparent" />
+      </g>
+      <g clip-path="url(#clip-window-right)">
+        <path id="drag-center-right" d="M 180 158 L 286 158" fill="none" stroke="transparent" />
+      </g>
+    </g>
+
+  <g id="cover-controls">
+    <g id="horizontal-pos-slider">
+      <text id="pos-min-label" class="ds-num" x="22" y="290" text-anchor="start" dominant-baseline="central" font-size="9.5" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">0%</text>
+      <text id="pos-max-label" class="ds-num" x="338" y="290" text-anchor="end" dominant-baseline="central" font-size="9.5" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">100%</text>
+
+
+      <g id="pos-ticks" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.2" stroke-opacity="0.5" stroke-linecap="round">
+        <line id="pos-tick-25" x1="110" y1="276" x2="110" y2="281" />
+        <line id="pos-tick-50" x1="172" y1="275" x2="172" y2="281" />
+        <line id="pos-tick-75" x1="234" y1="276" x2="234" y2="281" />
+      </g>
+
+      <line id="pos-bar-bg" x1="48" y1="290" x2="296" y2="290" stroke="var(--svg-trackColor, #475569)" stroke-width="8" stroke-linecap="round" />
+      <path id="pos-bar-fill" d="M 48 290 L 296 290" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="8" stroke-linecap="round" stroke-dasharray="248" stroke-dashoffset="0" />
+      <path id="slider-pos-track" class="ds-clickable" d="M 48 290 L 296 290" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round" />
+
+      <g id="slider-pos-knob" class="ds-clickable" transform="translate(296, 290)" filter="url(#knob-shadow)">
+        <rect id="pos-knob-pill" x="-6.5" y="-10" width="13" height="20" rx="6.5" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="2.2" />
+        <line id="pos-knob-grip" x1="0" y1="-4.5" x2="0" y2="4.5" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="1.6" stroke-linecap="round" />
+      </g>
+    </g>
+
+
+    <g id="quick-commands">
+      <rect id="btn-open-bg" x="22" y="312" width="98" height="42" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="icon-cmd-open-l" d="M 68.2 321.5 L 64.2 325.3 L 68.2 329.1" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <path id="icon-cmd-open-r" d="M 73.8 321.5 L 77.8 325.3 L 73.8 329.1" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <text id="label-cmd-open" class="ds-txt" x="71" y="342" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">OPEN</text>
+      <rect id="hit-open" class="ds-clickable" x="22" y="312" width="98" height="42" rx="11" fill="transparent" />
+
+      <rect id="btn-stop-bg" x="131" y="312" width="98" height="42" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <rect id="icon-cmd-stop" x="175.5" y="321" width="9" height="9" rx="2" fill="var(--ds-button-text, #f8fafc)" />
+      <text id="label-cmd-stop" class="ds-txt" x="180" y="342" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">STOP</text>
+      <rect id="hit-stop" class="ds-clickable" x="131" y="312" width="98" height="42" rx="11" fill="transparent" />
+
+      <rect id="btn-close-bg" x="240" y="312" width="98" height="42" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="icon-cmd-close-l" d="M 282.2 321.5 L 286.2 325.3 L 282.2 329.1" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <path id="icon-cmd-close-r" d="M 295.8 321.5 L 291.8 325.3 L 295.8 329.1" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+      <text id="label-cmd-close" class="ds-txt" x="289" y="342" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">CLOSE</text>
+      <rect id="hit-close" class="ds-clickable" x="240" y="312" width="98" height="42" rx="11" fill="transparent" />
+    </g>
+  </g>
+
+</svg>

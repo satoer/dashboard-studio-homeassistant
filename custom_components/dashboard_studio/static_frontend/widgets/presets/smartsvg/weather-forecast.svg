@@ -1,0 +1,923 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.45 5.45 443.1 149.06" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Weather Forecast",
+    "categories": [
+      "Weather",
+      "Climate"
+    ],
+    "description": "Automatic Open-Meteo forecast with weather icons, daily highs and lows, and a configurable number of days.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "weather",
+      "forecast",
+      "repeater",
+      "horizontal",
+      "days"
+    ],
+    "capabilities": [
+      "repeat"
+    ]
+  },
+  "colors": [
+    {
+      "id": "sunColor",
+      "label": "Sun & Lightning",
+      "default": "#fbbf24",
+      "basic": true
+    },
+    {
+      "id": "rainColor",
+      "label": "Rain & Ice",
+      "default": "#38bdf8",
+      "basic": true
+    },
+    {
+      "id": "cloudColor",
+      "label": "Clouds & Snow",
+      "default": "#e2e8f0",
+      "basic": true
+    },
+    {
+      "id": "windColor",
+      "label": "Wind & Cyclone",
+      "default": "@accent",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "unit",
+      "label": "Temperature Unit",
+      "type": "select",
+      "options": [
+        {
+          "value": "°C",
+          "text": "Celsius"
+        },
+        {
+          "value": "°F",
+          "text": "Fahrenheit"
+        }
+      ],
+      "default": "°C",
+      "basic": true
+    }
+  ],
+  "actions": [],
+  "behaviors": [],
+  "repeaters": [
+    {
+      "id": "days",
+      "templateId": "item",
+      "section": "Forecast Days",
+      "itemLabel": "Day",
+      "addLabel": "Add Day",
+      "titleField": "day",
+      "layout": "horizontal",
+      "columns": 5,
+      "stepX": 90,
+      "stepY": 0,
+      "min": 1,
+      "max": 5,
+      "defaultCount": 5,
+      "colors": [],
+      "actions": [],
+      "inputs": [
+        {
+          "id": "day",
+          "label": "Day",
+          "type": "text",
+          "default": "Day",
+          "basic": true
+        },
+        {
+          "id": "condition",
+          "label": "Condition",
+          "type": "select",
+          "default": "partlycloudy",
+          "basic": true,
+          "options": [
+            {
+              "value": "clear-day",
+              "text": "Clear / Sunny"
+            },
+            {
+              "value": "clear-night",
+              "text": "Clear Night"
+            },
+            {
+              "value": "partlycloudy",
+              "text": "Partly Cloudy"
+            },
+            {
+              "value": "partlycloudy-night",
+              "text": "Partly Cloudy Night"
+            },
+            {
+              "value": "cloudy",
+              "text": "Overcast / Cloudy"
+            },
+            {
+              "value": "mist",
+              "text": "Mist / Haze"
+            },
+            {
+              "value": "fog",
+              "text": "Fog"
+            },
+            {
+              "value": "dust",
+              "text": "Dust / Sandstorm"
+            },
+            {
+              "value": "drizzle",
+              "text": "Drizzle"
+            },
+            {
+              "value": "rainy",
+              "text": "Rain"
+            },
+            {
+              "value": "pouring",
+              "text": "Heavy Rain"
+            },
+            {
+              "value": "freezing-rain",
+              "text": "Freezing Rain"
+            },
+            {
+              "value": "snowy-rainy",
+              "text": "Sleet / Wintry Mix"
+            },
+            {
+              "value": "snowy",
+              "text": "Snow"
+            },
+            {
+              "value": "blizzard",
+              "text": "Heavy Snow / Blizzard"
+            },
+            {
+              "value": "hail",
+              "text": "Hail"
+            },
+            {
+              "value": "lightning",
+              "text": "Thunderstorm"
+            },
+            {
+              "value": "lightning-rainy",
+              "text": "Thunderstorm & Rain"
+            },
+            {
+              "value": "windy",
+              "text": "Windy"
+            },
+            {
+              "value": "windy-variant",
+              "text": "Windy & Cloudy"
+            },
+            {
+              "value": "hurricane",
+              "text": "Hurricane / Cyclone"
+            },
+            {
+              "value": "tornado",
+              "text": "Tornado"
+            }
+          ]
+        },
+        {
+          "id": "temp",
+          "label": "High",
+          "type": "number",
+          "default": 20,
+          "basic": true
+        },
+        {
+          "id": "low",
+          "label": "Low",
+          "type": "number",
+          "default": 10,
+          "basic": true
+        }
+      ],
+      "behaviors": [
+        {
+          "target": "dayName",
+          "input": "day",
+          "type": "text",
+          "maxWidth": 74
+        },
+        {
+          "target": "highText",
+          "input": "temp",
+          "type": "text",
+          "decimals": 0,
+          "suffixInput": "global.unit"
+        },
+        {
+          "target": "lowText",
+          "input": "low",
+          "type": "text",
+          "decimals": 0,
+          "suffixInput": "global.unit"
+        },
+        {
+          "target": "cond-clear-day",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "clear-day",
+            "sunny",
+            "clear",
+            "fair"
+          ]
+        },
+        {
+          "target": "cond-clear-night",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "clear-night",
+            "clear_night",
+            "night"
+          ]
+        },
+        {
+          "target": "cond-partlycloudy-night",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "partlycloudy-night",
+            "partly-cloudy-night",
+            "partly_cloudy_night"
+          ]
+        },
+        {
+          "target": "cond-cloudy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "cloudy",
+            "overcast",
+            "mostly-cloudy",
+            "mostly_cloudy"
+          ]
+        },
+        {
+          "target": "cond-mist",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "mist",
+            "haze",
+            "smoke",
+            "ash"
+          ]
+        },
+        {
+          "target": "cond-fog",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "fog",
+            "freezing-fog",
+            "dense-fog"
+          ]
+        },
+        {
+          "target": "cond-dust",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "dust",
+            "sandstorm",
+            "sand",
+            "volcanic-ash"
+          ]
+        },
+        {
+          "target": "cond-drizzle",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "drizzle",
+            "light-rain",
+            "light_rain",
+            "sprinkle"
+          ]
+        },
+        {
+          "target": "cond-rainy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "rainy",
+            "rain",
+            "showers",
+            "moderate-rain",
+            "moderate_rain"
+          ]
+        },
+        {
+          "target": "cond-pouring",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "pouring",
+            "heavy-rain",
+            "heavy_rain",
+            "downpour",
+            "rain-heavy"
+          ]
+        },
+        {
+          "target": "cond-freezing-rain",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "freezing-rain",
+            "freezing_rain",
+            "freezing-drizzle",
+            "ice"
+          ]
+        },
+        {
+          "target": "cond-snowy-rainy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "snowy-rainy",
+            "sleet",
+            "rain-snow",
+            "wintry-mix",
+            "mixed"
+          ]
+        },
+        {
+          "target": "cond-snowy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "snowy",
+            "snow",
+            "light-snow",
+            "snow-showers"
+          ]
+        },
+        {
+          "target": "cond-blizzard",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "blizzard",
+            "heavy-snow",
+            "heavy_snow",
+            "blowing-snow"
+          ]
+        },
+        {
+          "target": "cond-hail",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "hail",
+            "ice-pellets",
+            "graupel",
+            "hailstorm"
+          ]
+        },
+        {
+          "target": "cond-lightning",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "lightning",
+            "thunder",
+            "dry-thunderstorm"
+          ]
+        },
+        {
+          "target": "cond-lightning-rainy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "lightning-rainy",
+            "thunderstorm",
+            "storm",
+            "thunderstorm-rain",
+            "severe-thunderstorm"
+          ]
+        },
+        {
+          "target": "cond-windy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "windy",
+            "breezy",
+            "gale",
+            "strong-wind"
+          ]
+        },
+        {
+          "target": "cond-windy-variant",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "windy-variant",
+            "windy-cloudy",
+            "squall",
+            "gusty"
+          ]
+        },
+        {
+          "target": "cond-hurricane",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "hurricane",
+            "cyclone",
+            "tropical-storm",
+            "typhoon"
+          ]
+        },
+        {
+          "target": "cond-tornado",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "tornado",
+            "funnel-cloud",
+            "exceptional",
+            "severe"
+          ]
+        },
+        {
+          "target": "cond-partlycloudy",
+          "type": "state",
+          "input": "condition",
+          "values": [
+            "partlycloudy",
+            "partly-cloudy",
+            "partly_cloudy",
+            "partly-sunny",
+            "few-clouds",
+            "scattered-clouds"
+          ],
+          "isDefault": true
+        }
+      ],
+      "previewItems": [
+        {
+          "day": "Mon",
+          "condition": "clear-day",
+          "temp": 22,
+          "low": 14
+        },
+        {
+          "day": "Tue",
+          "condition": "partlycloudy",
+          "temp": 21,
+          "low": 15
+        },
+        {
+          "day": "Wed",
+          "condition": "rainy",
+          "temp": 19,
+          "low": 12
+        },
+        {
+          "day": "Thu",
+          "condition": "lightning-rainy",
+          "temp": 24,
+          "low": 16
+        },
+        {
+          "day": "Fri",
+          "condition": "windy",
+          "temp": 18,
+          "low": 11
+        }
+      ],
+      "sizing": "grow"
+    }
+  ],
+  "setup": {
+    "instructions": "Set your latitude, longitude and temperature unit near the top of the copied code. The example uses Amsterdam. Choose how many local days to show, from 1 to 16. The default is five, starting today. Set the number to zero to clear the forecast.\n\n- **Homey** Copy the HomeyScript into a new script, run it once, and schedule it hourly with a Flow.\n- **Home Assistant** Merge REST Configuration into `configuration.yaml` under a single `rest_command` key, then restart Home Assistant. Paste Automation into a new automation's YAML editor and run it once. It also runs at startup and once an hour.\n\nChoose **Connect Topics** once to switch the sample forecast to Automatic. Open **Forecast Days** to inspect live connections. Change the settings in the companion code to adjust the location, units or day count. For a second location, choose a separate data source before copying the code.\n\n[Open-Meteo](https://open-meteo.com/en/docs) supplies the forecast. If a refresh is incomplete or fails, the last complete forecast stays visible. Check the script log or automation trace for details.",
+    "code": [
+      {
+        "format": "homey-homeyscript",
+        "source": "// Location and forecast settings\nconst LATITUDE = 52.37;\nconst LONGITUDE = 4.90;\nconst UNIT = 'celsius'; // celsius or fahrenheit\nconst DAYS = 5; // 0 clears the list\nconst PREFIX = '[[ds:prefix]]';\n\nconst conditions = {\n  0: 'clear-day', 1: 'partlycloudy', 2: 'partlycloudy', 3: 'cloudy',\n  45: 'fog', 48: 'fog', 51: 'drizzle', 53: 'drizzle',\n  55: 'drizzle', 56: 'freezing-rain', 57: 'freezing-rain', 61: 'rainy',\n  63: 'rainy', 65: 'pouring', 66: 'freezing-rain', 67: 'freezing-rain',\n  71: 'snowy', 73: 'snowy', 75: 'blizzard', 77: 'snowy',\n  80: 'rainy', 81: 'rainy', 82: 'pouring', 85: 'snowy',\n  86: 'blizzard', 95: 'lightning-rainy', 96: 'hail', 99: 'hail'\n};\nconst weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\n\nif (!Number.isFinite(LATITUDE) || Math.abs(LATITUDE) > 90 ||\n    !Number.isFinite(LONGITUDE) || Math.abs(LONGITUDE) > 180 ||\n    !['celsius', 'fahrenheit'].includes(UNIT) || !Number.isInteger(DAYS) || DAYS < 0 || DAYS > 16) {\n  throw Error('Check the coordinates, temperature unit and day count (0 to 16).');\n}\n\nconst symbol = UNIT === 'fahrenheit' ? '°F' : '°C';\n\nasync function fetchForecast() {\n  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LATITUDE +\n    '&longitude=' + LONGITUDE + '&temperature_unit=' + UNIT +\n    '&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=' + DAYS;\n  const response = await fetch(url);\n  if (!response.ok) throw Error('Open-Meteo HTTP ' + response.status);\n  const { daily, daily_units } = await response.json();\n  if (!daily || !daily_units || daily_units.temperature_2m_max !== symbol || daily_units.temperature_2m_min !== symbol) {\n    throw Error('Open-Meteo returned missing data or unexpected temperature units.');\n  }\n  const { time, weather_code, temperature_2m_max, temperature_2m_min } = daily;\n  if (![time, weather_code, temperature_2m_max, temperature_2m_min].every(list => Array.isArray(list) && list.length === DAYS)) {\n    throw Error('Open-Meteo returned an incomplete forecast.');\n  }\n  return time.map((date, index) => {\n    const localDate = new Date(date + 'T12:00:00Z');\n    const code = weather_code[index];\n    const high = temperature_2m_max[index];\n    const low = temperature_2m_min[index];\n    if (typeof date !== 'string' || !Number.isFinite(localDate.getTime()) || localDate.toISOString().slice(0, 10) !== date ||\n        !Number.isInteger(code) || !conditions[code] || !Number.isFinite(high) || !Number.isFinite(low) || high < low) {\n      throw Error('Open-Meteo returned an invalid forecast for day ' + (index + 1) + '.');\n    }\n    return { day: weekdays[localDate.getUTCDay()], condition: conditions[code], high, low };\n  });\n}\n\nasync function send(suffix, value) {\n  await Homey.flow.runFlowCardAction({\n    id: 'homey:app:com.satoer.dashboardstudio:dashboard_send',\n    args: { name: PREFIX + '-' + suffix, value: String(value) }\n  });\n}\n\nconst forecast = DAYS ? await fetchForecast() : [];\nconst outgoing = [['unit', symbol], ['day-count', forecast.length]];\nfor (const [index, fields] of forecast.entries()) {\n  for (const [suffix, value] of Object.entries(fields)) outgoing.push(['day-' + (index + 1) + '-' + suffix, value]);\n}\nawait send('update', 'start');\nfor (const [suffix, value] of outgoing) await send(suffix, value);\nawait send('update', 'complete');\nreturn forecast.length + ' days published';"
+      },
+      {
+        "format": "ha-rest",
+        "source": "rest_command:\n  ds_open_meteo_forecast:\n    url: \"https://api.open-meteo.com/v1/forecast?latitude={{ lat }}&longitude={{ lon }}&temperature_unit={{ unit }}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={{ days }}\"\n    timeout: 15\n"
+      },
+      {
+        "format": "ha-automation",
+        "source": "alias: \"Dashboard Studio - [[ds:prefix]]\"\nvariables:\n  # Location and forecast settings\n  latitude: 52.37\n  longitude: 4.90\n  unit: celsius  # celsius or fahrenheit\n  days: 5        # 0 clears the list\n  prefix: \"[[ds:prefix]]\"\ntriggers:\n  - trigger: time_pattern\n    minutes: \"7\"\n  - trigger: homeassistant\n    event: start\nmode: single\nactions:\n  - if: >-\n      {{ latitude is not number or latitude is boolean or not (-90 <= latitude <= 90)\n         or longitude is not number or longitude is boolean or not (-180 <= longitude <= 180)\n         or unit not in ['celsius','fahrenheit'] or days is not integer or not (0 <= days <= 16) }}\n    then:\n      - stop: \"Check the coordinates, temperature unit and day count (0 to 16).\"\n        error: true\n  - variables:\n      symbol: \"{{ '°F' if unit == 'fahrenheit' else '°C' }}\"\n      rows: []\n  - if: \"{{ days > 0 }}\"\n    then:\n      - action: rest_command.ds_open_meteo_forecast\n        data:\n          lat: \"{{ latitude }}\"\n          lon: \"{{ longitude }}\"\n          unit: \"{{ unit }}\"\n          days: \"{{ days }}\"\n        response_variable: result\n      - variables:\n          daily: \"{{ result.content.get('daily',{}) if result.status == 200 and result.content is mapping else {} }}\"\n          units: \"{{ result.content.get('daily_units',{}) if result.status == 200 and result.content is mapping else {} }}\"\n          conditions:\n            0: clear-day\n            1: partlycloudy\n            2: partlycloudy\n            3: cloudy\n            45: fog\n            48: fog\n            51: drizzle\n            53: drizzle\n            55: drizzle\n            56: freezing-rain\n            57: freezing-rain\n            61: rainy\n            63: rainy\n            65: pouring\n            66: freezing-rain\n            67: freezing-rain\n            71: snowy\n            73: snowy\n            75: blizzard\n            77: snowy\n            80: rainy\n            81: rainy\n            82: pouring\n            85: snowy\n            86: blizzard\n            95: lightning-rainy\n            96: hail\n            99: hail\n          weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']\n      - if: >-\n          {% set lists = ['time','weather_code','temperature_2m_max','temperature_2m_min'] %}\n          {% set check = namespace(valid=daily is mapping and units is mapping) %}\n          {% if check.valid %}\n            {% set check.valid = units.get('temperature_2m_max') == symbol and units.get('temperature_2m_min') == symbol %}\n            {% for key in lists %}\n              {% set v = daily.get(key) %}\n              {% if v is not sequence or v is string or v is mapping or v | count != days %}\n                {% set check.valid = false %}\n              {% endif %}\n            {% endfor %}\n          {% endif %}\n          {{ not check.valid }}\n        then:\n          - stop: \"Open-Meteo returned an incomplete forecast or unexpected temperature units.\"\n            error: true\n      - variables:\n          rows: >-\n            {% set forecast = namespace(rows=[]) %}\n            {% for i in range(days) %}\n              {% set date = daily.time[i] %}\n              {% set parsed = strptime(date, '%Y-%m-%d', none) if date is string else none %}\n              {% set code = daily.weather_code[i] %}\n              {% set high = daily.temperature_2m_max[i] %}\n              {% set low = daily.temperature_2m_min[i] %}\n              {% if parsed and parsed.strftime('%Y-%m-%d') == date and code is integer and code in conditions\n                    and high is number and high is not boolean and high - high == 0\n                    and low is number and low is not boolean and low - low == 0 and high >= low %}\n                {% set fields = dict(day=weekdays[parsed.weekday()],condition=conditions[code],high=high,low=low) %}\n                {% set forecast.rows = forecast.rows + [fields] %}\n              {% endif %}\n            {% endfor %}\n            {{ forecast.rows }}\n      - if: \"{{ rows | length != days }}\"\n        then:\n          - stop: \"Open-Meteo returned invalid data for one or more days.\"\n            error: true\n  - variables:\n      outgoing: >-\n        {% set response = namespace(items=[['update','start'],['unit',symbol],['day-count',rows|count]]) %}\n        {% for fields in rows %}\n          {% set stem = 'day-' ~ loop.index ~ '-' %}\n          {% for suffix in fields %}\n            {% set response.items = response.items + [[stem ~ suffix,fields[suffix]]] %}\n          {% endfor %}\n        {% endfor %}\n        {{ response.items + [['update','complete']] }}\n  - repeat:\n      for_each: \"{{ outgoing }}\"\n      sequence:\n        - action: dashboard_studio.send\n          data:\n            topic: \"homeassistant/event/{{ prefix }}-{{ repeat.item[0] }}\"\n            value: \"{{ repeat.item[1] }}\"\n"
+      }
+    ],
+    "topics": {
+      "prefix": "weather-forecast",
+      "batch": true,
+      "connections": {
+        "unit": {
+          "suffix": "unit"
+        }
+      },
+      "repeaters": {
+        "days": {
+          "prefix": "day",
+          "autoFill": true,
+          "count": true,
+          "connections": {
+            "day": {
+              "suffix": "day"
+            },
+            "condition": {
+              "suffix": "condition"
+            },
+            "temp": {
+              "suffix": "high"
+            },
+            "low": {
+              "suffix": "low"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+]]></metadata>
+
+
+  <defs>
+    <radialGradient id="glow-sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--svg-sunColor, #fbbf24)" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="var(--svg-sunColor, #fbbf24)" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-night" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-rain" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--svg-rainColor, #38bdf8)" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="var(--svg-rainColor, #38bdf8)" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-snow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-storm" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--svg-sunColor, #fbbf24)" stop-opacity="0.44" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-wind" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--svg-windColor, #67e8f9)" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="var(--svg-windColor, #67e8f9)" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-dust" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
+
+    <path id="prim-cloud" d="M -20 16 L 19 16 C 27.5 16 34 9.5 34 1.5 C 34 -5.5 28.5 -11.5 21 -12 C 18.5 -21 10 -27 0 -27 C -10.5 -27 -19.5 -19.5 -21 -9.5 C -28.5 -9 -34 -3 -34 4 C -34 11 -27.5 16 -20 16 Z" />
+    <path id="prim-star" d="M 0 -4.8 L 1.2 -1.2 L 4.8 0 L 1.2 1.2 L 0 4.8 L -1.2 1.2 L -4.8 0 L -1.2 -1.2 Z" />
+    <path id="prim-moon" d="M 8 -17 A 18 18 0 1 0 19 9 A 14 14 0 1 1 8 -17 Z" />
+    <path id="prim-bolt" d="M 3.5 -14 L -8 2.5 L 0 2.5 L -4.5 16 L 10.5 -2.5 L 2.5 -2.5 Z" />
+    <path id="prim-flake" d="M 0 -3.8 L 0 3.8 M -3.3 -1.9 L 3.3 1.9 M -3.3 1.9 L 3.3 -1.9" />
+  </defs>
+
+  <g id="item" transform="translate(6 6)">
+    <rect id="surface" width="82" height="148" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)" />
+    <text id="dayName" x="41" y="26" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ds-text, #f8fafc)">Mon</text>
+
+    <g id="conditionIcons" transform="translate(41 62) scale(0.5) translate(-95 -68)">
+      <g id="cond-clear-day">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="54" fill="url(#glow-sun)" />
+        <g stroke="var(--svg-sunColor, #fbbf24)" stroke-width="var(--ds-icon-stroke-width, 3.8)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="95" y1="26" x2="95" y2="35" />
+          <line x1="95" y1="101" x2="95" y2="110" />
+          <line x1="53" y1="68" x2="62" y2="68" />
+          <line x1="128" y1="68" x2="137" y2="68" />
+          <line x1="65.3" y1="38.3" x2="71.7" y2="44.7" />
+          <line x1="118.3" y1="91.3" x2="124.7" y2="97.7" />
+          <line x1="124.7" y1="38.3" x2="118.3" y2="44.7" />
+          <line x1="71.7" y1="91.3" x2="65.3" y2="97.7" />
+        </g>
+        <circle cx="95" cy="68" r="22" fill="var(--svg-sunColor, #fbbf24)" />
+        <circle cx="89" cy="61" r="7" fill="#fef3c7" fill-opacity="0.45" />
+      </g>
+
+      <g id="cond-clear-night">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-night)" />
+        <g transform="translate(57, 40)"><use href="#prim-star" fill="#fde68a" /></g>
+        <g transform="translate(133, 45) scale(0.85)"><use href="#prim-star" fill="#c7d2fe" /></g>
+        <g transform="translate(128, 91) scale(0.7)"><use href="#prim-star" fill="#fde68a" /></g>
+        <g transform="translate(95, 68) scale(1.12)">
+          <use href="#prim-moon" fill="#e0e7ff" />
+        </g>
+      </g>
+
+      <g id="cond-partlycloudy-night">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="110" cy="54" r="46" fill="url(#glow-night)" />
+        <g transform="translate(56, 38) scale(0.85)"><use href="#prim-star" fill="#fde68a" /></g>
+        <g transform="translate(142, 38) scale(0.7)"><use href="#prim-star" fill="#c7d2fe" /></g>
+        <g transform="translate(116, 53) scale(0.95)">
+          <use href="#prim-moon" fill="#e0e7ff" />
+        </g>
+        <g transform="translate(86, 84) scale(1.04)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" fill-opacity="0.94" />
+        </g>
+      </g>
+
+      <g id="cond-cloudy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-snow)" opacity="0.6" />
+        <g transform="translate(110, 62) scale(0.88)">
+          <use href="#prim-cloud" fill="var(--ds-iconMuted, #64748b)" fill-opacity="0.72" />
+        </g>
+        <g transform="translate(88, 80) scale(1.1)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+
+      <g id="cond-mist">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="58" r="46" fill="url(#glow-sun)" opacity="0.72" />
+        <circle cx="95" cy="54" r="18" fill="var(--svg-sunColor, #fbbf24)" fill-opacity="0.82" />
+        <g stroke="var(--svg-cloudColor, #e2e8f0)" stroke-width="var(--ds-icon-stroke-width, 5)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="52" y1="68" x2="138" y2="68" />
+          <line x1="62" y1="82" x2="128" y2="82" />
+          <line x1="50" y1="96" x2="140" y2="96" />
+        </g>
+      </g>
+
+      <g id="cond-fog">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <g transform="translate(95, 58) scale(1.0)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" fill-opacity="0.86" />
+        </g>
+        <g stroke="var(--ds-icon, #C7D9FF)" stroke-width="var(--ds-icon-stroke-width, 5.2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="55" y1="84" x2="135" y2="84" />
+          <line x1="48" y1="97" x2="142" y2="97" />
+          <line x1="62" y1="110" x2="128" y2="110" />
+        </g>
+      </g>
+
+      <g id="cond-dust">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-dust)" />
+        <g fill="none" stroke="#f59e0b" stroke-width="var(--ds-icon-stroke-width, 4)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <path d="M 46 56 L 114 56 A 9 9 0 1 0 107 42" />
+          <path d="M 42 74 L 128 74 A 9 9 0 1 1 121 89" />
+        </g>
+        <g fill="#fcd34d">
+          <circle cx="88" cy="46" r="2.6" />
+          <circle cx="96" cy="65" r="3" />
+          <circle cx="86" cy="86" r="2.5" />
+          <circle cx="102" cy="96" r="2.2" />
+          <circle cx="92" cy="104" r="2.8" />
+        </g>
+      </g>
+
+      <g id="cond-drizzle">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="50" fill="url(#glow-rain)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 2.8)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="72" y1="86" x2="70" y2="93" />
+          <line x1="88" y1="90" x2="86" y2="97" />
+          <line x1="104" y1="86" x2="102" y2="93" />
+          <line x1="119" y1="90" x2="117" y2="97" />
+        </g>
+        <g transform="translate(95, 64) scale(1.04)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+
+      <g id="cond-rainy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-rain)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 3.4)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="70" y1="83" x2="66" y2="94" />
+          <line x1="83" y1="88" x2="79" y2="99" />
+          <line x1="96" y1="83" x2="92" y2="94" />
+          <line x1="109" y1="88" x2="105" y2="99" />
+          <line x1="122" y1="83" x2="118" y2="94" />
+        </g>
+        <g transform="translate(95, 62) scale(1.05)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+
+      <g id="cond-pouring">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="54" fill="url(#glow-rain)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 3.4)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="66" y1="81" x2="61" y2="95" />
+          <line x1="76" y1="86" x2="71" y2="100" />
+          <line x1="86" y1="81" x2="81" y2="95" />
+          <line x1="96" y1="86" x2="91" y2="100" />
+          <line x1="106" y1="81" x2="101" y2="95" />
+          <line x1="116" y1="86" x2="111" y2="100" />
+          <line x1="126" y1="81" x2="121" y2="95" />
+        </g>
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="68" y1="112" x2="80" y2="112" />
+          <line x1="100" y1="112" x2="112" y2="112" />
+        </g>
+        <g transform="translate(95, 59) scale(1.08)">
+          <use href="#prim-cloud" fill="#94a3b8" />
+        </g>
+      </g>
+
+      <g id="cond-freezing-rain">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-snow)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 3)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="72" y1="84" x2="68" y2="94" />
+          <line x1="102" y1="84" x2="98" y2="94" />
+        </g>
+        <g fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.2">
+          <g transform="translate(87, 92)"><polygon points="0,-4.8 3.8,0 0,4.8 -3.8,0" /></g>
+          <g transform="translate(118, 92)"><polygon points="0,-4.8 3.8,0 0,4.8 -3.8,0" /></g>
+        </g>
+        <g transform="translate(95, 62) scale(1.05)">
+          <use href="#prim-cloud" fill="#cbd5e1" />
+        </g>
+      </g>
+
+      <g id="cond-snowy-rainy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-rain)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 3.2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="74" y1="84" x2="70.5" y2="94" />
+          <line x1="108" y1="84" x2="104.5" y2="94" />
+        </g>
+        <g stroke="#f8fafc" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <g transform="translate(91, 93)"><use href="#prim-flake" /></g>
+          <g transform="translate(121, 90)"><use href="#prim-flake" /></g>
+          <g transform="translate(63, 90)"><use href="#prim-flake" /></g>
+        </g>
+        <g transform="translate(95, 62) scale(1.05)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+
+      <g id="cond-snowy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-snow)" />
+        <g stroke="#f8fafc" stroke-width="var(--ds-icon-stroke-width, 2.1)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <g transform="translate(68, 89)"><use href="#prim-flake" /></g>
+          <g transform="translate(82, 97)"><use href="#prim-flake" /></g>
+          <g transform="translate(96, 89)"><use href="#prim-flake" /></g>
+          <g transform="translate(110, 97)"><use href="#prim-flake" /></g>
+          <g transform="translate(123, 89)"><use href="#prim-flake" /></g>
+        </g>
+        <g transform="translate(95, 62) scale(1.05)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+
+      <g id="cond-blizzard">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="54" fill="url(#glow-snow)" />
+        <g stroke="#f8fafc" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <g transform="translate(68, 88)"><use href="#prim-flake" /></g>
+          <g transform="translate(84, 96)"><use href="#prim-flake" /></g>
+          <g transform="translate(100, 88)"><use href="#prim-flake" /></g>
+          <g transform="translate(116, 96)"><use href="#prim-flake" /></g>
+          <g transform="translate(128, 88)"><use href="#prim-flake" /></g>
+        </g>
+        <g fill="#bae6fd">
+          <circle cx="76" cy="96" r="2.3" />
+          <circle cx="94" cy="99" r="2.3" />
+          <circle cx="111" cy="89" r="2.3" />
+        </g>
+        <g transform="translate(95, 60) scale(1.08)">
+          <use href="#prim-cloud" fill="#cbd5e1" />
+        </g>
+      </g>
+
+      <g id="cond-hail">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-snow)" />
+        <g fill="#e0f2fe" stroke="var(--svg-rainColor, #38bdf8)" stroke-width="1.4">
+          <circle cx="72" cy="89" r="4" />
+          <circle cx="88" cy="97" r="4" />
+          <circle cx="104" cy="89" r="4" />
+          <circle cx="120" cy="97" r="4" />
+        </g>
+        <g transform="translate(95, 60) scale(1.06)">
+          <use href="#prim-cloud" fill="#94a3b8" />
+        </g>
+      </g>
+
+      <g id="cond-lightning">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="74" r="54" fill="url(#glow-storm)" />
+        <g transform="translate(95, 60) scale(1.08)">
+          <use href="#prim-cloud" fill="#94a3b8" />
+        </g>
+        <g transform="translate(95, 96) scale(1.22)">
+          <use href="#prim-bolt" fill="var(--svg-sunColor, #fbbf24)" />
+        </g>
+      </g>
+
+      <g id="cond-lightning-rainy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="74" r="54" fill="url(#glow-storm)" />
+        <g stroke="var(--svg-rainColor, #38bdf8)" stroke-width="var(--ds-icon-stroke-width, 3.2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="70" y1="84" x2="65.5" y2="96" />
+          <line x1="83" y1="88" x2="78.5" y2="100" />
+          <line x1="111" y1="84" x2="106.5" y2="96" />
+          <line x1="124" y1="88" x2="119.5" y2="100" />
+        </g>
+        <g transform="translate(95, 59) scale(1.08)">
+          <use href="#prim-cloud" fill="#94a3b8" />
+        </g>
+        <g transform="translate(95, 96) scale(1.16)">
+          <use href="#prim-bolt" fill="var(--svg-sunColor, #fbbf24)" />
+        </g>
+      </g>
+
+      <g id="cond-windy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-wind)" />
+        <g fill="none" stroke="var(--svg-windColor, #67e8f9)" stroke-width="var(--ds-icon-stroke-width, 4.2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)">
+          <path d="M 46 56 L 111 56 A 10 10 0 1 0 103 40" />
+          <path d="M 42 72 L 128 72 A 9.5 9.5 0 1 1 120 88" />
+          <path d="M 54 88 L 100 88 A 8.5 8.5 0 1 1 93 102" />
+        </g>
+      </g>
+
+      <g id="cond-windy-variant">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="66" r="52" fill="url(#glow-wind)" />
+        <g transform="translate(93, 59) scale(1.0)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+        <g fill="none" stroke="var(--svg-windColor, #67e8f9)" stroke-width="var(--ds-icon-stroke-width, 3.6)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <path d="M 48 88 L 120 88 A 8 8 0 1 0 113 75" />
+          <path d="M 58 102 L 109 102 A 7.5 7.5 0 1 1 103 114" />
+        </g>
+      </g>
+
+      <g id="cond-hurricane">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-wind)" />
+        <g fill="none" stroke-linecap="var(--ds-icon-linecap, round)">
+          <path d="M 95 54 A 14 14 0 0 1 109 68 C 109 86 90 98 68 96" stroke="var(--svg-windColor, #67e8f9)" stroke-width="4.5" />
+          <path d="M 95 82 A 14 14 0 0 1 81 68 C 81 50 100 38 122 40" stroke="var(--svg-cloudColor, #e2e8f0)" stroke-width="4.5" />
+          <circle cx="95" cy="68" r="14" stroke="var(--svg-windColor, #67e8f9)" stroke-width="3.2" stroke-opacity="0.65" />
+        </g>
+        <circle cx="95" cy="68" r="5.5" fill="var(--ds-warning, #f59e0b)" />
+      </g>
+
+      <g id="cond-tornado">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="95" cy="68" r="52" fill="url(#glow-wind)" />
+        <g fill="none" stroke="var(--svg-cloudColor, #e2e8f0)" stroke-width="var(--ds-icon-stroke-width, 5)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="56" y1="38" x2="134" y2="38" />
+          <line x1="64" y1="53" x2="126" y2="53" />
+          <line x1="73" y1="68" x2="117" y2="68" />
+          <line x1="81" y1="83" x2="109" y2="83" stroke="var(--svg-windColor, #67e8f9)" />
+          <line x1="88" y1="98" x2="102" y2="98" stroke="var(--svg-windColor, #67e8f9)" />
+          <line x1="93" y1="111" x2="97" y2="111" stroke="var(--ds-warning, #f59e0b)" />
+        </g>
+      </g>
+
+      <g id="cond-partlycloudy">
+        <rect x="35" y="14" width="120" height="108" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" />
+        <circle cx="113" cy="52" r="46" fill="url(#glow-sun)" />
+        <g stroke="var(--svg-sunColor, #fbbf24)" stroke-width="var(--ds-icon-stroke-width, 3.2)" stroke-linecap="var(--ds-icon-linecap, round)">
+          <line x1="113" y1="24" x2="113" y2="30" />
+          <line x1="113" y1="74" x2="113" y2="80" />
+          <line x1="85" y1="52" x2="91" y2="52" />
+          <line x1="135" y1="52" x2="141" y2="52" />
+          <line x1="93.2" y1="32.2" x2="97.4" y2="36.4" />
+          <line x1="128.6" y1="67.6" x2="132.8" y2="71.8" />
+          <line x1="132.8" y1="32.2" x2="128.6" y2="36.4" />
+          <line x1="97.4" y1="67.6" x2="93.2" y2="71.8" />
+        </g>
+        <circle cx="113" cy="52" r="16" fill="var(--svg-sunColor, #fbbf24)" />
+        <g transform="translate(86, 84) scale(1.04)">
+          <use href="#prim-cloud" fill="var(--svg-cloudColor, #e2e8f0)" />
+        </g>
+      </g>
+    </g>
+
+    <text id="highText" x="41" y="110" text-anchor="middle" font-weight="600" font-size="23" fill="var(--ds-text, #f8fafc)">22°</text>
+    <text id="lowText" x="41" y="133" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ds-textMuted, #94a3b8)">14°</text>
+  </g>
+</svg>

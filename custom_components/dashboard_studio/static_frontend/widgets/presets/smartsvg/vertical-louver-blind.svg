@@ -1,0 +1,1093 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10.96 11.14 398.08 333.33">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Vertical Louver Blind",
+    "author": "Dashboard Studio",
+    "description": "Wide panoramic window vertical blind with slim half-width louvers (24 vanes, no side handlebars), editor-configurable slide direction (Slide Left, Slide Right, or Split Center), independent louver tilt (wide at 0°/90°, thin edge-on at 45°), motor state indicator, and Open/Stop/Close controls.",
+    "tags": [
+      "shutter",
+      "blind",
+      "vertical",
+      "lamellen",
+      "shading",
+      "cover",
+      "window"
+    ],
+    "categories": [
+      "Covers & Blinds",
+      "Rooms"
+    ]
+  },
+  "colors": [
+    {
+      "id": "accentColor",
+      "label": "Accent & Slider Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "slatColor",
+      "label": "Vertical Louver Color",
+      "default": "@surface",
+      "basic": true
+    },
+    {
+      "id": "glassColor",
+      "label": "Window Daylight Tint",
+      "default": "@accentSoft",
+      "basic": true
+    },
+    {
+      "id": "movingColor",
+      "label": "Moving State Color",
+      "default": "@accentSoft",
+      "basic": false
+    },
+    {
+      "id": "blockedColor",
+      "label": "Blocked Alert Color",
+      "default": "@danger",
+      "basic": false
+    },
+    {
+      "id": "trackColor",
+      "label": "Slider Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "shading",
+      "title": "Position & Tilt",
+      "icon": "ph-sliders",
+      "basic": true
+    },
+    {
+      "id": "status",
+      "title": "State & Slide Mode",
+      "icon": "ph-arrows-left-right",
+      "basic": true
+    },
+    {
+      "id": "controls",
+      "title": "Quick Commands",
+      "icon": "ph-arrows-horizontal",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "position",
+      "section": "shading",
+      "type": "number",
+      "label": "Open Position (%)",
+      "default": 40,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "slatTilt",
+      "section": "shading",
+      "type": "number",
+      "label": "Louver Tilt Angle (°)",
+      "default": 45,
+      "basic": true,
+      "min": 0,
+      "max": 90,
+      "step": 5
+    },
+    {
+      "id": "slideDirection",
+      "section": "status",
+      "type": "select",
+      "label": "Slide Direction",
+      "default": "both",
+      "basic": true,
+      "options": [
+        {
+          "value": "left",
+          "text": "Slide Left"
+        },
+        {
+          "value": "right",
+          "text": "Slide Right"
+        },
+        {
+          "value": "both",
+          "text": "Split Center (Left & Right)"
+        }
+      ]
+    },
+    {
+      "id": "artworkOnly",
+      "section": "shading",
+      "type": "boolean",
+      "label": "Louvers Only (Full Size)",
+      "default": false,
+      "basic": true
+    },
+    {
+      "id": "coverState",
+      "section": "status",
+      "type": "select",
+      "label": "Operating State",
+      "default": "idle",
+      "basic": true,
+      "options": [
+        {
+          "value": "idle",
+          "text": "Idle"
+        },
+        {
+          "value": "opening",
+          "text": "Opening"
+        },
+        {
+          "value": "closing",
+          "text": "Closing"
+        },
+        {
+          "value": "blocked",
+          "text": "Blocked"
+        }
+      ]
+    },
+    {
+      "id": "labelPosition",
+      "section": "labels",
+      "type": "text",
+      "label": "Position Caption",
+      "default": "OPEN",
+      "basic": true
+    },
+    {
+      "id": "labelTilt",
+      "section": "labels",
+      "type": "text",
+      "label": "Tilt Caption",
+      "default": "TILT",
+      "basic": true
+    },
+    {
+      "id": "labelIdle",
+      "section": "labels",
+      "type": "text",
+      "label": "Idle Status",
+      "default": "Idle",
+      "basic": false
+    },
+    {
+      "id": "labelOpening",
+      "section": "labels",
+      "type": "text",
+      "label": "Opening Status",
+      "default": "Opening",
+      "basic": false
+    },
+    {
+      "id": "labelClosing",
+      "section": "labels",
+      "type": "text",
+      "label": "Closing Status",
+      "default": "Closing",
+      "basic": false
+    },
+    {
+      "id": "labelBlocked",
+      "section": "labels",
+      "type": "text",
+      "label": "Blocked Status",
+      "default": "Blocked",
+      "basic": false
+    },
+    {
+      "id": "labelBtnOpen",
+      "section": "labels",
+      "type": "text",
+      "label": "Open Button",
+      "default": "OPEN",
+      "basic": false
+    },
+    {
+      "id": "labelBtnStop",
+      "section": "labels",
+      "type": "text",
+      "label": "Stop Button",
+      "default": "STOP",
+      "basic": false
+    },
+    {
+      "id": "labelBtnClose",
+      "section": "labels",
+      "type": "text",
+      "label": "Close Button",
+      "default": "CLOSE",
+      "basic": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "cmdOpen",
+      "section": "controls",
+      "label": "Open Fully (100%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "position",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 100,
+      "stepMin": 0,
+      "stepMax": 100
+    },
+    {
+      "id": "cmdStop",
+      "section": "controls",
+      "label": "Stop Movement",
+      "mode": "topic",
+      "actionType": "topic",
+      "targetInput": "",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true
+    },
+    {
+      "id": "cmdClose",
+      "section": "controls",
+      "label": "Close Fully (0%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "position",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -100,
+      "stepMin": 0,
+      "stepMax": 100
+    },
+    {
+      "id": "tiltDown",
+      "section": "controls",
+      "label": "Tilt Closed Left (-15°)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "slatTilt",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -15,
+      "stepMin": 0,
+      "stepMax": 90
+    },
+    {
+      "id": "tiltUp",
+      "section": "controls",
+      "label": "Tilt Closed Right (+15°)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "slatTilt",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 15,
+      "stepMin": 0,
+      "stepMax": 90
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "state-badge-idle",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "state-badge-opening",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "opening"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-closing",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "closing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-blocked",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "blocked"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "headrail-led-idle",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "idle"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "headrail-led-opening",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "opening"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "headrail-led-closing",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "closing"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "headrail-led-blocked",
+      "type": "state",
+      "input": "coverState",
+      "values": [
+        "blocked"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "curtain-mode-left",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "left"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "curtain-mode-right",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "right"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "curtain-mode-both",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "both"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "left-curtain-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "right-curtain-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "both-left-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "both-right-anim",
+      "type": "animation",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "slats-group-l",
+      "type": "animation",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "reverse": false
+    },
+    {
+      "target": "slats-group-r",
+      "type": "animation",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "reverse": false
+    },
+    {
+      "target": "slats-group-bl",
+      "type": "animation",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "reverse": false
+    },
+    {
+      "target": "slats-group-br",
+      "type": "animation",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "reverse": false
+    },
+    {
+      "target": "pos-bar-fill",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "slider-pos-track",
+      "type": "slider",
+      "input": "position",
+      "knob": "slider-pos-knob",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 28
+    },
+    {
+      "target": "pos-text",
+      "type": "text",
+      "input": "position",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "tilt-blade-rot",
+      "type": "rotate",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "from": -75,
+      "to": 75,
+      "pivot": [
+        38,
+        273
+      ]
+    },
+    {
+      "target": "tilt-bar-fill",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "slatTilt",
+      "min": 0,
+      "max": 90,
+      "reverse": false
+    },
+    {
+      "target": "slider-tilt-track",
+      "type": "slider",
+      "input": "slatTilt",
+      "knob": "slider-tilt-knob",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 26
+    },
+    {
+      "target": "tilt-text",
+      "type": "text",
+      "input": "slatTilt",
+      "prefix": "",
+      "suffix": "°",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "start"
+    },
+    {
+      "target": "hit-open",
+      "type": "action",
+      "action": "cmdOpen"
+    },
+    {
+      "target": "hit-stop",
+      "type": "action",
+      "action": "cmdStop"
+    },
+    {
+      "target": "hit-close",
+      "type": "action",
+      "action": "cmdClose"
+    },
+    {
+      "target": "hit-tilt-minus",
+      "type": "action",
+      "action": "tiltDown"
+    },
+    {
+      "target": "hit-tilt-plus",
+      "type": "action",
+      "action": "tiltUp"
+    },
+    {
+      "target": "pos-label",
+      "type": "text",
+      "input": "labelPosition",
+      "anchor": "end",
+      "maxWidth": 72
+    },
+    {
+      "target": "tilt-label",
+      "type": "text",
+      "input": "labelTilt",
+      "anchor": "start",
+      "maxWidth": 60
+    },
+    {
+      "target": "label-idle",
+      "type": "text",
+      "input": "labelIdle",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-opening",
+      "type": "text",
+      "input": "labelOpening",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-closing",
+      "type": "text",
+      "input": "labelClosing",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-blocked",
+      "type": "text",
+      "input": "labelBlocked",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-open",
+      "type": "text",
+      "input": "labelBtnOpen",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-stop",
+      "type": "text",
+      "input": "labelBtnStop",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-cmd-close",
+      "type": "text",
+      "input": "labelBtnClose",
+      "anchor": "middle",
+      "maxWidth": 68
+    },
+    {
+      "target": "cover-header",
+      "type": "visibility",
+      "input": "artworkOnly",
+      "invert": true
+    },
+    {
+      "target": "drag-left",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "left"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "drag-left-track",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 130
+    },
+    {
+      "target": "drag-right",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "right"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "drag-right-track",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 130
+    },
+    {
+      "target": "drag-both",
+      "type": "state",
+      "input": "slideDirection",
+      "values": [
+        "both"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "drag-both-left",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 130
+    },
+    {
+      "target": "drag-both-right",
+      "type": "slider",
+      "input": "position",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 130
+    },
+    {
+      "target": "cover-controls",
+      "type": "visibility",
+      "input": "artworkOnly",
+      "invert": true,
+      "hiddenViewBox": "13 47 394 154"
+    }
+  ],
+  "setup": {
+    "instructions": "Choose `left`, `right` or `both` for **Slide Direction**. Send opening as a percentage with `100` fully open, and tilt as an angle from `0` to `90` degrees.\n\nUse `idle`, `opening`, `closing` or `blocked` for **Operating State**. Assign separate command topics for travel, tilt and stop.\n\nDrag toward the stack to open or away from it to close. For a split opening, drag either half toward its outer edge to open. Turn on **Louvers Only (Full Size)** to hide the controls and keep dragging the artwork."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <style>
+      .ds-txt {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .ds-num {
+        font-family: var(--ds-font, Inter, sans-serif);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .ds-clickable {
+        cursor: pointer;
+      }
+      @keyframes slide-left-full {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(-372px); }
+      }
+      @keyframes slide-right-full {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(372px); }
+      }
+      @keyframes split-half-left {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(-186px); }
+      }
+      @keyframes split-half-right {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(186px); }
+      }
+      @keyframes vslat-tilt-profile {
+        0% { transform: scaleX(1); }
+        50% { transform: scaleX(0.18); }
+        100% { transform: scaleX(1); }
+      }
+      #left-curtain-anim {
+        animation: slide-left-full 1s linear both paused;
+        animation-delay: -0.40s;
+      }
+      #right-curtain-anim {
+        animation: slide-right-full 1s linear both paused;
+        animation-delay: -0.40s;
+      }
+      #both-left-anim {
+        animation: split-half-left 1s linear both paused;
+        animation-delay: -0.40s;
+      }
+      #both-right-anim {
+        animation: split-half-right 1s linear both paused;
+        animation-delay: -0.40s;
+      }
+      .vslat {
+        animation: vslat-tilt-profile 1s linear both paused;
+        animation-delay: -0.50s;
+      }
+    </style>
+    <filter id="knob-shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="vglass-sky-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--svg-glassColor, #22d3ee)" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="var(--svg-glassColor, #22d3ee)" stop-opacity="0.08"/>
+    </linearGradient>
+    <clipPath id="vwindow-glass-clip">
+      <rect x="24" y="66" width="372" height="130"/>
+    </clipPath>
+    <clipPath id="clip-window-left"><rect x="24" y="66" width="186" height="130" /></clipPath>
+    <clipPath id="clip-window-right"><rect x="210" y="66" width="186" height="130" /></clipPath>
+  </defs>
+
+
+  <g id="cover-header">
+    <g id="header-readouts">
+      <text id="pos-label" class="ds-txt" x="320" y="27" text-anchor="end" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">OPEN</text>
+      <text id="pos-text" class="ds-num" x="406" y="25" text-anchor="end" dominant-baseline="central" font-size="28" font-weight="700" letter-spacing="-0.6" fill="var(--ds-text, #f8fafc)">40%</text>
+    </g>
+
+
+    <g id="state-badge-blocked">
+      <rect id="pill-blocked" x="14" y="12" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-blocked-tri" d="M 30 19 L 35.8 29.2 L 24.2 29.2 Z" fill="none" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.45)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <line id="icon-blocked-bar" x1="30" y1="22.5" x2="30" y2="25.8" stroke="var(--svg-blockedColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.45)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+      <circle id="icon-blocked-dot" cx="30" cy="27.6" r="0.8" fill="var(--svg-blockedColor, #ef4444)"/>
+      <text id="label-blocked" class="ds-txt" x="43" y="25" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Blocked</text>
+    </g>
+
+    <g id="state-badge-closing">
+      <rect id="pill-closing" x="14" y="12" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-closing-l" d="M 24.5 22 L 27.8 25 L 24.5 28" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <path id="icon-closing-r" d="M 35.5 22 L 32.2 25 L 35.5 28" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <text id="label-closing" class="ds-txt" x="43" y="25" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Closing</text>
+    </g>
+
+    <g id="state-badge-opening">
+      <rect id="pill-opening" x="14" y="12" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <path id="icon-opening-l" d="M 27.8 22 L 24.5 25 L 27.8 28" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <path id="icon-opening-r" d="M 32.2 22 L 35.5 25 L 32.2 28" fill="none" stroke="var(--svg-movingColor, #22d3ee)" stroke-width="var(--ds-icon-stroke-width, 1.7)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <text id="label-opening" class="ds-txt" x="43" y="25" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Opening</text>
+    </g>
+
+    <g id="state-badge-idle">
+      <rect id="pill-idle" x="14" y="12" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--ds-iconMuted, #64748b)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+      <circle id="icon-idle-ring" cx="30" cy="25" r="4.6" fill="none" stroke="var(--ds-iconMuted, #64748b)" stroke-width="var(--ds-icon-stroke-width, 1.5)"/>
+      <circle id="icon-idle-dot" cx="30" cy="25" r="1.9" fill="var(--ds-iconMuted, #64748b)"/>
+      <text id="label-idle" class="ds-txt" x="43" y="25" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Idle</text>
+    </g>
+  </g>
+
+  <g id="window-assembly">
+    <rect id="window-frame" x="18" y="66" width="384" height="134" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+
+
+    <g id="window-glass-layer" clip-path="url(#vwindow-glass-clip)">
+
+
+      <g id="curtain-mode-left">
+        <rect id="glass-base-l" x="24" y="66" width="372" height="130" fill="var(--ds-surfaceAlt, #010E26)"/>
+        <rect id="glass-tint-l" x="24" y="66" width="372" height="130" fill="url(#vglass-sky-grad)"/>
+        <polygon id="glint-l-1" points="64,196 112,66 134,66 86,196" fill="#ffffff" fill-opacity="0.06"/>
+        <polygon id="glint-l-2" points="244,196 292,66 306,66 258,196" fill="#ffffff" fill-opacity="0.04"/>
+        <line id="mullion-l-1" x1="148" y1="66" x2="148" y2="196" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55"/>
+        <line id="mullion-l-2" x1="272" y1="66" x2="272" y2="196" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55"/>
+
+        <g id="left-curtain-anim">
+          <line id="cord-l" x1="31.75" y1="186" x2="388.25" y2="186" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.45"/>
+          <g id="slats-group-l" fill="var(--svg-slatColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="0.8">
+            <g id="slat-pos-l-01" transform="translate(31.75, 130.5)"><rect id="slat-l-01" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-02" transform="translate(47.25, 130.5)"><rect id="slat-l-02" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-03" transform="translate(62.75, 130.5)"><rect id="slat-l-03" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-04" transform="translate(78.25, 130.5)"><rect id="slat-l-04" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-05" transform="translate(93.75, 130.5)"><rect id="slat-l-05" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-06" transform="translate(109.25, 130.5)"><rect id="slat-l-06" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-07" transform="translate(124.75, 130.5)"><rect id="slat-l-07" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-08" transform="translate(140.25, 130.5)"><rect id="slat-l-08" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-09" transform="translate(155.75, 130.5)"><rect id="slat-l-09" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-10" transform="translate(171.25, 130.5)"><rect id="slat-l-10" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-11" transform="translate(186.75, 130.5)"><rect id="slat-l-11" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-12" transform="translate(202.25, 130.5)"><rect id="slat-l-12" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-13" transform="translate(217.75, 130.5)"><rect id="slat-l-13" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-14" transform="translate(233.25, 130.5)"><rect id="slat-l-14" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-15" transform="translate(248.75, 130.5)"><rect id="slat-l-15" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-16" transform="translate(264.25, 130.5)"><rect id="slat-l-16" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-17" transform="translate(279.75, 130.5)"><rect id="slat-l-17" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-18" transform="translate(295.25, 130.5)"><rect id="slat-l-18" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-19" transform="translate(310.75, 130.5)"><rect id="slat-l-19" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-20" transform="translate(326.25, 130.5)"><rect id="slat-l-20" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-21" transform="translate(341.75, 130.5)"><rect id="slat-l-21" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-22" transform="translate(357.25, 130.5)"><rect id="slat-l-22" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-23" transform="translate(372.75, 130.5)"><rect id="slat-l-23" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-l-24" transform="translate(388.25, 130.5)"><rect id="slat-l-24" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+          </g>
+        </g>
+      </g>
+
+
+      <g id="curtain-mode-right">
+        <rect id="glass-base-r" x="24" y="66" width="372" height="130" fill="var(--ds-surfaceAlt, #010E26)"/>
+        <rect id="glass-tint-r" x="24" y="66" width="372" height="130" fill="url(#vglass-sky-grad)"/>
+        <polygon id="glint-r-1" points="64,196 112,66 134,66 86,196" fill="#ffffff" fill-opacity="0.06"/>
+        <polygon id="glint-r-2" points="244,196 292,66 306,66 258,196" fill="#ffffff" fill-opacity="0.04"/>
+        <line id="mullion-r-1" x1="148" y1="66" x2="148" y2="196" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55"/>
+        <line id="mullion-r-2" x1="272" y1="66" x2="272" y2="196" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.3" stroke-opacity="0.55"/>
+
+        <g id="right-curtain-anim">
+          <line id="cord-r" x1="31.75" y1="186" x2="388.25" y2="186" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.45"/>
+          <g id="slats-group-r" fill="var(--svg-slatColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="0.8">
+            <g id="slat-pos-r-01" transform="translate(31.75, 130.5)"><rect id="slat-r-01" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-02" transform="translate(47.25, 130.5)"><rect id="slat-r-02" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-03" transform="translate(62.75, 130.5)"><rect id="slat-r-03" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-04" transform="translate(78.25, 130.5)"><rect id="slat-r-04" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-05" transform="translate(93.75, 130.5)"><rect id="slat-r-05" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-06" transform="translate(109.25, 130.5)"><rect id="slat-r-06" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-07" transform="translate(124.75, 130.5)"><rect id="slat-r-07" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-08" transform="translate(140.25, 130.5)"><rect id="slat-r-08" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-09" transform="translate(155.75, 130.5)"><rect id="slat-r-09" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-10" transform="translate(171.25, 130.5)"><rect id="slat-r-10" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-11" transform="translate(186.75, 130.5)"><rect id="slat-r-11" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-12" transform="translate(202.25, 130.5)"><rect id="slat-r-12" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-13" transform="translate(217.75, 130.5)"><rect id="slat-r-13" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-14" transform="translate(233.25, 130.5)"><rect id="slat-r-14" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-15" transform="translate(248.75, 130.5)"><rect id="slat-r-15" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-16" transform="translate(264.25, 130.5)"><rect id="slat-r-16" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-17" transform="translate(279.75, 130.5)"><rect id="slat-r-17" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-18" transform="translate(295.25, 130.5)"><rect id="slat-r-18" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-19" transform="translate(310.75, 130.5)"><rect id="slat-r-19" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-20" transform="translate(326.25, 130.5)"><rect id="slat-r-20" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-21" transform="translate(341.75, 130.5)"><rect id="slat-r-21" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-22" transform="translate(357.25, 130.5)"><rect id="slat-r-22" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-23" transform="translate(372.75, 130.5)"><rect id="slat-r-23" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-r-24" transform="translate(388.25, 130.5)"><rect id="slat-r-24" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+          </g>
+        </g>
+      </g>
+
+
+      <g id="curtain-mode-both">
+        <rect id="glass-base-b" x="24" y="66" width="372" height="130" fill="var(--ds-surfaceAlt, #010E26)"/>
+        <rect id="glass-tint-b" x="24" y="66" width="372" height="130" fill="url(#vglass-sky-grad)"/>
+        <polygon id="glint-b-1" points="64,196 112,66 134,66 86,196" fill="#ffffff" fill-opacity="0.06"/>
+        <polygon id="glint-b-2" points="244,196 292,66 306,66 258,196" fill="#ffffff" fill-opacity="0.04"/>
+        <line id="mullion-b-center" x1="210" y1="66" x2="210" y2="196" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.4" stroke-opacity="0.6"/>
+
+
+        <g id="both-left-anim">
+          <line id="cord-bl" x1="31.75" y1="186" x2="202.25" y2="186" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.45"/>
+          <g id="slats-group-bl" fill="var(--svg-slatColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="0.8">
+            <g id="slat-pos-bl-01" transform="translate(31.75, 130.5)"><rect id="slat-bl-01" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-02" transform="translate(47.25, 130.5)"><rect id="slat-bl-02" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-03" transform="translate(62.75, 130.5)"><rect id="slat-bl-03" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-04" transform="translate(78.25, 130.5)"><rect id="slat-bl-04" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-05" transform="translate(93.75, 130.5)"><rect id="slat-bl-05" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-06" transform="translate(109.25, 130.5)"><rect id="slat-bl-06" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-07" transform="translate(124.75, 130.5)"><rect id="slat-bl-07" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-08" transform="translate(140.25, 130.5)"><rect id="slat-bl-08" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-09" transform="translate(155.75, 130.5)"><rect id="slat-bl-09" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-10" transform="translate(171.25, 130.5)"><rect id="slat-bl-10" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-11" transform="translate(186.75, 130.5)"><rect id="slat-bl-11" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-bl-12" transform="translate(202.25, 130.5)"><rect id="slat-bl-12" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+          </g>
+        </g>
+
+
+        <g id="both-right-anim">
+          <line id="cord-br" x1="217.75" y1="186" x2="388.25" y2="186" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.45"/>
+          <g id="slats-group-br" fill="var(--svg-slatColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="0.8">
+            <g id="slat-pos-br-01" transform="translate(217.75, 130.5)"><rect id="slat-br-01" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-02" transform="translate(233.25, 130.5)"><rect id="slat-br-02" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-03" transform="translate(248.75, 130.5)"><rect id="slat-br-03" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-04" transform="translate(264.25, 130.5)"><rect id="slat-br-04" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-05" transform="translate(279.75, 130.5)"><rect id="slat-br-05" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-06" transform="translate(295.25, 130.5)"><rect id="slat-br-06" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-07" transform="translate(310.75, 130.5)"><rect id="slat-br-07" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-08" transform="translate(326.25, 130.5)"><rect id="slat-br-08" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-09" transform="translate(341.75, 130.5)"><rect id="slat-br-09" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-10" transform="translate(357.25, 130.5)"><rect id="slat-br-10" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-11" transform="translate(372.75, 130.5)"><rect id="slat-br-11" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+            <g id="slat-pos-br-12" transform="translate(388.25, 130.5)"><rect id="slat-br-12" class="vslat" x="-7.9" y="-63.5" width="15.8" height="127" rx="1"/></g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+
+    <rect id="window-headrail" x="14" y="48" width="392" height="18" rx="5" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+    <line id="headrail-groove" x1="24" y1="57" x2="378" y2="57" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.2"/>
+
+
+    <circle id="headrail-led-blocked" cx="392" cy="57" r="3.4" fill="var(--svg-blockedColor, #ef4444)"/>
+    <circle id="headrail-led-closing" cx="392" cy="57" r="3.4" fill="var(--svg-movingColor, #22d3ee)"/>
+    <circle id="headrail-led-opening" cx="392" cy="57" r="3.4" fill="var(--svg-movingColor, #22d3ee)"/>
+    <circle id="headrail-led-idle" cx="392" cy="57" r="3.4" fill="var(--ds-iconMuted, #64748b)"/>
+
+
+    <rect id="window-sill" x="12" y="200" width="396" height="9" rx="4" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+  </g>
+
+
+    <g id="drag-left">
+      <g clip-path="url(#vwindow-glass-clip)">
+        <path id="drag-left-track" d="M 396 131 L 24 131" fill="none" stroke="transparent" />
+      </g>
+    </g>
+    <g id="drag-right">
+      <g clip-path="url(#vwindow-glass-clip)">
+        <path id="drag-right-track" d="M 24 131 L 396 131" fill="none" stroke="transparent" />
+      </g>
+    </g>
+    <g id="drag-both">
+      <g clip-path="url(#clip-window-left)">
+        <path id="drag-both-left" d="M 210 131 L 24 131" fill="none" stroke="transparent" />
+      </g>
+      <g clip-path="url(#clip-window-right)">
+        <path id="drag-both-right" d="M 210 131 L 396 131" fill="none" stroke="transparent" />
+      </g>
+    </g>
+
+  <g id="cover-controls">
+    <g id="horizontal-pos-slider">
+      <text id="pos-min-label" class="ds-num" x="14" y="232" text-anchor="start" dominant-baseline="central" font-size="9.5" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">0%</text>
+      <text id="pos-max-label" class="ds-num" x="406" y="232" text-anchor="end" dominant-baseline="central" font-size="9.5" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">100%</text>
+
+
+      <g id="pos-ticks" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.2" stroke-opacity="0.5" stroke-linecap="round">
+        <line id="pos-tick-25" x1="124.5" y1="219" x2="124.5" y2="224"/>
+        <line id="pos-tick-50" x1="205.0" y1="218" x2="205.0" y2="224"/>
+        <line id="pos-tick-75" x1="285.5" y1="219" x2="285.5" y2="224"/>
+      </g>
+
+      <line id="pos-bar-bg" x1="44" y1="232" x2="366" y2="232" stroke="var(--svg-trackColor, #475569)" stroke-width="8" stroke-linecap="round"/>
+      <path id="pos-bar-fill" d="M 44 232 L 366 232" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="8" stroke-linecap="round" stroke-dasharray="322" stroke-dashoffset="193.2"/>
+      <path id="slider-pos-track" class="ds-clickable" d="M 44 232 L 366 232" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round"/>
+
+      <g id="slider-pos-knob" class="ds-clickable" transform="translate(172.8, 232)" filter="url(#knob-shadow)">
+        <rect id="pos-knob-pill" x="-6.5" y="-10" width="13" height="20" rx="6.5" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="2.2"/>
+        <line id="pos-knob-grip" x1="0" y1="-4.5" x2="0" y2="4.5" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+    </g>
+
+
+    <g id="slat-tilt-module">
+      <rect id="tilt-card-bg" x="14" y="250" width="392" height="46" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.25)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+
+
+      <circle id="tilt-dial-ring" cx="38" cy="273" r="14" fill="var(--svg-slatColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.2"/>
+      <line id="tilt-ref-l" x1="25" y1="273" x2="28" y2="273" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-opacity="0.55" stroke-linecap="round"/>
+      <line id="tilt-ref-r" x1="48" y1="273" x2="51" y2="273" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1" stroke-opacity="0.55" stroke-linecap="round"/>
+
+      <g id="tilt-blade-rot" transform="rotate(0 38 273)">
+        <rect id="tilt-blade-bar" x="36.2" y="263" width="3.6" height="20" rx="1.8" fill="var(--svg-accentColor, #67e8f9)"/>
+        <circle id="tilt-blade-pin" cx="38" cy="273" r="1.4" fill="var(--ds-surfaceAlt, #010E26)"/>
+      </g>
+
+
+      <text id="tilt-label" class="ds-txt" x="60" y="263" text-anchor="start" dominant-baseline="central" font-size="9" font-weight="600" letter-spacing="1.1" fill="var(--ds-textMuted, #94a3b8)">TILT</text>
+      <text id="tilt-text" class="ds-num" x="60" y="281" text-anchor="start" dominant-baseline="central" font-size="17" font-weight="700" fill="var(--ds-text, #f8fafc)">45°</text>
+
+
+      <circle id="btn-tilt-minus-bg" cx="132" cy="273" r="13" fill="var(--ds-button-bg, #0F2E52)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.2)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <line id="btn-tilt-minus-glyph" x1="127.5" y1="273" x2="136.5" y2="273" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+
+
+      <line id="tilt-bar-bg" x1="158" y1="273" x2="352" y2="273" stroke="var(--svg-trackColor, #475569)" stroke-width="6" stroke-linecap="round"/>
+      <path id="tilt-bar-fill" d="M 158 273 L 352 273" fill="none" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="6" stroke-linecap="round" stroke-dasharray="194" stroke-dashoffset="97"/>
+      <path id="slider-tilt-track" class="ds-clickable" d="M 158 273 L 352 273" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round"/>
+      <g id="slider-tilt-knob" class="ds-clickable" transform="translate(255, 273)" filter="url(#knob-shadow)">
+        <circle id="tilt-knob-circle" cx="0" cy="0" r="7" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-accentColor, #67e8f9)" stroke-width="2"/>
+      </g>
+
+
+      <circle id="btn-tilt-plus-bg" cx="380" cy="273" r="13" fill="var(--ds-button-bg, #0F2E52)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.2)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <line id="btn-tilt-plus-h" x1="375.5" y1="273" x2="384.5" y2="273" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+      <line id="btn-tilt-plus-v" x1="380" y1="268.5" x2="380" y2="277.5" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+
+
+      <rect id="hit-tilt-minus" class="ds-clickable" x="116" y="255" width="32" height="36" rx="10" fill="transparent"/>
+      <rect id="hit-tilt-plus" class="ds-clickable" x="364" y="255" width="32" height="36" rx="10" fill="transparent"/>
+    </g>
+
+
+    <g id="quick-commands">
+      <rect id="btn-open-bg" x="14" y="304" width="124" height="40" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="icon-cmd-open-l" d="M 73.2 313 L 69.2 316.8 L 73.2 320.6" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <path id="icon-cmd-open-r" d="M 78.8 313 L 82.8 316.8 L 78.8 320.6" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <text id="label-cmd-open" class="ds-txt" x="76" y="333" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">OPEN</text>
+      <rect id="hit-open" class="ds-clickable" x="14" y="304" width="124" height="40" rx="11" fill="transparent"/>
+
+      <rect id="btn-stop-bg" x="148" y="304" width="124" height="40" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <rect id="icon-cmd-stop" x="205.5" y="312.5" width="9" height="9" rx="2" fill="var(--ds-button-text, #f8fafc)"/>
+      <text id="label-cmd-stop" class="ds-txt" x="210" y="333" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">STOP</text>
+      <rect id="hit-stop" class="ds-clickable" x="148" y="304" width="124" height="40" rx="11" fill="transparent"/>
+
+      <rect id="btn-close-bg" x="282" y="304" width="124" height="40" rx="11" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" style="rx:var(--ds-button-radius, 11px);ry:var(--ds-button-radius-y, 11px)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="icon-cmd-close-l" d="M 337.2 313 L 341.2 316.8 L 337.2 320.6" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <path id="icon-cmd-close-r" d="M 350.8 313 L 346.8 316.8 L 350.8 320.6" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+      <text id="label-cmd-close" class="ds-txt" x="344" y="333" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="var(--ds-button-text, #94a3b8)">CLOSE</text>
+      <rect id="hit-close" class="ds-clickable" x="282" y="304" width="124" height="40" rx="11" fill="transparent"/>
+    </g>
+  </g>
+
+</svg>

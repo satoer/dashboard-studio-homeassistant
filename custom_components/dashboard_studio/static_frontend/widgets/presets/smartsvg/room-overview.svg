@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.5 11.5 349 229" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Room Overview",
+    "categories": [
+      "Climate",
+      "Lighting"
+    ],
+    "description": "A room grid with temperature, individual light controls and optional visibility.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "repeater",
+      "grid",
+      "rooms"
+    ],
+    "capabilities": [
+      "repeat"
+    ]
+  },
+  "colors": [],
+  "sections": [
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-t",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "heading",
+      "section": "labels",
+      "label": "Title",
+      "type": "text",
+      "default": "Around the house",
+      "basic": true
+    }
+  ],
+  "actions": [],
+  "behaviors": [
+    {
+      "target": "headingText",
+      "input": "heading",
+      "type": "text",
+      "maxWidth": 330
+    }
+  ],
+  "repeaters": [
+    {
+      "id": "rooms",
+      "templateId": "item",
+      "section": "Rooms",
+      "itemLabel": "Room",
+      "addLabel": "Add Room",
+      "titleField": "room",
+      "layout": "grid",
+      "sizing": "grow",
+      "columns": 2,
+      "stepX": 178,
+      "stepY": 105,
+      "min": 0,
+      "max": 4,
+      "defaultCount": 4,
+      "colors": [],
+      "actions": [
+        {
+          "id": "light",
+          "label": "Toggle light",
+          "actionType": "toggle",
+          "targetInput": "on",
+          "basic": true
+        }
+      ],
+      "inputs": [
+        {
+          "id": "room",
+          "label": "Room name",
+          "type": "text",
+          "default": "Room",
+          "basic": true
+        },
+        {
+          "id": "temp",
+          "label": "Temperature",
+          "type": "number",
+          "default": 20,
+          "basic": true
+        },
+        {
+          "id": "on",
+          "label": "Light on",
+          "type": "boolean",
+          "default": false,
+          "basic": true
+        },
+        {
+          "id": "visible",
+          "label": "Visible",
+          "type": "boolean",
+          "default": true,
+          "basic": true
+        }
+      ],
+      "behaviors": [
+        {
+          "target": "roomText",
+          "input": "room",
+          "type": "text",
+          "maxWidth": 140
+        },
+        {
+          "target": "reading",
+          "input": "temp",
+          "type": "text",
+          "suffix": "°",
+          "decimals": 1
+        },
+        {
+          "target": "onGlyph",
+          "input": "on",
+          "type": "visibility"
+        },
+        {
+          "target": "lit",
+          "input": "on",
+          "type": "visibility"
+        },
+        {
+          "type": "action",
+          "target": "switchHit",
+          "action": "light"
+        }
+      ],
+      "previewItems": [
+        {
+          "room": "Living room",
+          "temp": 21.5,
+          "on": true
+        },
+        {
+          "room": "Kitchen",
+          "temp": 20.8,
+          "on": false
+        },
+        {
+          "room": "Bedroom",
+          "temp": 18.4,
+          "on": false
+        },
+        {
+          "room": "Study",
+          "temp": 22.1,
+          "on": true
+        }
+      ],
+      "visibilityField": "visible"
+    }
+  ],
+  "setup": {
+    "instructions": "Add rooms manually. Expand each room to link its temperature and light state. Use a true or false value for **Light on**, then connect **Toggle light** to that room's command topic. Set **Visible** to false to hide a room without losing its settings.\n\nDuplicating a room copies its connections. Check the topics before using the new controls."
+  }
+}
+]]></metadata>
+  <text id="headingText" x="10" y="24" text-anchor="start" font-weight="700" font-size="17" fill="var(--ds-text, #f8fafc)">Around the house</text>
+  <g id="item" transform="translate(6 38)">
+    <rect id="surface" width="170" height="97" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0F2E52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="roomText" x="14" y="26" text-anchor="start" font-weight="600" font-size="14" fill="var(--ds-text, #f8fafc)">Living room</text>
+    <text id="reading" x="14" y="73" text-anchor="start" font-weight="600" font-size="28" fill="var(--ds-text, #f8fafc)">21.5°</text>
+    <circle cx="136" cy="61" r="20" fill="var(--ds-button-inactive-bg, #475569)"/>
+    <circle id="lit" cx="136" cy="61" r="20" fill="var(--ds-button-active-bg, #22d3ee)"/>
+    <path d="M136 50v10m-5-7a9 9 0 1 0 10 0" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <path id="onGlyph" d="M136 50v10m-5-7a9 9 0 1 0 10 0" fill="none" stroke="var(--ds-button-active-text, #083344)" stroke-width="var(--ds-icon-stroke-width, 2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <rect id="switchHit" x="110" y="35" width="52" height="52" fill="transparent"/>
+  </g>
+</svg>

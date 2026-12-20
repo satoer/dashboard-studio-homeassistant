@@ -3,6 +3,21 @@ window.DataDriverRegistry = {
     currentDriver: null,
     currentType: null,
 
+    // The host outlives individual dashboards. Never connect this instance to the live data stream.
+    getPlatform: async function () {
+        const env = (window.APP_CONFIG || {}).environment;
+        const type = env === 'homey' || env === 'homeassistant' ? env : 'local';
+        if (this.platform && this.platformType === type) return this.platform;
+        if (type !== 'local' && !this.drivers[type]) await WidgetScriptLoader.ensureDriverScript(type);
+        const Driver = type === 'local' ? BaseDataDriver : this.drivers[type];
+        if (!Driver) throw new Error('Platform driver unavailable');
+        if (!this.platform || this.platformType !== type) {
+            this.platform = new Driver({});
+            this.platformType = type;
+        }
+        return this.platform;
+    },
+
     register: function (type, driverClass) {
         if (this.drivers[type]) {
             console.warn(`Data Driver '${type}' is already registered. Overwriting.`);
@@ -24,6 +39,10 @@ window.DataDriverRegistry = {
 
         this.currentType = type;
         this.currentDriver = new DriverClass(settings);
+        // The reverse binding index includes aliases supplied by the active driver.
+        if (typeof Dashboard !== 'undefined' && typeof Dashboard.invalidateTopicIndex === 'function') {
+            Dashboard.invalidateTopicIndex();
+        }
 
         // Omit .connect() here to allow the caller 
         // to attach event listeners before the driver fires its initial connection status.
@@ -52,6 +71,80 @@ class BaseDataDriver {
 
     static get schema() {
         return [];
+    }
+
+    // User preferences are independent of connection settings and dashboard exports.
+    get supportsSecureStorage() { return false; }
+
+    async getUserSettings() {
+        if (this.supportsSecureStorage) return this._userRequest('get');
+        const raw = localStorage.getItem('ds-user-settings-v1');
+        return raw ? this._preferences(JSON.parse(raw)) : {};
+    }
+
+    async saveUserSettings(settings) {
+        const preferences = this._preferences(settings);
+        if (this.supportsSecureStorage) return this._userRequest('save', preferences);
+        localStorage.setItem('ds-user-settings-v1', JSON.stringify(preferences));
+        return preferences;
+    }
+
+    async resetUserSettings() {
+        if (this.supportsSecureStorage) return this._userRequest('reset');
+        localStorage.removeItem('ds-user-settings-v1');
+        return {};
+    }
+
+    _preferences(settings) {
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('Invalid settings');
+        const json = JSON.stringify(settings, function (key, value) {
+            if (/password|credential|secret|token|key$|__proto__|constructor|prototype/i.test(key)) {
+                throw new Error('Use credential storage for private values');
+            }
+            return value;
+        });
+        if (json.length > 16384) throw new Error('Settings too large');
+        return JSON.parse(json);
+    }
+
+    async hasCredential(name) {
+        if (!this.supportsSecureStorage) return false;
+        const result = await this._userRequest('has', { name: name });
+        return result.present;
+    }
+
+    async saveCredential(name, value, displayName, extra) {
+        const payload = { name: name, value: value, displayName: displayName };
+        if (extra && typeof extra === 'object') {
+            if (typeof extra.contactHomey === 'boolean') payload.contactHomey = extra.contactHomey;
+            if (typeof extra.contactHomeAssistant === 'boolean') payload.contactHomeAssistant = extra.contactHomeAssistant;
+        }
+        return this._userRequest('store', payload);
+    }
+
+    async deleteCredential(name) {
+        return this._userRequest('delete', { name: name });
+    }
+
+    async getCreatorProfile() {
+        return this._userRequest('profile');
+    }
+
+    async creatorRequest(action, payload) {
+        return this._userRequest('community', { action: action, payload: payload });
+    }
+
+    async _userRequest(op, data) {
+        if (!this.supportsSecureStorage) throw new Error('Authenticated storage required');
+        const token = await this._platformToken();
+        if (!token) throw new Error('Sign in to Dashboard Studio first');
+        const response = await fetch('/api/dashboard_studio/user', {
+            method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({ op: op, data: data || {} })
+        });
+        if (!response.ok) throw new Error('User storage unavailable (HTTP ' + response.status + ')');
+        return response.json();
     }
 
     // Indicate that this driver supports file operations (Save/Load)

@@ -1,0 +1,344 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.75 4.25 210.5 248.25">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Animated Fan Control",
+    "author": "Dashboard Studio",
+    "description": "Animated 4-blade fan with circular speed slider, live percentage readout, and 20% step controls.",
+    "categories": [
+      "Climate",
+      "Appliances",
+      "Controls"
+    ],
+    "tags": [
+      "fan",
+      "ventilation",
+      "speed",
+      "slider",
+      "animated"
+    ]
+  },
+  "colors": [
+    {
+      "id": "fanColor",
+      "label": "Fan Blades Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "sliderColor",
+      "label": "Slider Accent",
+      "default": "@accentSoft",
+      "basic": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "controls",
+      "title": "Fan Control",
+      "icon": "ph-fan",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "speed",
+      "section": "controls",
+      "type": "number",
+      "label": "Fan Speed (%)",
+      "default": 60,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "speedLabel",
+      "section": "labels",
+      "type": "text",
+      "label": "Speed Caption",
+      "default": "Fan Speed",
+      "basic": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "decreaseSpeed",
+      "section": "controls",
+      "label": "Decrease Speed (-20%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "speed",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -20,
+      "stepMin": 0,
+      "stepMax": 100
+    },
+    {
+      "id": "increaseSpeed",
+      "section": "controls",
+      "label": "Increase Speed (+20%)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "speed",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 20,
+      "stepMin": 0,
+      "stepMax": 100
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "fan-rotor",
+      "type": "spin",
+      "input": "speed",
+      "min": 0,
+      "max": 100,
+      "rpm": 120,
+      "reverse": false,
+      "pivot": [
+        112,
+        108
+      ]
+    },
+    {
+      "target": "fan-glow",
+      "type": "opacity",
+      "input": "speed",
+      "min": 0,
+      "max": 100,
+      "minOpacity": 0,
+      "maxOpacity": 0.45
+    },
+    {
+      "target": "speed-slider-glow",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "speed",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "speed-slider-fill",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "speed",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "speed-slider-track",
+      "type": "slider",
+      "input": "speed",
+      "knob": "speed-slider-knob",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 28
+    },
+    {
+      "target": "speed-value",
+      "type": "text",
+      "input": "speed",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "middle",
+      "maxWidth": 88
+    },
+    {
+      "target": "speed-label",
+      "type": "text",
+      "input": "speedLabel",
+      "anchor": "middle",
+      "maxWidth": 86
+    },
+    {
+      "target": "btn-minus-hit",
+      "type": "action",
+      "action": "decreaseSpeed"
+    },
+    {
+      "target": "btn-plus-hit",
+      "type": "action",
+      "action": "increaseSpeed"
+    }
+  ],
+  "setup": {
+    "instructions": "Link **Fan Speed (%)** to a speed from 0 to 100. In the slider settings, set the fan speed command topic. Set the same command topic on the increase and decrease buttons if you want to send 20-point changes to the fan. Keep the reading and command topics separate when your device exposes both."
+  }
+}
+]]></metadata>
+  
+
+  <defs>
+    <style>
+      .fan-text {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .fan-value-text {
+        font-size: 23px;
+        font-weight: 700;
+        fill: var(--ds-text, #f8fafc);
+        font-variant-numeric: tabular-nums;
+      }
+      .fan-caption-text {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        fill: var(--ds-textMuted, #94a3b8);
+      }
+      .fan-btn-hit {
+        cursor: pointer;
+      }
+      .fan-slider-hit {
+        cursor: pointer;
+      }
+    </style>
+
+    
+    <path id="fan-blade-shape" d="M -20.06 -4.22 C -37.05 -9.69, -45.03 -22.80, -39.33 -37.05 C -34.20 -49.59, -22.23 -56.77, -9.12 -56.32 C 1.71 -55.86, 4.79 -50.73, 1.60 -42.18 C -1.37 -34.20, -3.65 -27.13, -4.10 -20.06 A 20.5 20.5 0 0 0 -20.06 -4.22 Z"/>
+
+    
+    <linearGradient id="fan-blade-sheen" x1="8%" y1="8%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.22"/>
+    </linearGradient>
+
+    
+    <radialGradient id="fan-hub-sheen" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.24"/>
+    </radialGradient>
+
+    
+    <radialGradient id="fan-glow-grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e8f9" style="stop-color: var(--svg-fanColor, #67e8f9)" stop-opacity="0.72"/>
+      <stop offset="58%" stop-color="#67e8f9" style="stop-color: var(--svg-fanColor, #67e8f9)" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#67e8f9" style="stop-color: var(--svg-fanColor, #67e8f9)" stop-opacity="0"/>
+    </radialGradient>
+
+    
+    <radialGradient id="fan-well-grad" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.24"/>
+    </radialGradient>
+
+    <filter id="knob-shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  
+  <g id="fan-housing">
+    <circle id="fan-well-bg" cx="112" cy="108" r="67" fill="var(--ds-inset-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.5)" fill-opacity="var(--ds-inset-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <circle id="fan-well-shade" cx="112" cy="108" r="66" fill="url(#fan-well-grad)" pointer-events="none"/>
+    <circle id="fan-glow" cx="112" cy="108" r="64" fill="url(#fan-glow-grad)" opacity="0.27" pointer-events="none"/>
+  </g>
+
+  
+  <g id="speed-step-ticks" fill="var(--ds-textMuted, #94a3b8)" opacity="0.48" pointer-events="none">
+    <circle id="tick-0" cx="58.26" cy="161.74" r="1.7"/>
+    <circle id="tick-20" cx="36.94" cy="96.11" r="1.7"/>
+    <circle id="tick-40" cx="77.50" cy="40.28" r="1.7"/>
+    <circle id="tick-60" cx="146.50" cy="40.28" r="1.7"/>
+    <circle id="tick-80" cx="187.06" cy="96.11" r="1.7"/>
+    <circle id="tick-100" cx="165.74" cy="161.74" r="1.7"/>
+  </g>
+
+  
+  <g id="fan-blades-layer">
+    <g id="fan-rotor">
+      <g id="fan-blades-origin" transform="translate(112, 108)">
+        <g id="fan-blade-1" transform="rotate(0)">
+          <use href="#fan-blade-shape" fill="var(--svg-fanColor, #67e8f9)"/>
+          <use href="#fan-blade-shape" fill="url(#fan-blade-sheen)"/>
+        </g>
+        <g id="fan-blade-2" transform="rotate(90)">
+          <use href="#fan-blade-shape" fill="var(--svg-fanColor, #67e8f9)"/>
+          <use href="#fan-blade-shape" fill="url(#fan-blade-sheen)"/>
+        </g>
+        <g id="fan-blade-3" transform="rotate(180)">
+          <use href="#fan-blade-shape" fill="var(--svg-fanColor, #67e8f9)"/>
+          <use href="#fan-blade-shape" fill="url(#fan-blade-sheen)"/>
+        </g>
+        <g id="fan-blade-4" transform="rotate(270)">
+          <use href="#fan-blade-shape" fill="var(--svg-fanColor, #67e8f9)"/>
+          <use href="#fan-blade-shape" fill="url(#fan-blade-sheen)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  
+  <g id="fan-hub-active" pointer-events="none">
+    <circle id="fan-hub-base" cx="112" cy="108" r="15.8" fill="var(--svg-fanColor, #67e8f9)"/>
+    <circle id="fan-hub-highlight" cx="112" cy="108" r="15.8" fill="url(#fan-hub-sheen)"/>
+  </g>
+
+  
+  <g id="speed-slider-group">
+    
+    <path id="speed-slider-track" class="fan-slider-hit" d="M 48.36 171.64 A 90 90 0 1 1 175.64 171.64" fill="none" stroke="var(--ds-controlOff, #475569)" stroke-opacity="0.45" stroke-width="11" stroke-linecap="round"/>
+
+    
+    <path id="speed-slider-glow" d="M 48.36 171.64 A 90 90 0 1 1 175.64 171.64" fill="none" stroke="var(--svg-sliderColor, #22d3ee)" stroke-opacity="0.22" stroke-width="17" stroke-linecap="round" stroke-dasharray="424.12" stroke-dashoffset="169.65" pointer-events="none"/>
+
+    
+    <path id="speed-slider-fill" d="M 48.36 171.64 A 90 90 0 1 1 175.64 171.64" fill="none" stroke="var(--svg-sliderColor, #22d3ee)" stroke-width="11" stroke-linecap="round" stroke-dasharray="424.12" stroke-dashoffset="169.65" pointer-events="none"/>
+
+    
+    <g id="speed-slider-knob" transform="translate(152.86, 27.81)" filter="url(#knob-shadow)">
+      <circle id="speed-slider-knob-outer" cx="0" cy="0" r="9.5" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-sliderColor, #22d3ee)" stroke-width="2"/>
+      <circle id="speed-slider-knob-dot" cx="0" cy="0" r="3" fill="var(--svg-sliderColor, #22d3ee)"/>
+    </g>
+  </g>
+
+  
+  <g id="control-bar">
+    <rect id="control-bar-tray" x="10" y="194" width="204" height="58" rx="29" fill="var(--ds-panel-bg, #0F2E52)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.25)" style="rx:var(--ds-panel-radius, 29px);ry:var(--ds-panel-radius-y, 29px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+
+    
+    <g id="btn-minus-visual" pointer-events="none">
+      <circle id="btn-minus-bg" cx="39" cy="223" r="20" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.25)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <line id="btn-minus-icon" x1="32" y1="223" x2="46" y2="223" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.6)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    </g>
+    <rect id="btn-minus-hit" class="fan-btn-hit" x="14" y="198" width="50" height="50" rx="25" fill="transparent"/>
+
+    
+    <text id="speed-value" class="fan-text fan-value-text" font-family="var(--ds-font, Inter, sans-serif)" x="112" y="216" text-anchor="middle" dominant-baseline="central">60%</text>
+    <text id="speed-label" class="fan-text fan-caption-text" font-family="var(--ds-font, Inter, sans-serif)" x="112" y="238" text-anchor="middle" dominant-baseline="central">Fan Speed</text>
+
+    
+    <g id="btn-plus-visual" pointer-events="none">
+      <circle id="btn-plus-bg" cx="185" cy="223" r="20" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.25)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="btn-plus-icon" d="M 178 223 H 192 M 185 216 V 230" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.6)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    </g>
+    <rect id="btn-plus-hit" class="fan-btn-hit" x="160" y="198" width="50" height="50" rx="25" fill="transparent"/>
+  </g>
+</svg>

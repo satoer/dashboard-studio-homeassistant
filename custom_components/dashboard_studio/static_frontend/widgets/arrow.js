@@ -1,6 +1,6 @@
 class ArrowWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: "Arrow", label: "Arrow / Line", icon: "ph-arrow-right", category: "Graphics", color_dark: "hsl(20, 80%, 65%)", color_light: "hsl(20, 85%, 35%)", version: "2.3.1", date: "2026-11-02" };
+        return { shortName: "Arrow", label: "Arrow / Line", icon: "ph-arrow-right", category: "Graphics", color_dark: "hsl(20, 80%, 65%)", color_light: "hsl(20, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
     }
 
     static get globalSettings() {
@@ -637,10 +637,10 @@ class ArrowWidget extends BaseWidget {
             {
                 id: 'arr_style', title: 'Appearance', icon: 'ph-palette',
                 fields: [
-                    { key: 'mainColor', type: 'color', label: 'Main Color', cols: 3, defaultKey: 'arrowColMain' },
-                    { key: 'flowColor', type: 'color', label: 'Flow Color', cols: 3, defaultKey: 'arrowColFlow' },
-                    { key: 'reverseFlowColor', type: 'color', label: 'Reverse Flow Color', cols: 3, defaultKey: 'arrowColFlowRev' },
-                    { key: 'deactivatedColor', type: 'color', label: 'Deactivated Color', cols: 3, defaultKey: 'defaultDeactivatedColor', default: '@controlOff' },
+                    { key: 'mainColor', type: 'color', label: 'Main Color', cols: 6, defaultKey: 'arrowColMain' },
+                    { key: 'flowColor', type: 'color', label: 'Flow Color', cols: 6, defaultKey: 'arrowColFlow' },
+                    { key: 'reverseFlowColor', type: 'color', label: 'Reverse Flow Color', cols: 6, defaultKey: 'arrowColFlowRev' },
+                    { key: 'deactivatedColor', type: 'color', label: 'Deactivated Color', cols: 6, defaultKey: 'defaultDeactivatedColor', default: '@controlOff' },
                     { key: 'flowWidth', type: 'number', label: 'Flow Width (px)', cols: 6, defaultKey: 'arrowFlowWidth' },
                     { key: 'gradientWidth', type: 'number', min: 0, max: 100, label: 'Gradient Width (%)', cols: 6, defaultKey: 'arrowGradientWidth' }
                 ]

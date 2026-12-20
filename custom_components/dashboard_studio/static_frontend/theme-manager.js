@@ -19,8 +19,31 @@ const ThemeManager = {
     toggle: function () {
         const order = this.MODES;
         const idx = order.indexOf(this.mode);
-        this.mode = order[(idx < 0 ? 0 : idx + 1) % order.length];
+        const next = order[(idx < 0 ? 0 : idx + 1) % order.length];
+        if (typeof Dashboard !== "undefined" && typeof Dashboard.updateGlobal === "function"
+            && typeof MASTER_SETTINGS !== "undefined") {
+            Dashboard.updateGlobal({ editorAppearance: next }, true, false);
+            return;
+        }
+        this.mode = next;
         this.setCookie(this.COOKIE, this.mode, 365);
+        this.apply(true);
+    },
+
+    /**
+     * Apply the value already stored on MASTER_SETTINGS.
+     * User preferences are copied there first. The dashboard file is used when they are absent.
+     */
+    adoptStoredMode: function () {
+        if (typeof MASTER_SETTINGS === "undefined" || !MASTER_SETTINGS) return;
+        const mode = MASTER_SETTINGS.editorAppearance;
+        if (mode !== "light" && mode !== "dark" && mode !== "auto") return;
+        this.setCookie(this.COOKIE, mode, 365);
+        if (this.mode === mode) {
+            this.updateIcon();
+            return;
+        }
+        this.mode = mode;
         this.apply(true);
     },
 

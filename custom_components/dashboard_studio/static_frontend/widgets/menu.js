@@ -1,6 +1,6 @@
 class MenuWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Menu", shortName: "Menu", icon: "ph-list", category: "Layout", color_dark: "hsl(280, 80%, 65%)", color_light: "hsl(280, 85%, 35%)", version: "2.3.5", date: "2026-11-07" };
+        return { label: "Menu", shortName: "Menu", icon: "ph-list", category: "Layout", color_dark: "hsl(280, 80%, 65%)", color_light: "hsl(280, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
     }
 
     /** Keys for BaseWidget.getIconStyleSchema / applyIconStyleToElement (on state). */
@@ -1100,14 +1100,14 @@ class MenuWidget extends BaseWidget {
                         options: MenuWidget.labelHintOptions,
                         hint: 'Shows the full menu item label in a browser tooltip on hover. When Label Is Truncated applies only when the text is cut off with an ellipsis or clipped by the layout.'
                     },
-                    { key: 'menuItemWidth', type: 'number', label: 'Menu Item Width (px, 0 = Auto)', cols: 3, min: 0, default: 0 },
-                    { key: 'menuItemHeight', type: 'number', label: 'Menu Item Height (px, 0 = Auto)', cols: 3, min: 0, default: 0 },
-                    { key: 'itemSpacing', type: 'number', label: 'Item Spacing (px)', cols: 3, defaultKey: 'menuItemSpacing' },
-                    { key: 'itemCornerRadius', type: 'number', label: 'Item Corner Radius', cols: 3, defaultKey: 'menuItemRadius' },
-                    { key: 'itemBgOn', type: 'color', label: 'Item Background (On)', cols: 3, defaultKey: 'menuItemBgOn' },
-                    { key: 'itemBgOnOpacity', type: 'number', min: 0, max: 100, label: 'Opacity', cols: 3, defaultKey: 'menuItemBgOnOpacity' },
-                    { key: 'itemBgOff', type: 'color', label: 'Item Background (Off)', cols: 3, defaultKey: 'menuItemBgOff' },
-                    { key: 'itemBgOffOpacity', type: 'number', min: 0, max: 100, label: 'Opacity', cols: 3, defaultKey: 'menuItemBgOffOpacity' },
+                    { key: 'menuItemWidth', type: 'number', label: 'Menu Item Width (px, 0 = Auto)', cols: 6, min: 0, default: 0 },
+                    { key: 'menuItemHeight', type: 'number', label: 'Menu Item Height (px, 0 = Auto)', cols: 6, min: 0, default: 0 },
+                    { key: 'itemSpacing', type: 'number', label: 'Item Spacing (px)', cols: 6, defaultKey: 'menuItemSpacing' },
+                    { key: 'itemCornerRadius', type: 'number', label: 'Item Corner Radius', cols: 6, defaultKey: 'menuItemRadius' },
+                    { key: 'itemBgOn', type: 'color', label: 'Item Background (On)', cols: 6, defaultKey: 'menuItemBgOn' },
+                    { key: 'itemBgOnOpacity', type: 'number', min: 0, max: 100, label: 'Opacity', cols: 6, defaultKey: 'menuItemBgOnOpacity' },
+                    { key: 'itemBgOff', type: 'color', label: 'Item Background (Off)', cols: 6, defaultKey: 'menuItemBgOff' },
+                    { key: 'itemBgOffOpacity', type: 'number', min: 0, max: 100, label: 'Opacity', cols: 6, defaultKey: 'menuItemBgOffOpacity' },
                     { key: 'itemBgHover', type: 'color', label: 'Item Background (Hover)', cols: 4, defaultKey: 'menuItemBgHover' },
                     { key: 'itemBgHoverOpacity', type: 'number', min: 0, max: 100, label: 'Opacity', cols: 4, defaultKey: 'menuItemBgHoverOpacity' },
                     { key: 'itemBlur', type: 'number', min: 0, label: 'Background Blur', cols: 4, defaultKey: 'menuItemBlur' },

@@ -1,0 +1,785 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 12 412 222.5">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "EV Charger & Car SOC Monitor",
+    "author": "Dashboard Studio",
+    "description": "Wide minimalist EV silhouette paired with a wallbox charger, animated energy flow cable, live SOC bar with draggable charge-limit slider, EVSE operating state badge, live kW/range readouts, and +/- amperage step controls.",
+    "tags": [
+      "ev",
+      "charger",
+      "wallbox",
+      "energy",
+      "soc",
+      "car"
+    ],
+    "categories": [
+      "Energy",
+      "EV & Mobility"
+    ]
+  },
+  "colors": [
+    {
+      "id": "chargingColor",
+      "label": "Charging / Cable Color",
+      "default": "@accentSoft",
+      "basic": true
+    },
+    {
+      "id": "socColor",
+      "label": "Battery SOC Fill",
+      "default": "@success",
+      "basic": true
+    },
+    {
+      "id": "completeColor",
+      "label": "Complete State Color",
+      "default": "@success",
+      "basic": false
+    },
+    {
+      "id": "pluggedColor",
+      "label": "Plugged In Color",
+      "default": "@iconMuted",
+      "basic": false
+    },
+    {
+      "id": "faultColor",
+      "label": "Fault State Color",
+      "default": "@danger",
+      "basic": true
+    },
+    {
+      "id": "carColor",
+      "label": "Vehicle Body Color",
+      "default": "@surface",
+      "basic": true
+    },
+    {
+      "id": "trackColor",
+      "label": "Track & Cable Base",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "battery",
+      "title": "Battery & Range",
+      "icon": "ph-battery-charging",
+      "basic": true
+    },
+    {
+      "id": "charger",
+      "title": "Charger Status",
+      "icon": "ph-lightning",
+      "basic": true
+    },
+    {
+      "id": "controls",
+      "title": "Current Limit",
+      "icon": "ph-sliders",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "soc",
+      "section": "battery",
+      "type": "number",
+      "label": "State of Charge (%)",
+      "default": 72,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "chargeLimit",
+      "section": "battery",
+      "type": "number",
+      "label": "Charge Limit (%)",
+      "default": 80,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "estRange",
+      "section": "battery",
+      "type": "number",
+      "label": "Estimated Range",
+      "default": 342,
+      "basic": true,
+      "min": 0,
+      "max": 999,
+      "step": 1
+    },
+    {
+      "id": "distanceUnit",
+      "section": "battery",
+      "type": "select",
+      "label": "Range Unit",
+      "default": "km",
+      "basic": false,
+      "options": [
+        {
+          "value": "km",
+          "text": "Kilometers (km)"
+        },
+        {
+          "value": "mi",
+          "text": "Miles (mi)"
+        }
+      ]
+    },
+    {
+      "id": "powerKw",
+      "section": "charger",
+      "type": "number",
+      "label": "Charging Power (kW)",
+      "default": 11,
+      "basic": true,
+      "min": 0,
+      "max": 350,
+      "step": 0.1
+    },
+    {
+      "id": "chargerState",
+      "section": "charger",
+      "type": "select",
+      "label": "EVSE Operating State",
+      "default": "charging",
+      "basic": true,
+      "options": [
+        {
+          "value": "charging",
+          "text": "Charging"
+        },
+        {
+          "value": "plugged",
+          "text": "Plugged In"
+        },
+        {
+          "value": "complete",
+          "text": "Complete"
+        },
+        {
+          "value": "fault",
+          "text": "Fault"
+        }
+      ]
+    },
+    {
+      "id": "ampLimit",
+      "section": "controls",
+      "type": "number",
+      "label": "Amperage Limit (A)",
+      "default": 16,
+      "basic": true,
+      "min": 6,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "id": "labelTarget",
+      "section": "labels",
+      "type": "text",
+      "label": "Target Caption",
+      "default": "TARGET",
+      "basic": false
+    },
+    {
+      "id": "labelPower",
+      "section": "labels",
+      "type": "text",
+      "label": "Power Caption",
+      "default": "POWER",
+      "basic": true
+    },
+    {
+      "id": "labelRange",
+      "section": "labels",
+      "type": "text",
+      "label": "Range Caption",
+      "default": "RANGE",
+      "basic": true
+    },
+    {
+      "id": "labelLimit",
+      "section": "labels",
+      "type": "text",
+      "label": "Limit Caption",
+      "default": "LIMIT",
+      "basic": false
+    },
+    {
+      "id": "labelCharging",
+      "section": "labels",
+      "type": "text",
+      "label": "Charging Status",
+      "default": "Charging",
+      "basic": true
+    },
+    {
+      "id": "labelPlugged",
+      "section": "labels",
+      "type": "text",
+      "label": "Plugged In Status",
+      "default": "Plugged In",
+      "basic": false
+    },
+    {
+      "id": "labelComplete",
+      "section": "labels",
+      "type": "text",
+      "label": "Complete Status",
+      "default": "Complete",
+      "basic": false
+    },
+    {
+      "id": "labelFault",
+      "section": "labels",
+      "type": "text",
+      "label": "Fault Status",
+      "default": "Fault",
+      "basic": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "ampDown",
+      "section": "controls",
+      "label": "Decrease Current (-1 A)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "ampLimit",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -1,
+      "stepMin": 6,
+      "stepMax": 32
+    },
+    {
+      "id": "ampUp",
+      "section": "controls",
+      "label": "Increase Current (+1 A)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "ampLimit",
+      "defaultTopic": "",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 1,
+      "stepMin": 6,
+      "stepMax": 32
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "state-badge-charging",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "charging"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "state-badge-plugged",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "plugged"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-complete",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "complete"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "state-badge-fault",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "wallbox-led-charging",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "charging"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "wallbox-led-plugged",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "plugged"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "wallbox-led-complete",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "complete"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "wallbox-led-fault",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "port-ring-charging",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "charging"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "port-ring-plugged",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "plugged"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "port-ring-complete",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "complete"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "port-ring-fault",
+      "type": "state",
+      "input": "chargerState",
+      "values": [
+        "fault"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "unit-range-km",
+      "type": "state",
+      "input": "distanceUnit",
+      "values": [
+        "km"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "unit-range-mi",
+      "type": "state",
+      "input": "distanceUnit",
+      "values": [
+        "mi"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "cable-flow",
+      "type": "flow",
+      "input": "powerKw",
+      "maxValue": 22,
+      "deadband": 0.1,
+      "dash": "7 7",
+      "speed": 2.2,
+      "reverse": false
+    },
+    {
+      "target": "cable-flow-wrap",
+      "type": "opacity",
+      "input": "powerKw",
+      "min": 0,
+      "max": 0.2,
+      "minOpacity": 0,
+      "maxOpacity": 1
+    },
+    {
+      "target": "soc-bar-fill",
+      "type": "progress",
+      "mode": "fill",
+      "direction": "right",
+      "input": "soc",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "car-pack-fill",
+      "type": "progress",
+      "mode": "fill",
+      "direction": "right",
+      "input": "soc",
+      "min": 0,
+      "max": 100,
+      "reverse": false
+    },
+    {
+      "target": "limit-slider-track",
+      "type": "slider",
+      "input": "chargeLimit",
+      "knob": "limit-slider-knob",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 24
+    },
+    {
+      "target": "soc-text",
+      "type": "text",
+      "input": "soc",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "limit-text",
+      "type": "text",
+      "input": "chargeLimit",
+      "prefix": "",
+      "suffix": "%",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "end"
+    },
+    {
+      "target": "power-text",
+      "type": "text",
+      "input": "powerKw",
+      "prefix": "",
+      "suffix": " kW",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "range-text-km",
+      "type": "text",
+      "input": "estRange",
+      "prefix": "",
+      "suffix": " km",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "range-text-mi",
+      "type": "text",
+      "input": "estRange",
+      "prefix": "",
+      "suffix": " mi",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "amp-text",
+      "type": "text",
+      "input": "ampLimit",
+      "prefix": "",
+      "suffix": " A",
+      "decimals": 0,
+      "keepTrailingZeros": false,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "hit-amp-minus",
+      "type": "action",
+      "action": "ampDown"
+    },
+    {
+      "target": "hit-amp-plus",
+      "type": "action",
+      "action": "ampUp"
+    },
+    {
+      "target": "limit-label",
+      "type": "text",
+      "input": "labelTarget",
+      "anchor": "end",
+      "maxWidth": 74
+    },
+    {
+      "target": "power-label",
+      "type": "text",
+      "input": "labelPower",
+      "anchor": "middle",
+      "maxWidth": 76
+    },
+    {
+      "target": "range-label",
+      "type": "text",
+      "input": "labelRange",
+      "anchor": "middle",
+      "maxWidth": 76
+    },
+    {
+      "target": "amp-label",
+      "type": "text",
+      "input": "labelLimit",
+      "anchor": "middle",
+      "maxWidth": 76
+    },
+    {
+      "target": "label-charging",
+      "type": "text",
+      "input": "labelCharging",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-plugged",
+      "type": "text",
+      "input": "labelPlugged",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-complete",
+      "type": "text",
+      "input": "labelComplete",
+      "anchor": "start",
+      "maxWidth": 68
+    },
+    {
+      "target": "label-fault",
+      "type": "text",
+      "input": "labelFault",
+      "anchor": "start",
+      "maxWidth": 68
+    }
+  ],
+  "setup": {
+    "instructions": "Connect **State of Charge** and **Charge Limit** as percentages. Set the range unit to match your data and send charging power in kW. Divide watts by `1000` first.\n\nUse `charging`, `plugged`, `complete` or `fault` for **EVSE Operating State**. To enable controls, assign command topics to the charge limit slider and both current buttons. Keep the actual limits linked to charger feedback."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <style>
+      .ds-txt {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .ds-num {
+        font-family: var(--ds-font, Inter, sans-serif);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .ds-clickable {
+        cursor: pointer;
+      }
+    </style>
+    <filter id="knob-shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="soc-bar-clip">
+      <rect x="14" y="158" width="392" height="10" rx="5"/>
+    </clipPath>
+    <clipPath id="car-pack-clip">
+      <rect x="216" y="114" width="108" height="6" rx="3"/>
+    </clipPath>
+  </defs>
+
+  
+  <g id="header-readouts">
+    <text id="limit-label" class="ds-txt" x="298" y="17" text-anchor="end" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">TARGET</text>
+    <text id="limit-text" class="ds-num" x="298" y="33" text-anchor="end" dominant-baseline="central" font-size="16" font-weight="600" fill="var(--ds-text, #f8fafc)">80%</text>
+    <line id="header-divider" x1="310" y1="12" x2="310" y2="40" stroke="var(--ds-divider-color, #1E3A5F)" stroke-width="var(--ds-divider-width, 1.2)" stroke-opacity="var(--ds-divider-opacity, 1)"/>
+    <text id="soc-text" class="ds-num" x="408" y="26" text-anchor="end" dominant-baseline="central" font-size="32" font-weight="700" letter-spacing="-0.8" fill="var(--ds-text, #f8fafc)">72%</text>
+  </g>
+
+  
+  <g id="state-badge-fault">
+    <rect id="pill-fault" x="14" y="14" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-faultColor, #ef4444)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-fault" d="M 31 20.5 L 36.8 31.2 L 25.2 31.2 Z" fill="none" stroke="var(--svg-faultColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.5)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+    <line id="icon-fault-bar" x1="31" y1="24.2" x2="31" y2="27.8" stroke="var(--svg-faultColor, #ef4444)" stroke-width="var(--ds-icon-stroke-width, 1.5)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <circle id="icon-fault-dot" cx="31" cy="29.7" r="0.8" fill="var(--svg-faultColor, #ef4444)"/>
+    <text id="label-fault" class="ds-txt" x="45" y="27" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Fault</text>
+  </g>
+
+  <g id="state-badge-complete">
+    <rect id="pill-complete" x="14" y="14" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-completeColor, #22c55e)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle id="icon-complete-ring" cx="31" cy="27" r="5.5" fill="none" stroke="var(--svg-completeColor, #22c55e)" stroke-width="var(--ds-icon-stroke-width, 1.5)"/>
+    <path id="icon-complete-check" d="M 28.4 27.1 L 30.3 29 L 33.8 25.1" fill="none" stroke="var(--svg-completeColor, #22c55e)" stroke-width="var(--ds-icon-stroke-width, 1.6)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)"/>
+    <text id="label-complete" class="ds-txt" x="45" y="27" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Complete</text>
+  </g>
+
+  <g id="state-badge-plugged">
+    <rect id="pill-plugged" x="14" y="14" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-pluggedColor, #94a3b8)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <circle id="icon-plugged-ring" cx="31" cy="27" r="4.8" fill="none" stroke="var(--svg-pluggedColor, #94a3b8)" stroke-width="var(--ds-icon-stroke-width, 1.5)"/>
+    <circle id="icon-plugged-dot" cx="31" cy="27" r="2" fill="var(--svg-pluggedColor, #94a3b8)"/>
+    <text id="label-plugged" class="ds-txt" x="45" y="27" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Plugged In</text>
+  </g>
+
+  <g id="state-badge-charging">
+    <rect id="pill-charging" x="14" y="14" width="122" height="26" rx="13" fill="var(--ds-inset-bg, #010E26)" stroke="var(--svg-chargingColor, #22d3ee)" stroke-width="1.35" fill-opacity="var(--ds-inset-opacity, 1)" style="rx:var(--ds-inset-radius, 6px);ry:var(--ds-inset-radius-y, 6px)"/>
+    <path id="icon-charging" d="M 32.2 20.5 L 26.8 27.6 L 30.6 27.6 L 29.8 33.5 L 35.2 26.4 L 31.4 26.4 Z" fill="var(--svg-chargingColor, #22d3ee)"/>
+    <text id="label-charging" class="ds-txt" x="45" y="27" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Charging</text>
+  </g>
+
+  
+  <g id="wallbox-unit">
+    <rect id="wallbox-body" x="14" y="60" width="48" height="74" rx="12" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+    <rect id="wallbox-face" x="21" y="68" width="34" height="58" rx="7" fill="var(--svg-carColor, #0F2E52)" fill-opacity="0.55" stroke="var(--ds-border, #1E3A5F)" stroke-width="1"/>
+    <circle id="wallbox-socket" cx="38" cy="115" r="4.5" fill="none" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.3" stroke-opacity="0.65"/>
+    <rect id="wallbox-port" x="62" y="108" width="6" height="12" rx="2" fill="var(--ds-borderAccent, #1A3869)"/>
+
+    
+    <rect id="wallbox-led-fault" x="35" y="77" width="6" height="26" rx="3" fill="var(--svg-faultColor, #ef4444)"/>
+    <rect id="wallbox-led-complete" x="35" y="77" width="6" height="26" rx="3" fill="var(--svg-completeColor, #22c55e)"/>
+    <rect id="wallbox-led-plugged" x="35" y="77" width="6" height="26" rx="3" fill="var(--svg-pluggedColor, #94a3b8)"/>
+    <rect id="wallbox-led-charging" x="35" y="77" width="6" height="26" rx="3" fill="var(--svg-chargingColor, #22d3ee)"/>
+  </g>
+
+  
+  <g id="charging-cable">
+    <path id="cable-bg" d="M 68 114 C 92 114, 90 136, 114 136 C 132 136, 136 112, 147 102" fill="none" stroke="var(--svg-trackColor, #475569)" stroke-width="4.5" stroke-linecap="round"/>
+    <g id="cable-flow-wrap">
+      <path id="cable-flow" d="M 68 114 C 92 114, 90 136, 114 136 C 132 136, 136 112, 147 102" fill="none" stroke="var(--svg-chargingColor, #22d3ee)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="7 7"/>
+    </g>
+  </g>
+
+  
+  <g id="ev-vehicle">
+    <line id="car-ground" x1="126" y1="142" x2="408" y2="142" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.5" stroke-linecap="round"/>
+
+    
+    <path id="car-body" d="M 166 125 L 145 123 C 138 122, 135 116, 136 108 L 139 95 C 141 88, 152 82, 168 75 C 192 64, 218 59, 250 59 C 280 59, 304 68, 326 84 C 348 86, 376 89, 396 96 C 404 99, 407 107, 405 116 C 404 122, 398 125, 389 125 L 374 125 A 22 22 0 0 0 330 125 L 210 125 A 22 22 0 0 0 166 125 Z" fill="var(--svg-carColor, #0F2E52)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.6" stroke-linejoin="round"/>
+
+    
+    <path id="car-canopy" d="M 176 84 C 198 71, 224 66, 252 66 C 276 66, 296 73, 314 85 C 286 87, 224 88, 176 84 Z" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-border, #1E3A5F)" stroke-width="1"/>
+
+    
+    <path id="car-shoulder-line" d="M 166 101 Q 268 97 378 100" fill="none" stroke="var(--ds-border, #1E3A5F)" stroke-width="1" stroke-opacity="0.75"/>
+    <line id="car-taillight" x1="138" y1="97" x2="147" y2="97" stroke="var(--ds-danger, #ef4444)" stroke-width="2.5" stroke-linecap="round"/>
+    <line id="car-headlight" x1="389" y1="98" x2="401" y2="101" stroke="var(--ds-text, #f8fafc)" stroke-width="2.5" stroke-linecap="round"/>
+
+    
+    <rect id="car-pack-bg" x="216" y="114" width="108" height="6" rx="3" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-border, #1E3A5F)" stroke-width="0.8"/>
+    <rect id="car-pack-fill" x="216" y="114" width="108" height="6" fill="var(--svg-socColor, #22c55e)" clip-path="url(#car-pack-clip)"/>
+
+    
+    <circle id="port-ring-fault" cx="149" cy="102" r="4.2" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-faultColor, #ef4444)" stroke-width="1.6"/>
+    <circle id="port-ring-complete" cx="149" cy="102" r="4.2" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-completeColor, #22c55e)" stroke-width="1.6"/>
+    <circle id="port-ring-plugged" cx="149" cy="102" r="4.2" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-pluggedColor, #94a3b8)" stroke-width="1.6"/>
+    <circle id="port-ring-charging" cx="149" cy="102" r="4.2" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-chargingColor, #22d3ee)" stroke-width="1.6"/>
+
+    
+    <g id="wheel-rear">
+      <circle id="wheel-rear-tire" cx="188" cy="124" r="17" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="2"/>
+      <circle id="wheel-rear-rim" cx="188" cy="124" r="10.2" fill="none" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.5"/>
+      <circle id="wheel-rear-hub" cx="188" cy="124" r="3" fill="var(--ds-textMuted, #94a3b8)"/>
+    </g>
+    <g id="wheel-front">
+      <circle id="wheel-front-tire" cx="352" cy="124" r="17" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="2"/>
+      <circle id="wheel-front-rim" cx="352" cy="124" r="10.2" fill="none" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.5"/>
+      <circle id="wheel-front-hub" cx="352" cy="124" r="3" fill="var(--ds-textMuted, #94a3b8)"/>
+    </g>
+  </g>
+
+  
+  <g id="soc-bar-group">
+    <rect id="soc-bar-track" x="14" y="158" width="392" height="10" rx="5" fill="var(--svg-trackColor, #475569)" fill-opacity="0.45"/>
+    <rect id="soc-bar-fill" x="14" y="158" width="392" height="10" fill="var(--svg-socColor, #22c55e)" clip-path="url(#soc-bar-clip)"/>
+
+    
+    <line id="soc-tick-25" x1="112" y1="158" x2="112" y2="168" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.2" stroke-opacity="0.55"/>
+    <line id="soc-tick-50" x1="210" y1="158" x2="210" y2="168" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.2" stroke-opacity="0.55"/>
+    <line id="soc-tick-75" x1="308" y1="158" x2="308" y2="168" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="1.2" stroke-opacity="0.55"/>
+
+    
+    <path id="limit-slider-track" class="ds-clickable" d="M 14 163 L 406 163" fill="none" stroke="transparent" stroke-width="24"/>
+    <g id="limit-slider-knob" class="ds-clickable" transform="translate(327.6, 163)" filter="url(#knob-shadow)">
+      <rect id="limit-knob-pill" x="-4.5" y="-10" width="9" height="20" rx="4.5" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-chargingColor, #22d3ee)" stroke-width="2"/>
+    </g>
+  </g>
+
+  
+  <g id="bottom-modules">
+    
+    <rect id="card-power" x="14" y="186" width="114" height="48" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.25)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="power-label" class="ds-txt" x="71" y="199" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">POWER</text>
+    <text id="power-text" class="ds-num" x="71" y="219" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="var(--ds-text, #f8fafc)">11.0 kW</text>
+
+    
+    <rect id="card-range" x="138" y="186" width="106" height="48" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.25)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="range-label" class="ds-txt" x="191" y="199" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">RANGE</text>
+
+    <g id="unit-range-mi">
+      <text id="range-text-mi" class="ds-num" x="191" y="219" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="var(--ds-text, #f8fafc)">212 mi</text>
+    </g>
+
+    <g id="unit-range-km">
+      <text id="range-text-km" class="ds-num" x="191" y="219" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="var(--ds-text, #f8fafc)">342 km</text>
+    </g>
+
+    
+    <rect id="card-amps" x="254" y="186" width="152" height="48" rx="12" fill="var(--ds-panel-bg, #010E26)" stroke="var(--ds-panel-border, #1E3A5F)" stroke-width="var(--ds-panel-border-width, 1.25)" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill-opacity="var(--ds-panel-opacity, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="amp-label" class="ds-txt" x="330" y="199" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="var(--ds-textMuted, #94a3b8)">LIMIT</text>
+    <text id="amp-text" class="ds-num" x="330" y="219" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="var(--ds-text, #f8fafc)">16 A</text>
+
+    
+    <circle id="btn-amp-minus-bg" cx="278" cy="210" r="15" fill="var(--ds-button-bg, #0F2E52)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+    <line id="btn-amp-minus-glyph" x1="272.5" y1="210" x2="283.5" y2="210" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+
+    
+    <circle id="btn-amp-plus-bg" cx="382" cy="210" r="15" fill="var(--ds-button-bg, #0F2E52)" stroke="var(--ds-button-border, #1A3869)" stroke-width="var(--ds-button-border-width, 1.3)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+    <line id="btn-amp-plus-h" x1="376.5" y1="210" x2="387.5" y2="210" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <line id="btn-amp-plus-v" x1="382" y1="204.5" x2="382" y2="215.5" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+
+    
+    <rect id="hit-amp-minus" class="ds-clickable" x="258" y="190" width="40" height="40" rx="15" fill="transparent"/>
+    <rect id="hit-amp-plus" class="ds-clickable" x="362" y="190" width="40" height="40" rx="15" fill="transparent"/>
+  </g>
+</svg>

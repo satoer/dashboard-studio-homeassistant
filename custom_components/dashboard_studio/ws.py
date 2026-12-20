@@ -6,7 +6,7 @@ import json
 import uuid
 
 from aiohttp import WSMsgType, web
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http import KEY_HASS, HomeAssistantView
 
 from .const import WS_PATH
 from .http_views import async_user_from_token
@@ -35,7 +35,7 @@ class DashboardStudioWsView(HomeAssistantView):
     requires_auth = False
 
     async def get(self, request: web.Request) -> web.WebSocketResponse:
-        hass = request.app["hass"]
+        hass = request.app[KEY_HASS]
         socket = web.WebSocketResponse(heartbeat=30, max_msg_size=50 * 1024 * 1024)
         await socket.prepare(request)
         await socket.send_json({"type": "auth_required"})
@@ -54,12 +54,8 @@ class DashboardStudioWsView(HomeAssistantView):
                     await socket.send_json({"type": "auth_invalid", "message": "Authenticate first"})
                     continue
                 token_str = str(body.get("access_token") or "")
-                runtime = get_runtime(hass)
-                if runtime is not None and getattr(runtime, "session_token", None) and token_str == runtime.session_token:
-                    user = "session"
-                else:
-                    user = await async_user_from_token(hass, token_str)
-                if user is None or (isinstance(user, object) and hasattr(user, "is_active") and not user.is_active):
+                user = await async_user_from_token(hass, token_str)
+                if user is None or not user.is_active:
                     await socket.send_json({"type": "auth_invalid", "message": "Invalid token"})
                     await socket.close()
                     return socket

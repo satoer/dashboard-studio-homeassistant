@@ -293,7 +293,7 @@
 
                 var hint = document.createElement('p');
                 hint.className = 'gp-pick-hint';
-                hint.textContent = 'Check topics to plot as graphs. Unchecked topics in this graph are removed. Set the color and friendly name for each graph below.';
+                hint.textContent = 'Click a card to include that value. Click it again to clear it. Shift-click selects the cards in between. A value you clear is removed from this graph. Set the color and friendly name for each graph below.';
                 topBar.appendChild(hint);
 
                 var search = document.createElement('input');
@@ -363,6 +363,16 @@
                 s2Wrap.appendChild(s2Grid);
                 scroll.appendChild(s2Wrap);
 
+                var anchorRecord = null;
+                function orderedVisible() {
+                    var all = graphList.concat(streamList);
+                    var out = [];
+                    for (var i = 0; i < all.length; i++) {
+                        if (all[i] && all[i].el && all[i].el.style.display !== 'none') out.push(all[i]);
+                    }
+                    return out;
+                }
+
                 function createCard(record) {
                     var card = document.createElement('div');
                     card.className = 'gp-pick-card' + (record.checked ? ' is-selected' : '');
@@ -390,6 +400,7 @@
                     badge.appendChild(dot);
                     badge.appendChild(valSpan);
                     thumbWrap.appendChild(badge);
+                    if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(thumbWrap);
                     card.appendChild(thumbWrap);
 
                     // Card meta: Inline Editable Name + Topic Subtitle
@@ -422,16 +433,6 @@
                     var leftFoot = document.createElement('div');
                     leftFoot.className = 'gp-foot-left';
 
-                    var box = document.createElement('input');
-                    box.type = 'checkbox';
-                    box.className = 'ds-checkbox';
-                    box.checked = record.checked;
-                    box.title = record.inGraph ? 'In this graph' : 'Add to this graph';
-                    box.setAttribute('aria-label', record.name);
-                    box.addEventListener('click', function (e) { e.stopPropagation(); });
-                    box.addEventListener('change', function () { setChecked(box.checked); });
-                    leftFoot.appendChild(box);
-
                     if (record.inGraph) {
                         var inBadge = document.createElement('span');
                         inBadge.className = 'gp-in-graph-badge';
@@ -450,7 +451,6 @@
 
                     record.el = card;
                     record.canvas = canvas;
-                    record.box = box;
                     record.valSpan = valSpan;
                     record.dot = dot;
 
@@ -489,12 +489,30 @@
 
                     function setChecked(next) {
                         record.checked = next === true;
-                        box.checked = record.checked;
                         card.classList.toggle('is-selected', record.checked);
                         card.setAttribute('aria-checked', record.checked ? 'true' : 'false');
                     }
-                    card.addEventListener('click', function () {
+                    card.addEventListener('click', function (event) {
+                        if (event.target && event.target.closest && event.target.closest('input, button, .gp-color-mount')) return;
+                        var ordered = orderedVisible();
+                        var index = ordered.indexOf(record);
+                        if (typeof DsCardCheck !== 'undefined' && index >= 0) {
+                            DsCardCheck.handleToggle(event, ordered, index, function (item) {
+                                return !!(item && item.checked);
+                            }, function (item, on) {
+                                if (!item) return;
+                                item.checked = on === true;
+                                if (item.el) {
+                                    item.el.classList.toggle('is-selected', item.checked);
+                                    item.el.setAttribute('aria-checked', item.checked ? 'true' : 'false');
+                                }
+                            }, ordered.indexOf(anchorRecord), function (next) {
+                                anchorRecord = ordered[next] || null;
+                            });
+                            return;
+                        }
                         setChecked(!record.checked);
+                        anchorRecord = record;
                     });
 
                     renderThumb();

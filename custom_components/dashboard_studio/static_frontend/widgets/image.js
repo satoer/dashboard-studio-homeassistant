@@ -1,6 +1,6 @@
 class ImageWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Image", shortName: "Image", icon: "ph-image", category: "Graphics", color_dark: "hsl(30, 80%, 65%)", color_light: "hsl(30, 85%, 35%)", version: "2.3.5", date: "2026-11-07" };
+        return { label: "Image", shortName: "Image", icon: "ph-image", category: "Graphics", color_dark: "hsl(30, 80%, 65%)", color_light: "hsl(30, 85%, 35%)", version: "3.0.0", date: "2026-12-14" };
     }
 
     static get IMAGE_LABEL_LEGACY_TYPO_KEYS() {
@@ -514,6 +514,10 @@ class ImageWidget extends BaseWidget {
     }
 
     _handlePrimaryImageLoad() {
+        if (!this.e || !this.e.img) {
+            this._clearRefreshInFlight();
+            return;
+        }
         if (!this._activeSwapProbe) {
             this._lastUrlImageLoadAt = Date.now();
             this._clearRefreshInFlight();
@@ -650,7 +654,7 @@ class ImageWidget extends BaseWidget {
     }
 
     _cancelContentSwap() {
-        if (typeof WidgetAnimations !== 'undefined' && typeof WidgetAnimations.cancelTargetSwap === 'function') {
+        if (this.e && typeof WidgetAnimations !== 'undefined' && typeof WidgetAnimations.cancelTargetSwap === 'function') {
             if (this.e.imgInner) WidgetAnimations.cancelTargetSwap(this.e.imgInner);
             if (this.e.svgInner) WidgetAnimations.cancelTargetSwap(this.e.svgInner);
         }
@@ -659,6 +663,7 @@ class ImageWidget extends BaseWidget {
     }
 
     _maybeAnimatedSetSrc(src) {
+        if (!this.e || !this.e.img) return;
         if (!this._shouldAnimateContent() || (this.config.sourceType || 'url') !== 'url') {
             this._preparePrimaryImageLoad();
             this._lastAppliedUrl = src;
@@ -671,6 +676,7 @@ class ImageWidget extends BaseWidget {
     _animateUrlSwap(newSrc) {
         const slot = this.getAnimationSlot('content');
         if (!slot || !slot.target) {
+            if (!this.e || !this.e.img) return;
             this._preparePrimaryImageLoad();
             this._lastAppliedUrl = newSrc;
             this.e.img.src = newSrc;
@@ -689,7 +695,8 @@ class ImageWidget extends BaseWidget {
         this._pendingProbe = probe;
 
         const commitSwap = function () {
-            if (widget._pendingProbe !== probe) {
+            if (widget._pendingProbe !== probe || !widget.e) {
+                if (widget._pendingProbe === probe) widget._pendingProbe = null;
                 probe.onload = null;
                 probe.onerror = null;
                 probe.src = '';
@@ -1271,6 +1278,11 @@ class ImageWidget extends BaseWidget {
     }
 
     onRemove() {
+        if (this.e && this.e.img) {
+            this.e.img.onload = null;
+            this.e.img.onerror = null;
+            this.e.img.removeAttribute('src');
+        }
         if (this._pendingProbe) {
             this._pendingProbe.onload = null;
             this._pendingProbe.onerror = null;
@@ -1280,6 +1292,7 @@ class ImageWidget extends BaseWidget {
         this._cancelContentSwap();
         this._blobLoadGen = (this._blobLoadGen || 0) + 1;
         this._stopLiveRefreshTimer();
+        this._clearRefreshInFlight();
         this._releaseAllBlobs();
         this._cachedLiveRefreshSig = undefined;
         this._loadedSourceUrl = undefined;

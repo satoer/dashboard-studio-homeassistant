@@ -260,12 +260,6 @@ const QuickToolbar = {
     },
 
     _addAssetButtons: function (grid) {
-        grid.appendChild(this._makeButton('media', 'Image Gallery', 'ph-images-square', function () {
-            if (typeof ImageGallery !== 'undefined' && ImageGallery.open) ImageGallery.open();
-        }));
-        grid.appendChild(this._makeButton('audio', 'Audio Gallery', 'ph-music-notes', function () {
-            if (typeof AudioGallery !== 'undefined' && AudioGallery.open) AudioGallery.open();
-        }));
         grid.appendChild(this._makeButton('saveHomey', 'Save to Homey', 'ph-cloud-arrow-up', function () {
             if (typeof ServerFileManager !== 'undefined') ServerFileManager.open('dashboards', 'save');
         }));
@@ -410,8 +404,8 @@ const QuickToolbar = {
 
         const groupIcon = groupBtn.querySelector('i');
         if (isGroupOpen) {
-            groupBtn.title = 'Remove the selected widgets from this open group';
-            groupBtn.setAttribute('aria-label', 'Remove From Group');
+            groupBtn.title = 'Take the selected widgets out of this open group. They stay on the canvas.';
+            groupBtn.setAttribute('aria-label', 'Detach');
             if (groupIcon) groupIcon.className = 'ph-bold ph-arrow-bend-up-left';
         } else {
             groupBtn.title = 'Create a new group, or add widgets to an existing group in the same selection';
@@ -435,18 +429,11 @@ const QuickToolbar = {
         const ui = (window.APP_CONFIG && window.APP_CONFIG.ui) ? window.APP_CONFIG.ui : {};
         const platformDriver = typeof MASTER_SETTINGS !== 'undefined' && MASTER_SETTINGS ? String(MASTER_SETTINGS.dataDriver || '').toLowerCase() : '';
         const activeDriver = typeof DataDriverRegistry !== 'undefined' && DataDriverRegistry.getType ? String(DataDriverRegistry.getType() || '').toLowerCase() : '';
-        const platformHomey = platformDriver === 'homey' || platformDriver === 'homeassistant';
-        const activeHomey = typeof DataDriverRegistry !== 'undefined' && DataDriverRegistry.getType
-            ? (activeDriver === 'homey' || activeDriver === 'homeassistant')
-            : false;
-        const showGallery = platformHomey || activeHomey;
         const driver = typeof DataDriverRegistry !== 'undefined' ? DataDriverRegistry.get() : null;
         const supportsStorage = driver ? !!driver.supportsFileStorage : false;
         const showServer = supportsStorage && !!ui.showServerButtons;
         const showLocal = ui.showLocalButtons !== false;
 
-        this._setBtnHidden('media', !showGallery);
-        this._setBtnHidden('audio', !showGallery);
         this._setBtnHidden('saveHomey', !showServer);
         this._setBtnHidden('loadHomey', !showServer);
         const isHa = platformDriver === 'homeassistant' || activeDriver === 'homeassistant';
@@ -1328,16 +1315,26 @@ const QuickToolbar = {
         heading.className = 'ds-editor-menu-header quick-toolbar-flyout-heading';
         heading.textContent = 'Insert Widget';
         fly.appendChild(heading);
-        const sortedTypes = Object.keys(WidgetRegistry.widgets).sort(function (a, b) {
+        const visibleTypes = Object.keys(WidgetRegistry.widgets).filter(function (type) {
+            return !(typeof Dashboard !== 'undefined' && Dashboard.isWidgetHidden(type));
+        });
+        const byLabelAsc = function (a, b) {
             const wClassA = WidgetRegistry.widgets[a];
             const wClassB = WidgetRegistry.widgets[b];
             const labelA = (wClassA.metadata && wClassA.metadata.label ? wClassA.metadata.label : a).toLowerCase();
             const labelB = (wClassB.metadata && wClassB.metadata.label ? wClassB.metadata.label : b).toLowerCase();
             return labelA.localeCompare(labelB);
-        });
+        };
+        const normalTypes = visibleTypes.filter(function (type) {
+            const meta = WidgetRegistry.widgets[type] && WidgetRegistry.widgets[type].metadata;
+            return !(meta && meta.menuPlacement === 'bottom');
+        }).sort(byLabelAsc);
+        const bottomTypes = visibleTypes.filter(function (type) {
+            const meta = WidgetRegistry.widgets[type] && WidgetRegistry.widgets[type].metadata;
+            return !!(meta && meta.menuPlacement === 'bottom');
+        }).sort(byLabelAsc);
         const self = this;
-        sortedTypes.forEach(function (type) {
-            if (typeof Dashboard !== 'undefined' && Dashboard.isWidgetHidden(type)) return;
+        const appendItem = function (type) {
             const wClass = WidgetRegistry.widgets[type];
             const meta = wClass.metadata || { label: type };
             const item = document.createElement('button');
@@ -1357,7 +1354,15 @@ const QuickToolbar = {
                 }
             });
             fly.appendChild(item);
-        });
+        };
+        normalTypes.forEach(appendItem);
+        if (normalTypes.length > 0 && bottomTypes.length > 0) {
+            const sep = document.createElement('div');
+            sep.className = 'ds-editor-menu-divider';
+            sep.setAttribute('role', 'separator');
+            fly.appendChild(sep);
+        }
+        bottomTypes.forEach(appendItem);
         document.body.appendChild(fly);
         this._flyout = fly;
         this._flyoutOpen = true;

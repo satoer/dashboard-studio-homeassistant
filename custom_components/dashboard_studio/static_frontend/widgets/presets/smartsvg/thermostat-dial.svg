@@ -1,0 +1,585 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12.75 14.25 294.75 291.25">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Round Thermostat Dial",
+    "author": "Dashboard Studio",
+    "description": "Round thermostat dial with 270-degree arc slider, 0.5-degree +/- step controls, HVAC operating state badge (Heating, Cooling, Idle), switchable °C/°F units with matching temperature ranges, and customizable colors.",
+    "categories": [],
+    "tags": [
+      "thermostat",
+      "climate",
+      "hvac",
+      "temperature",
+      "slider"
+    ]
+  },
+  "colors": [
+    {
+      "id": "arcColor",
+      "label": "Active Arc Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "heatingColor",
+      "label": "Heating Color",
+      "default": "@warning",
+      "basic": true
+    },
+    {
+      "id": "coolingColor",
+      "label": "Cooling Color",
+      "default": "@accentSoft",
+      "basic": true
+    },
+    {
+      "id": "idleColor",
+      "label": "Idle Color",
+      "default": "@iconMuted",
+      "basic": true
+    },
+    {
+      "id": "dialColor",
+      "label": "Dial Face Color",
+      "default": "@surface",
+      "basic": false
+    },
+    {
+      "id": "trackColor",
+      "label": "Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "temperature",
+      "title": "Temperature",
+      "icon": "ph-thermometer",
+      "basic": true
+    },
+    {
+      "id": "mode",
+      "title": "HVAC State & Units",
+      "icon": "ph-sliders",
+      "basic": true
+    },
+    {
+      "id": "controls",
+      "title": "Step Controls",
+      "icon": "ph-plus-minus",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "targetTemp",
+      "section": "temperature",
+      "type": "number",
+      "label": "Set Temperature",
+      "default": 21,
+      "basic": true,
+      "min": 5,
+      "max": 95,
+      "step": 0.5
+    },
+    {
+      "id": "currentTemp",
+      "section": "temperature",
+      "type": "number",
+      "label": "Current Temperature",
+      "default": 19.5,
+      "basic": true,
+      "min": -40,
+      "max": 120,
+      "step": 0.1
+    },
+    {
+      "id": "hvacMode",
+      "section": "mode",
+      "type": "select",
+      "label": "Operating State",
+      "default": "heating",
+      "basic": true,
+      "options": [
+        {
+          "value": "heating",
+          "text": "Heating"
+        },
+        {
+          "value": "cooling",
+          "text": "Cooling"
+        },
+        {
+          "value": "idle",
+          "text": "Idle"
+        }
+      ]
+    },
+    {
+      "id": "unit",
+      "section": "mode",
+      "type": "select",
+      "label": "Temperature Unit & Range",
+      "default": "C",
+      "basic": true,
+      "options": [
+        {
+          "value": "C",
+          "text": "°C (5° – 35°)"
+        },
+        {
+          "value": "F",
+          "text": "°F (40° – 95°)"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "tempDownC",
+      "section": "controls",
+      "label": "Decrease Temp (-0.5 °C)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": -0.5,
+      "stepMin": 5,
+      "stepMax": 35
+    },
+    {
+      "id": "tempUpC",
+      "section": "controls",
+      "label": "Increase Temp (+0.5 °C)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": true,
+      "stepDelta": 0.5,
+      "stepMin": 5,
+      "stepMax": 35
+    },
+    {
+      "id": "tempDownF",
+      "section": "controls",
+      "label": "Decrease Temp (-0.5 °F)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": false,
+      "stepDelta": -0.5,
+      "stepMin": 40,
+      "stepMax": 95
+    },
+    {
+      "id": "tempUpF",
+      "section": "controls",
+      "label": "Increase Temp (+0.5 °F)",
+      "mode": "topic",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "defaultConfirm": false,
+      "basic": false,
+      "stepDelta": 0.5,
+      "stepMin": 40,
+      "stepMax": 95
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "unit-layer-c",
+      "type": "state",
+      "input": "unit",
+      "values": [
+        "C"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "unit-layer-f",
+      "type": "state",
+      "input": "unit",
+      "values": [
+        "F"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "mode-ring-heating",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "heating"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "mode-ring-cooling",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "cooling"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "mode-ring-idle",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "idle"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "mode-badge-heating",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "heating"
+      ],
+      "isDefault": true
+    },
+    {
+      "target": "mode-badge-cooling",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "cooling"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "mode-badge-idle",
+      "type": "state",
+      "input": "hvacMode",
+      "values": [
+        "idle"
+      ],
+      "isDefault": false
+    },
+    {
+      "target": "arc-progress-c",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "targetTemp",
+      "min": 5,
+      "max": 35,
+      "reverse": false
+    },
+    {
+      "target": "slider-track-c",
+      "type": "slider",
+      "input": "targetTemp",
+      "knob": "slider-knob-c",
+      "min": 5,
+      "max": 35,
+      "step": 0.5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 32
+    },
+    {
+      "target": "current-marker-c",
+      "type": "rotate",
+      "input": "currentTemp",
+      "min": 5,
+      "max": 35,
+      "from": -135,
+      "to": 135,
+      "pivot": [
+        160,
+        160
+      ]
+    },
+    {
+      "target": "target-temp-c",
+      "type": "text",
+      "input": "targetTemp",
+      "prefix": "",
+      "suffix": " °C",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "current-temp-c",
+      "type": "text",
+      "input": "currentTemp",
+      "prefix": "",
+      "suffix": " °C",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "hit-minus-c",
+      "type": "action",
+      "action": "tempDownC"
+    },
+    {
+      "target": "hit-plus-c",
+      "type": "action",
+      "action": "tempUpC"
+    },
+    {
+      "target": "arc-progress-f",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "targetTemp",
+      "min": 40,
+      "max": 95,
+      "reverse": false
+    },
+    {
+      "target": "slider-track-f",
+      "type": "slider",
+      "input": "targetTemp",
+      "knob": "slider-knob-f",
+      "min": 40,
+      "max": 95,
+      "step": 0.5,
+      "reverse": false,
+      "sendMode": "release",
+      "hitWidth": 32
+    },
+    {
+      "target": "current-marker-f",
+      "type": "rotate",
+      "input": "currentTemp",
+      "min": 40,
+      "max": 95,
+      "from": -135,
+      "to": 135,
+      "pivot": [
+        160,
+        160
+      ]
+    },
+    {
+      "target": "target-temp-f",
+      "type": "text",
+      "input": "targetTemp",
+      "prefix": "",
+      "suffix": " °F",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "current-temp-f",
+      "type": "text",
+      "input": "currentTemp",
+      "prefix": "",
+      "suffix": " °F",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "abbreviate": false,
+      "anchor": "middle"
+    },
+    {
+      "target": "hit-minus-f",
+      "type": "action",
+      "action": "tempDownF"
+    },
+    {
+      "target": "hit-plus-f",
+      "type": "action",
+      "action": "tempUpF"
+    }
+  ],
+  "repeaters": [],
+  "setup": {
+    "instructions": "This thermostat widget works best if you make the container fully round by increasing the \"Corner Radius\" in the \"container style\" slide out to a large number."
+  }
+}
+]]></metadata>
+
+  <defs>
+    <style>
+      .ds-txt {
+        font-family: var(--ds-font, Inter, sans-serif);
+        user-select: none;
+      }
+      .ds-num {
+        font-family: var(--ds-font, Inter, sans-serif);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .ds-clickable {
+        cursor: pointer;
+      }
+    </style>
+    <filter id="knob-shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="well-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  
+  <g id="dial-chassis">
+    
+    
+  </g>
+
+  
+  <g id="dial-ticks" stroke-linecap="round">
+    
+    <g id="dial-ticks-major" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.8" stroke-opacity="0.7">
+      <line id="tick-135" x1="87.17" y1="232.83" x2="80.80" y2="239.20"/>
+      <line id="tick-180" x1="57.00" y1="160.00" x2="48.00" y2="160.00"/>
+      <line id="tick-225" x1="87.17" y1="87.17" x2="80.80" y2="80.80"/>
+      <line id="tick-270" x1="160.00" y1="57.00" x2="160.00" y2="48.00"/>
+      <line id="tick-315" x1="232.83" y1="87.17" x2="239.20" y2="80.80"/>
+      <line id="tick-360" x1="263.00" y1="160.00" x2="272.00" y2="160.00"/>
+      <line id="tick-405" x1="232.83" y1="232.83" x2="239.20" y2="239.20"/>
+    </g>
+    
+    <g id="dial-ticks-minor" stroke="var(--ds-textMuted, #94a3b8)" stroke-width="1.2" stroke-opacity="0.38">
+      <line id="tick-150" x1="68.20" y1="213.00" x2="63.87" y2="215.50"/>
+      <line id="tick-165" x1="57.61" y1="187.43" x2="52.78" y2="188.73"/>
+      <line id="tick-195" x1="57.61" y1="132.57" x2="52.78" y2="131.27"/>
+      <line id="tick-210" x1="68.20" y1="107.00" x2="63.87" y2="104.50"/>
+      <line id="tick-240" x1="107.00" y1="68.20" x2="104.50" y2="63.87"/>
+      <line id="tick-255" x1="132.57" y1="57.61" x2="131.27" y2="52.78"/>
+      <line id="tick-285" x1="187.43" y1="57.61" x2="188.73" y2="52.78"/>
+      <line id="tick-300" x1="213.00" y1="68.20" x2="215.50" y2="63.87"/>
+      <line id="tick-330" x1="251.80" y1="107.00" x2="256.13" y2="104.50"/>
+      <line id="tick-345" x1="262.39" y1="132.57" x2="267.22" y2="131.27"/>
+      <line id="tick-375" x1="262.39" y1="187.43" x2="267.22" y2="188.73"/>
+      <line id="tick-390" x1="251.80" y1="213.00" x2="256.13" y2="215.50"/>
+    </g>
+  </g>
+
+  
+  <path id="arc-track-bg" d="M 69.49 250.51 A 128 128 0 1 1 250.51 250.51" fill="none" stroke="var(--svg-trackColor, #475569)" stroke-width="16" stroke-linecap="round"/>
+
+  
+  <g id="dial-center-well">
+    <circle id="dial-inner-well" cx="160" cy="160" r="97" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.5" filter="url(#well-shadow)"/>
+    <line id="center-divider" x1="114" y1="180" x2="206" y2="180" stroke="var(--ds-border, #1E3A5F)" stroke-width="1"/>
+    <text id="current-temp-label" class="ds-txt" x="160" y="194" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" letter-spacing="1.4" fill="var(--ds-textMuted, #94a3b8)">CURRENT</text>
+  </g>
+
+  
+  <circle id="mode-ring-idle" cx="160" cy="160" r="93" fill="none" stroke="var(--svg-idleColor, #64748b)" stroke-width="2.5"/>
+  <circle id="mode-ring-cooling" cx="160" cy="160" r="93" fill="none" stroke="var(--svg-coolingColor, #22d3ee)" stroke-width="2.5"/>
+  <circle id="mode-ring-heating" cx="160" cy="160" r="93" fill="none" stroke="var(--svg-heatingColor, #f59e0b)" stroke-width="2.5"/>
+
+  
+  <g id="mode-badge-idle">
+    <rect id="mode-pill-idle" x="112" y="92" width="96" height="24" rx="12" fill="var(--svg-dialColor, #0F2E52)" stroke="var(--svg-idleColor, #64748b)" stroke-width="1.25"/>
+    <circle id="icon-idle-ring" cx="143" cy="104" r="4.5" fill="none" stroke="var(--svg-idleColor, #64748b)" stroke-width="1.5"/>
+    <circle id="icon-idle-dot" cx="143" cy="104" r="1.8" fill="var(--svg-idleColor, #64748b)"/>
+    <text id="mode-text-idle" class="ds-txt" x="153" y="104" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Idle</text>
+  </g>
+
+  <g id="mode-badge-cooling">
+    <rect id="mode-pill-cooling" x="112" y="92" width="96" height="24" rx="12" fill="var(--svg-dialColor, #0F2E52)" stroke="var(--svg-coolingColor, #22d3ee)" stroke-width="1.25"/>
+    <g id="icon-cooling" stroke="var(--svg-coolingColor, #22d3ee)" stroke-width="1.35" stroke-linecap="round" fill="none">
+      <line x1="132" y1="98.2" x2="132" y2="109.8"/>
+      <line x1="127" y1="101.1" x2="137" y2="106.9"/>
+      <line x1="127" y1="106.9" x2="137" y2="101.1"/>
+      <path d="M 130.2 99.6 L 132 101.2 L 133.8 99.6"/>
+      <path d="M 130.2 108.4 L 132 106.8 L 133.8 108.4"/>
+    </g>
+    <text id="mode-text-cooling" class="ds-txt" x="143" y="104" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Cooling</text>
+  </g>
+
+  <g id="mode-badge-heating">
+    <rect id="mode-pill-heating" x="112" y="92" width="96" height="24" rx="12" fill="var(--svg-dialColor, #0F2E52)" stroke="var(--svg-heatingColor, #f59e0b)" stroke-width="1.25"/>
+    <path id="icon-heating" d="M 132.2 98 C 132.2 98 136.6 101.5 136.6 105.2 C 136.6 107.9 134.6 110 132 110 C 129.4 110 127.4 107.9 127.4 105.2 C 127.4 103.4 128.4 102 129.4 101 C 129.3 102.2 130 103 130.6 103.2 C 130.4 101.4 131.1 99.5 132.2 98 Z" fill="var(--svg-heatingColor, #f59e0b)"/>
+    <text id="mode-text-heating" class="ds-txt" x="143" y="104" text-anchor="start" dominant-baseline="central" font-size="11.5" font-weight="600" fill="var(--ds-onSurface, #f8fafc)">Heating</text>
+  </g>
+
+  
+  <g id="step-buttons-visual">
+    <circle id="btn-minus-bg" cx="132" cy="284" r="20" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+    <line id="btn-minus-glyph" x1="125" y1="284" x2="139" y2="284" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
+
+    <circle id="btn-plus-bg" cx="188" cy="284" r="20" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
+    <line id="btn-plus-glyph-h" x1="181" y1="284" x2="195" y2="284" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
+    <line id="btn-plus-glyph-v" x1="188" y1="277" x2="188" y2="291" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  
+  <g id="unit-layer-f">
+    <path id="arc-progress-f" d="M 69.49 250.51 A 128 128 0 1 1 250.51 250.51" fill="none" stroke="var(--svg-arcColor, #67e8f9)" stroke-width="16" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="281.49"/>
+
+    <g id="current-marker-f" transform="rotate(-4.5 160 160)">
+      <polygon id="current-marker-shape-f" points="160,43 151,61 169,61" fill="var(--ds-text, #f8fafc)"/>
+    </g>
+
+    <rect id="min-label-bg-f" x="74" y="264" width="28" height="16" rx="4" fill="var(--svg-dialColor, #0F2E52)"/>
+    <text id="min-label-f" class="ds-num" x="88" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">40°</text>
+
+    <rect id="max-label-bg-f" x="218" y="264" width="28" height="16" rx="4" fill="var(--svg-dialColor, #0F2E52)"/>
+    <text id="max-label-f" class="ds-num" x="232" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">95°</text>
+
+    <rect id="target-bg-f" x="82" y="128" width="156" height="44" fill="var(--ds-surfaceAlt, #010E26)"/>
+    <text id="target-temp-f" class="ds-num" x="160" y="150" text-anchor="middle" dominant-baseline="central" font-size="36" font-weight="700" letter-spacing="-0.8" fill="var(--ds-text, #f8fafc)">69.5 °F</text>
+
+    <rect id="current-bg-f" x="108" y="202" width="104" height="24" fill="var(--ds-surfaceAlt, #010E26)"/>
+    <text id="current-temp-f" class="ds-num" x="160" y="213" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="var(--ds-text, #f8fafc)">67.1 °F</text>
+
+    <path id="slider-track-f" class="ds-clickable" d="M 69.49 250.51 A 128 128 0 1 1 250.51 250.51" fill="none" stroke="transparent" stroke-width="32" stroke-linecap="round"/>
+
+    <g id="slider-knob-f" class="ds-clickable" transform="translate(180.02, 33.58)" filter="url(#knob-shadow)">
+      <circle id="knob-outer-f" cx="0" cy="0" r="12" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-arcColor, #67e8f9)" stroke-width="3"/>
+      <circle id="knob-inner-f" cx="0" cy="0" r="3.5" fill="var(--svg-arcColor, #67e8f9)"/>
+    </g>
+
+    <rect id="hit-minus-f" class="ds-clickable" x="112" y="264" width="40" height="40" rx="20" fill="transparent"/>
+    <rect id="hit-plus-f" class="ds-clickable" x="168" y="264" width="40" height="40" rx="20" fill="transparent"/>
+  </g>
+
+  
+  <g id="unit-layer-c">
+    <path id="arc-progress-c" d="M 69.49 250.51 A 128 128 0 1 1 250.51 250.51" fill="none" stroke="var(--svg-arcColor, #67e8f9)" stroke-width="16" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="281.49"/>
+
+    <g id="current-marker-c" transform="rotate(-4.5 160 160)">
+      <polygon id="current-marker-shape-c" points="160,43 151,61 169,61" fill="var(--ds-text, #f8fafc)"/>
+    </g>
+
+    
+    <text id="min-label-c" class="ds-num" x="88" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">5°</text>
+
+    
+    <text id="max-label-c" class="ds-num" x="232" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" fill="var(--ds-textMuted, #94a3b8)">35°</text>
+
+    <rect id="target-bg-c" x="82" y="128" width="156" height="44" fill="var(--ds-surfaceAlt, #010E26)"/>
+    <text id="target-temp-c" class="ds-num" x="160" y="150" text-anchor="middle" dominant-baseline="central" font-size="36" font-weight="700" letter-spacing="-0.8" fill="var(--ds-text, #f8fafc)">21.0 °C</text>
+
+    <rect id="current-bg-c" x="108" y="202" width="104" height="24" fill="var(--ds-surfaceAlt, #010E26)"/>
+    <text id="current-temp-c" class="ds-num" x="160" y="213" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="var(--ds-text, #f8fafc)">19.5 °C</text>
+
+    <path id="slider-track-c" class="ds-clickable" d="M 69.49 250.51 A 128 128 0 1 1 250.51 250.51" fill="none" stroke="transparent" stroke-width="32" stroke-linecap="round"/>
+
+    <g id="slider-knob-c" class="ds-clickable" transform="translate(180.02, 33.58)" filter="url(#knob-shadow)">
+      <circle id="knob-outer-c" cx="0" cy="0" r="12" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-arcColor, #67e8f9)" stroke-width="3"/>
+      <circle id="knob-inner-c" cx="0" cy="0" r="3.5" fill="var(--svg-arcColor, #67e8f9)"/>
+    </g>
+
+    <rect id="hit-minus-c" class="ds-clickable" x="112" y="264" width="40" height="40" rx="20" fill="transparent"/>
+    <rect id="hit-plus-c" class="ds-clickable" x="168" y="264" width="40" height="40" rx="20" fill="transparent"/>
+  </g>
+</svg>

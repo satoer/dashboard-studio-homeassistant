@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27.5 16.5 165 209.75">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Smart Blinds Control",
+    "author": "Dashboard Studio",
+    "description": "Window blind visual fill level with Up and Down step buttons and live closed percentage.",
+    "tags": [
+      "blinds",
+      "shades",
+      "window",
+      "cover"
+    ],
+    "categories": [
+      "Covers & Blinds",
+      "Rooms"
+    ]
+  },
+  "colors": [
+    {
+      "id": "slatColor",
+      "label": "Blinds Color",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "frameColor",
+      "label": "Window Frame",
+      "default": "@borderAccent",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "blinds",
+      "title": "Blinds Position",
+      "icon": "ph-arrows-vertical",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "closedPct",
+      "section": "blinds",
+      "type": "number",
+      "label": "Closed (%)",
+      "default": 45,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "basic": true
+    },
+    {
+      "id": "artworkOnly",
+      "section": "blinds",
+      "type": "boolean",
+      "label": "Blinds Only (Full Size)",
+      "default": false,
+      "basic": true
+    },
+    {
+      "id": "windowName",
+      "section": "labels",
+      "type": "text",
+      "label": "Window Name",
+      "default": "LIVING WINDOW",
+      "basic": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "moveUp",
+      "section": "blinds",
+      "label": "Open More (-25%)",
+      "actionType": "step",
+      "targetInput": "closedPct",
+      "stepDelta": -25,
+      "stepMin": 0,
+      "stepMax": 100,
+      "basic": true
+    },
+    {
+      "id": "moveDown",
+      "section": "blinds",
+      "label": "Close More (+25%)",
+      "actionType": "step",
+      "targetInput": "closedPct",
+      "stepDelta": 25,
+      "stepMin": 0,
+      "stepMax": 100,
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "blinds-slats",
+      "type": "progress",
+      "mode": "fill",
+      "direction": "down",
+      "input": "closedPct",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "target": "blinds-drag-track",
+      "type": "slider",
+      "input": "closedPct",
+      "knob": "blinds-handle",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 144
+    },
+    {
+      "target": "pct-text",
+      "type": "text",
+      "input": "closedPct",
+      "decimals": 0,
+      "suffix": "%",
+      "anchor": "middle"
+    },
+    {
+      "target": "title-text",
+      "type": "text",
+      "input": "windowName",
+      "anchor": "middle"
+    },
+    {
+      "target": "btn-up",
+      "type": "action",
+      "action": "moveUp"
+    },
+    {
+      "target": "btn-down",
+      "type": "action",
+      "action": "moveDown"
+    },
+    {
+      "target": "cover-controls",
+      "type": "visibility",
+      "input": "artworkOnly",
+      "invert": true,
+      "hiddenViewBox": "36 16 148 152"
+    }
+  ],
+  "setup": {
+    "instructions": "This widget expects **Closed (%)**. Use `0` for fully open and `100` for fully closed. If your device reports how far the blinds are open, apply `100 - value` to its reading and reverse the outgoing values as well. Each button changes the target by 25 percentage points.\n\nDrag the blind up to open it or down to close it. Turn on **Blinds Only (Full Size)** to hide the controls and keep dragging the artwork."
+  }
+}
+]]></metadata>
+  <defs>
+    <clipPath id="blind-area"><rect x="38" y="18" width="144" height="148" /></clipPath>
+  </defs>
+
+  <rect id="window-frame" x="38" y="18" width="144" height="148" rx="12" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-frameColor, #1A3869)" stroke-width="3" />
+  <line id="window-mullion-v" x1="110" y1="22" x2="110" y2="162" stroke="var(--ds-border, #1E3A5F)" stroke-width="2" />
+  <line id="window-mullion-h" x1="42" y1="92" x2="178" y2="92" stroke="var(--ds-border, #1E3A5F)" stroke-width="2" />
+
+  <g id="blinds-slats">
+    <rect id="slat-bg" x="42" y="22" width="136" height="140" rx="8" fill="var(--svg-slatColor, #67e8f9)" opacity="0.88" />
+    <g id="slat-lines" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="2" opacity="0.45">
+      <line id="sl-1" x1="44" y1="36" x2="176" y2="36" />
+      <line id="sl-2" x1="44" y1="50" x2="176" y2="50" />
+      <line id="sl-3" x1="44" y1="64" x2="176" y2="64" />
+      <line id="sl-4" x1="44" y1="78" x2="176" y2="78" />
+      <line id="sl-5" x1="44" y1="92" x2="176" y2="92" />
+      <line id="sl-6" x1="44" y1="106" x2="176" y2="106" />
+      <line id="sl-7" x1="44" y1="120" x2="176" y2="120" />
+      <line id="sl-8" x1="44" y1="134" x2="176" y2="134" />
+      <line id="sl-9" x1="44" y1="148" x2="176" y2="148" />
+    </g>
+  </g>
+
+  <g clip-path="url(#blind-area)">
+    <path id="blinds-drag-track" d="M 110 26 L 110 158" fill="none" stroke="transparent" stroke-width="2" />
+    <g id="blinds-handle">
+      <rect id="blinds-bar" x="54" y="22" width="112" height="8" rx="4" fill="var(--ds-surface, #0F2E52)" stroke="var(--svg-slatColor, #67e8f9)" stroke-width="1.8" />
+      <line id="blinds-grip" x1="94" y1="26" x2="126" y2="26" stroke="var(--svg-slatColor, #67e8f9)" stroke-width="2.2" stroke-linecap="round" />
+    </g>
+  </g>
+
+  <g id="cover-controls">
+    <text id="pct-text" x="110" y="204" fill="var(--ds-text, #f8fafc)" font-size="22" font-weight="700" text-anchor="middle" font-family="var(--ds-font, Inter, sans-serif)">45%</text>
+    <text id="title-text" x="110" y="226" fill="var(--ds-textMuted, #94a3b8)" font-size="10.5" font-weight="700" text-anchor="middle" letter-spacing="0.8" font-family="var(--ds-font, Inter, sans-serif)">LIVING WINDOW</text>
+
+    <g id="btn-up">
+      <circle id="btn-up-bg" cx="46" cy="200" r="18" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1E3A5F)" stroke-width="var(--ds-button-border-width, 1.5)"  stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="btn-up-chev" d="M 39 203 L 46 195 L 53 203" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.4)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+    </g>
+    <g id="btn-down">
+      <circle id="btn-down-bg" cx="174" cy="200" r="18" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1E3A5F)" stroke-width="var(--ds-button-border-width, 1.5)"  stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+      <path id="btn-down-chev" d="M 167 197 L 174 205 L 181 197" fill="none" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.4)" stroke-linecap="var(--ds-icon-linecap, round)" stroke-linejoin="var(--ds-icon-linejoin, round)" />
+    </g>
+  </g>
+
+</svg>

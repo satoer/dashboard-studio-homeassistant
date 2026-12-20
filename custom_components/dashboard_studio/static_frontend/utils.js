@@ -1214,8 +1214,40 @@ var DialogDragManager = (function () {
 window.DialogDragManager = DialogDragManager;
 
 /**
+ * Shared card check for multi-select galleries.
+ * Click toggles a card. Shift-click adds every card from the anchor through the clicked card.
+ */
+var DsCardCheck = {
+    mount: function (host) {
+        if (!host) return null;
+        var check = document.createElement('span');
+        check.className = 'ds-card-check';
+        check.setAttribute('aria-hidden', 'true');
+        check.innerHTML = '<i class="ph-bold ph-check"></i>';
+        host.appendChild(check);
+        return check;
+    },
+
+    handleToggle: function (event, items, index, isOn, setOn, anchor, setAnchor) {
+        if (!items || typeof isOn !== 'function' || typeof setOn !== 'function') return;
+        if (index < 0 || index >= items.length) return;
+        var useRange = event && event.shiftKey && anchor >= 0 && anchor < items.length;
+        if (useRange) {
+            var start = anchor < index ? anchor : index;
+            var end = anchor < index ? index : anchor;
+            for (var i = start; i <= end; i++) setOn(items[i], true);
+            return;
+        }
+        setOn(items[index], !isOn(items[index]));
+        if (typeof setAnchor === 'function') setAnchor(index);
+    }
+};
+
+window.DsCardCheck = DsCardCheck;
+
+/**
  * Shared selection helper for Image and Audio galleries.
- * Handles single-select, Ctrl/Cmd-select, and Shift-range select with persistent anchor.
+ * Click toggles a file. Shift-click adds the range from the anchor. Other selected files stay selected.
  */
 var GallerySelection = {
     updateUi: function (gallery) {
@@ -1259,7 +1291,6 @@ var GallerySelection = {
 
         var anchor = typeof gallery.lastAnchorIndex === 'number' ? gallery.lastAnchorIndex : -1;
         if (anchor < 0 || anchor >= visible.length) {
-            gallery.selected.clear();
             if (!filterFn || filterFn(end)) {
                 gallery.selected.add(end.name);
             }
@@ -1271,7 +1302,6 @@ var GallerySelection = {
         var startIdx = Math.min(anchor, endIndex);
         var endIdx = Math.max(anchor, endIndex);
 
-        gallery.selected.clear();
         for (var i = startIdx; i <= endIdx; i++) {
             var file = visible[i];
             if (file && (!filterFn || filterFn(file))) {
@@ -1304,17 +1334,19 @@ var GallerySelection = {
         if (!gallery || !event) return;
         if (filterFn && !filterFn(name)) return;
 
-        if (event.shiftKey) {
-            GallerySelection.selectRange(gallery, index, filterFn);
-            return;
-        }
-
-        if (event.ctrlKey || event.metaKey) {
-            GallerySelection.toggleOne(gallery, name, index, filterFn);
-            return;
-        }
-
-        GallerySelection.selectSingle(gallery, name, index, filterFn);
+        var visible = (typeof gallery.getVisibleFiles === 'function') ? (gallery.getVisibleFiles() || []) : [];
+        var anchor = typeof gallery.lastAnchorIndex === 'number' ? gallery.lastAnchorIndex : -1;
+        DsCardCheck.handleToggle(event, visible, index, function (file) {
+            return !!(file && gallery.selected.has(file.name));
+        }, function (file, on) {
+            if (!file) return;
+            if (filterFn && !filterFn(file)) return;
+            if (on) gallery.selected.add(file.name);
+            else gallery.selected.delete(file.name);
+        }, anchor, function (next) {
+            gallery.lastAnchorIndex = next;
+        });
+        GallerySelection.updateUi(gallery);
     }
 };
 
@@ -2694,14 +2726,22 @@ const LabelHint = {
             || element.scrollHeight > element.clientHeight + 1;
     },
 
+    _handoffOverflowToFlyout: function (hover, text, visible) {
+        return typeof EditorTooltip !== 'undefined'
+            && typeof EditorTooltip.noteOverflowText === 'function'
+            && EditorTooltip.noteOverflowText(hover, text, visible);
+    },
+
     syncTruncatedHint: function (measureEl, hoverEl, labelText) {
         const hover = hoverEl || measureEl;
         const text = String(labelText == null ? '' : labelText).trim();
         if (!hover || !text) {
-            if (hover) hover.removeAttribute('title');
+            if (hover && !LabelHint._handoffOverflowToFlyout(hover, '', false)) hover.removeAttribute('title');
             return;
         }
-        if (LabelHint.isTruncated(measureEl || hover)) hover.title = text;
+        const show = LabelHint.isTruncated(measureEl || hover);
+        if (LabelHint._handoffOverflowToFlyout(hover, text, show)) return;
+        if (show) hover.title = text;
         else hover.removeAttribute('title');
     },
 
@@ -2757,7 +2797,7 @@ const LabelHint = {
             return;
         }
         if (normalized === 'always') {
-            hoverEl.title = text;
+            if (!LabelHint._handoffOverflowToFlyout(hoverEl, text, true)) hoverEl.title = text;
             return;
         }
         LabelHint.clear(hoverEl);

@@ -14,6 +14,21 @@ const HomeyTopicAlias = {
     HA_EVENTS: 'homeassistant/event/',
     HA_INSIGHTS: 'homeassistant/insight/',
     LEGACY_MOOD: 'mood-',
+    RELATIVE_EVENTS: '/event/',
+
+    // Only drivers that own the event namespace opt in. Leading slashes can
+    // be literal parts of MQTT topics, so never strip them generically.
+    eventRoot: function () {
+        var driver = typeof DataDriverRegistry !== 'undefined' && DataDriverRegistry.get();
+        return driver && driver.eventTopicRoot || null;
+    },
+
+    resolveEvent: function (topic, root) {
+        if (typeof topic !== 'string' || topic.indexOf(this.RELATIVE_EVENTS) !== 0 ||
+                topic.length === this.RELATIVE_EVENTS.length) return null;
+        root = root || this.eventRoot();
+        return root ? root + topic.slice(this.RELATIVE_EVENTS.length) : null;
+    },
 
     /** Canonical topic to its legacy name, or null when the topic has no legacy form. */
     legacyOf: function (topic) {
@@ -36,14 +51,20 @@ const HomeyTopicAlias = {
 
     /** Legacy topic to its canonical name, or null when the topic does not look like a legacy Homey topic. */
     canonicalOf: function (topic) {
-        if (!topic || typeof topic !== 'string' || topic.indexOf('homey/') === 0 || topic.indexOf('homeassistant/') === 0) return null;
+        if (!topic || typeof topic !== 'string') return null;
+        // Hide the old Home Assistant transport alias in the topic picker.
+        if (topic.indexOf(this.EVENTS) === 0 && this.eventRoot() === this.HA_EVENTS) {
+            return this.HA_EVENTS + topic.slice(this.EVENTS.length);
+        }
+        if (topic.indexOf('homey/') === 0 || topic.indexOf('homeassistant/') === 0) return null;
+        if (topic.indexOf(this.RELATIVE_EVENTS) === 0) return this.resolveEvent(topic);
         if (topic.indexOf(this.LEGACY_MOOD) === 0 && topic.slice(-4) === '/set') {
             return this.MOODS + topic.slice(this.LEGACY_MOOD.length);
         }
         if (topic.slice(-6) === '/start' || topic.slice(-8) === '/enabled') return this.FLOWS + topic;
         if (topic.slice(-6) === '/value' && topic.indexOf('/') === topic.length - 6) return this.VARIABLES + topic;
 
-        if (topic.indexOf('event/') === 0) return 'homey/' + topic;
+        if (topic.indexOf('event/') === 0) return (this.eventRoot() || this.EVENTS) + topic.slice(6);
         if (topic.indexOf('insight/') === 0) return 'homey/' + topic;
         if (topic.indexOf('variables/') === 0) return 'homey/' + topic;
         if (topic.indexOf('flows/') === 0) return 'homey/' + topic;
@@ -60,7 +81,7 @@ const HomeyTopicAlias = {
             if (driver && driver.seenTopics && typeof driver.seenTopics.has === 'function' && driver.seenTopics.has(inTopic)) {
                 return inTopic;
             }
-            return this.EVENTS + topic;
+            return (driver && driver.eventTopicRoot || this.EVENTS) + topic;
         }
         return null;
     },
@@ -100,6 +121,12 @@ const HomeyTopicResolver = {
                 isLocal: true,
                 candidates: [{ topic: input, title: input, type: 'local', badge: 'Local', icon: 'ph-arrows-clockwise' }]
             };
+        }
+
+        // Keep portable bindings intact on blur, even before their first value.
+        var eventTopic = HomeyTopicAlias.resolveEvent(input);
+        if (eventTopic) {
+            return { exact: true, isLocal: false, candidates: [this._buildCandidate(eventTopic, null)] };
         }
 
         // 2. Exact match in Dashboard.topicMeta or Dashboard.liveData

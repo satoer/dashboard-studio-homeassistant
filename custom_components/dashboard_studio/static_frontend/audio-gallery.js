@@ -160,6 +160,9 @@
             const vol = document.getElementById('audio-gallery-volume');
             if (vol) {
                 vol.value = String(Math.round(this._volume * 100));
+                if (typeof Dashboard !== 'undefined' && typeof Dashboard.bindRangeSliderFill === 'function') {
+                    Dashboard.bindRangeSliderFill(vol, 0, 100);
+                }
                 vol.addEventListener('input', () => {
                     this._volume = Math.max(0, Math.min(1, (parseFloat(vol.value) || 0) / 100));
                     localStorage.setItem(LS_VOLUME, String(this._volume));
@@ -464,8 +467,6 @@
                 const name = row.dataset.name;
                 const isSel = !!(name && this.selected.has(name));
                 row.classList.toggle('is-selected', isSel);
-                const cb = row.querySelector('.audio-library-select');
-                if (cb) cb.checked = isSel;
             });
         },
 
@@ -490,17 +491,10 @@
                 lock.innerHTML = '<i class="ph-fill ph-lock-key"></i>';
                 row.appendChild(lock);
             } else {
-                const select = document.createElement('input');
-                select.type = 'checkbox';
-                select.className = 'ds-checkbox audio-library-select';
-                select.checked = this.selected.has(entry.name);
-                select.title = 'Select for bulk delete';
-                select.addEventListener('click', (e) => e.stopPropagation());
-                select.addEventListener('change', (e) => {
-                    e.stopPropagation();
-                    GallerySelection.toggleOne(this, entry.name, index, (f) => this.isSelectable(f));
-                });
-                row.appendChild(select);
+                const slot = document.createElement('span');
+                slot.className = 'audio-library-select-slot';
+                if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(slot);
+                row.appendChild(slot);
             }
 
             const playBtn = document.createElement('button');
@@ -601,6 +595,9 @@
             seek.step = '0.01';
             seek.value = '0';
             seek.title = 'Seek';
+            if (typeof Dashboard !== 'undefined' && typeof Dashboard.bindRangeSliderFill === 'function') {
+                Dashboard.bindRangeSliderFill(seek);
+            }
             seek.addEventListener('pointerdown', () => {
                 this._seeking = true;
                 this._wasPlayingBeforeSeek = !!(this._audio && !this._audio.paused);

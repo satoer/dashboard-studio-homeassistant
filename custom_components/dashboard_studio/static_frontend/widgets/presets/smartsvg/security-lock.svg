@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22.5 4 155 202.5" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Security Shield & Lock",
+    "author": "Dashboard Studio",
+    "description": "Interactive smart lock and alarm shield with snappy 2-second lock/unlock motion-graphic animations, shield shine sweep, and tap-to-toggle.",
+    "tags": [
+      "security",
+      "lock",
+      "shield",
+      "door",
+      "animated"
+    ],
+    "categories": [
+      "Security",
+      "Controls"
+    ]
+  },
+  "colors": [
+    {
+      "id": "lockedColor",
+      "label": "Locked Color",
+      "default": "@success",
+      "basic": true
+    },
+    {
+      "id": "unlockedColor",
+      "label": "Unlocked Color",
+      "default": "@warning",
+      "basic": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "security",
+      "title": "Door & Security",
+      "icon": "ph-shield-check",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "isLocked",
+      "section": "security",
+      "type": "boolean",
+      "label": "Door Locked",
+      "default": true,
+      "basic": true
+    },
+    {
+      "id": "doorName",
+      "section": "labels",
+      "type": "text",
+      "label": "Door Name",
+      "default": "FRONT DOOR",
+      "basic": true
+    },
+    {
+      "id": "labelLocked",
+      "section": "labels",
+      "type": "text",
+      "label": "Locked Badge",
+      "default": "LOCKED",
+      "basic": true
+    },
+    {
+      "id": "labelUnlocked",
+      "section": "labels",
+      "type": "text",
+      "label": "Unlocked Badge",
+      "default": "UNLOCKED",
+      "basic": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "toggleLock",
+      "section": "security",
+      "label": "Shield Tap",
+      "mode": "toggle",
+      "actionType": "toggle",
+      "targetInput": "isLocked",
+      "defaultConfirm": true,
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "state-locked",
+      "type": "visibility",
+      "input": "isLocked",
+      "invert": false
+    },
+    {
+      "target": "state-unlocked",
+      "type": "visibility",
+      "input": "isLocked",
+      "invert": true
+    },
+    {
+      "target": "door-name-text",
+      "type": "text",
+      "input": "doorName",
+      "anchor": "middle",
+      "maxWidth": 160
+    },
+    {
+      "target": "shield-hit",
+      "type": "action",
+      "action": "toggleLock"
+    },
+    {
+      "target": "status-locked-txt",
+      "type": "text",
+      "input": "labelLocked",
+      "anchor": "middle",
+      "maxWidth": 96
+    },
+    {
+      "target": "status-unlocked-txt",
+      "type": "text",
+      "input": "labelUnlocked",
+      "anchor": "middle",
+      "maxWidth": 96
+    }
+  ],
+  "setup": {
+    "instructions": "Link **Door Locked** to the actual lock state, with `true` for locked. For a status-only display leave **Shield Tap** unconnected. To control a lock, set the command topic and both payloads, keep confirmation enabled and verify the reported state after each command."
+  }
+}
+]]></metadata>
+  <defs>
+    <clipPath id="shield-clip">
+      <path d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" />
+    </clipPath>
+
+    <style>
+      /* --- LOCKING 2s SNAPPY SEQUENCE --- */
+      @keyframes shield-lock-pop {
+        0%   { transform: scale(0.93) translateY(3px); }
+        16%  { transform: scale(1.055) translateY(-3px); }
+        28%  { transform: scale(0.975) translateY(2px); }
+        42%  { transform: scale(1.015) translateY(-0.5px); }
+        58%, 100% { transform: scale(1) translateY(0); }
+      }
+      @keyframes shackle-slam {
+        0%   { transform: translateY(-13px) rotate(-14deg); }
+        18%  { transform: translateY(2.5px) rotate(0deg); }
+        28%  { transform: translateY(-2px) rotate(0deg); }
+        38%, 100% { transform: translateY(0) rotate(0deg); }
+      }
+      @keyframes body-lock-squash {
+        0%, 13% { transform: scale(1, 1) translateY(0); }
+        21%  { transform: scale(1.11, 0.89) translateY(2.5px); }
+        32%  { transform: scale(0.96, 1.04) translateY(-1px); }
+        44%, 100% { transform: scale(1, 1) translateY(0); }
+      }
+      @keyframes keyhole-click {
+        0%, 14% { transform: rotate(45deg) scale(0.85); }
+        28%  { transform: rotate(-8deg) scale(1.08); }
+        38%, 100% { transform: rotate(0deg) scale(1); }
+      }
+      @keyframes ring-shockwave {
+        0%, 14% { transform: scale(0.94); opacity: 0; }
+        22%  { opacity: 0.75; }
+        68%, 100% { transform: scale(1.15); opacity: 0; }
+      }
+      @keyframes shine-sweep {
+        0%, 34% { stroke-dashoffset: 42; opacity: 0; }
+        40%  { opacity: 1; }
+        76%  { opacity: 1; }
+        84%, 100% { stroke-dashoffset: -146; opacity: 0; }
+      }
+      @keyframes badge-pop {
+        0%, 18% { transform: translateY(6px); opacity: 0; }
+        38%  { transform: translateY(-1px); opacity: 1; }
+        48%, 100% { transform: translateY(0); opacity: 1; }
+      }
+
+      /* --- UNLOCKING 2s SNAPPY SEQUENCE --- */
+      @keyframes shield-unlock-pop {
+        0%   { transform: scale(0.94) rotate(0deg); }
+        14%  { transform: scale(1.045) rotate(-3.5deg); }
+        26%  { transform: scale(1.01) rotate(3deg); }
+        38%  { transform: scale(0.99) rotate(-1.2deg); }
+        52%, 100% { transform: scale(1) rotate(0deg); }
+      }
+      @keyframes shackle-spring-open {
+        0%   { transform: translateY(9px) rotate(12deg); }
+        16%  { transform: translateY(-5px) rotate(-6deg); }
+        28%  { transform: translateY(1.5px) rotate(2deg); }
+        40%, 100% { transform: translateY(0) rotate(0deg); }
+      }
+      @keyframes body-unlock-recoil {
+        0%   { transform: scale(1, 1) translateY(0); }
+        14%  { transform: scale(0.92, 1.08) translateY(-2.5px); }
+        28%  { transform: scale(1.05, 0.95) translateY(1.5px); }
+        42%, 100% { transform: scale(1, 1) translateY(0); }
+      }
+      @keyframes keyhole-unclick {
+        0%   { transform: rotate(0deg); }
+        18%  { transform: rotate(-40deg) scale(1.1); }
+        34%, 100% { transform: rotate(0deg) scale(1); }
+      }
+
+      .anim-shield-lock {
+        transform-origin: 100px 99px;
+        animation: shield-lock-pop 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-shackle-lock {
+        transform-origin: 84px 86px;
+        animation: shackle-slam 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-body-lock {
+        transform-origin: 100px 106px;
+        animation: body-lock-squash 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-keyhole-lock {
+        transform-origin: 100px 107px;
+        animation: keyhole-click 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-ring {
+        transform-origin: 100px 99px;
+        animation: ring-shockwave 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .anim-shine {
+        stroke-dasharray: 34 220;
+        animation: shine-sweep 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      }
+      .anim-badge {
+        transform-origin: 100px 152px;
+        animation: badge-pop 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .anim-shield-unlock {
+        transform-origin: 100px 99px;
+        animation: shield-unlock-pop 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-shackle-unlock {
+        transform-origin: 84px 86px;
+        animation: shackle-spring-open 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-body-unlock {
+        transform-origin: 100px 106px;
+        animation: body-unlock-recoil 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .anim-keyhole-unlock {
+        transform-origin: 100px 107px;
+        animation: keyhole-unclick 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    </style>
+  </defs>
+
+  <g id="state-unlocked">
+    <path id="unlocked-pulse-ring" class="anim-ring" d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" fill="none" stroke="var(--svg-unlockedColor, #f59e0b)" stroke-width="3" stroke-linejoin="round" />
+    <g id="shield-unlocked-wrap" class="anim-shield-unlock">
+      <path id="shield-unlocked-bg" d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-unlockedColor, #f59e0b)" stroke-width="3" stroke-linejoin="round" />
+      <path id="lock-shackle-open" class="anim-shackle-unlock" d="M 84 86 L 84 72 C 84 62 114 60 116 69" fill="none" stroke="var(--svg-unlockedColor, #f59e0b)" stroke-width="5" stroke-linecap="round" />
+      <g id="lock-body-open-grp" class="anim-body-unlock">
+        <rect id="lock-body-open" x="74" y="86" width="52" height="40" rx="8" fill="var(--svg-unlockedColor, #f59e0b)" />
+        <g id="lock-keyhole-open" class="anim-keyhole-unlock">
+          <circle id="lock-hole-open" cx="100" cy="103" r="4.5" fill="var(--ds-surfaceAlt, #010E26)" />
+          <line id="lock-slot-open" x1="100" y1="107" x2="100" y2="115" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="var(--ds-icon-stroke-width, 3.2)" stroke-linecap="var(--ds-icon-linecap, round)" />
+        </g>
+      </g>
+      <text id="status-unlocked-txt" class="anim-badge" x="100" y="152" fill="var(--svg-unlockedColor, #f59e0b)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">UNLOCKED</text>
+      <g clip-path="url(#shield-clip)">
+        <line id="unlocked-shine" class="anim-shine" x1="34" y1="76" x2="166" y2="124" stroke="#ffffff" stroke-opacity="0.28" stroke-width="170" />
+      </g>
+    </g>
+  </g>
+
+  <g id="state-locked">
+    <path id="locked-pulse-ring" class="anim-ring" d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" fill="none" stroke="var(--svg-lockedColor, #22c55e)" stroke-width="3" stroke-linejoin="round" />
+    <g id="shield-locked-wrap" class="anim-shield-lock">
+      <path id="shield-locked-bg" d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--svg-lockedColor, #22c55e)" stroke-width="3" stroke-linejoin="round" />
+      <path id="lock-shackle-closed" class="anim-shackle-lock" d="M 84 86 L 84 74 C 84 64 116 64 116 74 L 116 86" fill="none" stroke="var(--svg-lockedColor, #22c55e)" stroke-width="5" stroke-linecap="round" />
+      <g id="lock-body-closed-grp" class="anim-body-lock">
+        <rect id="lock-body-closed" x="74" y="86" width="52" height="40" rx="8" fill="var(--svg-lockedColor, #22c55e)" />
+        <g id="lock-keyhole-closed" class="anim-keyhole-lock">
+          <circle id="lock-hole-closed" cx="100" cy="103" r="4.5" fill="var(--ds-surfaceAlt, #010E26)" />
+          <line id="lock-slot-closed" x1="100" y1="107" x2="100" y2="115" stroke="var(--ds-surfaceAlt, #010E26)" stroke-width="var(--ds-icon-stroke-width, 3.2)" stroke-linecap="var(--ds-icon-linecap, round)" />
+        </g>
+      </g>
+      <text id="status-locked-txt" class="anim-badge" x="100" y="152" fill="var(--svg-lockedColor, #22c55e)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">LOCKED</text>
+      <g clip-path="url(#shield-clip)">
+        <line id="locked-shine" class="anim-shine" x1="34" y1="76" x2="166" y2="124" stroke="#ffffff" stroke-opacity="0.28" stroke-width="170" />
+      </g>
+    </g>
+  </g>
+
+  <path id="shield-hit" d="M 100 18 L 166 44 L 166 96 C 166 138 136 168 100 180 C 64 168 34 138 34 96 L 34 44 Z" fill="transparent" />
+  <text id="door-name-text" x="100" y="206" fill="var(--ds-textMuted, #94a3b8)" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="1">FRONT DOOR</text>
+</svg>

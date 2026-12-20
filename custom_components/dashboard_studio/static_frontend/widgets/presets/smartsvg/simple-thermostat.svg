@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="19.25 13.25 201.5 214.25" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Simple Thermostat",
+    "author": "Dashboard Studio",
+    "description": "Clean, minimal thermostat dial with current and target temperature, draggable setpoint knob, +/- step buttons, and a heating status badge.",
+    "tags": [
+      "climate",
+      "thermostat",
+      "simple",
+      "dial",
+      "temperature"
+    ],
+    "categories": [
+      "Climate",
+      "Controls"
+    ]
+  },
+  "colors": [
+    {
+      "id": "ringColor",
+      "label": "Dial Accent",
+      "default": "@accent",
+      "basic": true
+    },
+    {
+      "id": "trackColor",
+      "label": "Track Color",
+      "default": "@controlOff",
+      "basic": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "climate",
+      "title": "Climate",
+      "icon": "ph-thermometer",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "temperature",
+      "section": "climate",
+      "type": "number",
+      "label": "Temperature",
+      "default": 21.5,
+      "min": 10,
+      "max": 30,
+      "step": 0.5,
+      "basic": true
+    },
+    {
+      "id": "targetTemp",
+      "section": "climate",
+      "type": "number",
+      "label": "Target Temperature",
+      "default": 21,
+      "min": 10,
+      "max": 30,
+      "step": 0.5,
+      "basic": true
+    },
+    {
+      "id": "heating",
+      "section": "climate",
+      "type": "boolean",
+      "label": "Heating Active",
+      "default": true,
+      "basic": true
+    },
+    {
+      "id": "labelTitle",
+      "section": "labels",
+      "type": "text",
+      "label": "Title Label",
+      "default": "CLIMATE",
+      "basic": true
+    },
+    {
+      "id": "labelHeating",
+      "section": "labels",
+      "type": "text",
+      "label": "Heating Badge Label",
+      "default": "HEATING",
+      "basic": false
+    },
+    {
+      "id": "labelTargetPrefix",
+      "section": "labels",
+      "type": "text",
+      "label": "Target Prefix Label",
+      "default": "Target",
+      "basic": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "tempDown",
+      "section": "climate",
+      "label": "Decrease Target (-)",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "stepDelta": -0.5,
+      "stepMin": 10,
+      "stepMax": 30,
+      "basic": true
+    },
+    {
+      "id": "tempUp",
+      "section": "climate",
+      "label": "Increase Target (+)",
+      "actionType": "step",
+      "targetInput": "targetTemp",
+      "stepDelta": 0.5,
+      "stepMin": 10,
+      "stepMax": 30,
+      "basic": true
+    },
+    {
+      "id": "toggleHeat",
+      "section": "climate",
+      "label": "Heating Mode Tap",
+      "actionType": "toggle",
+      "targetInput": "heating",
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "target": "dial-progress",
+      "type": "progress",
+      "mode": "stroke",
+      "input": "temperature",
+      "min": 10,
+      "max": 30
+    },
+    {
+      "target": "dial-progress",
+      "type": "color",
+      "property": "stroke",
+      "input": "temperature",
+      "smooth": true,
+      "stops": [
+        {
+          "value": 16,
+          "color": "@accent"
+        },
+        {
+          "value": 21,
+          "color": "@success"
+        },
+        {
+          "value": 25,
+          "color": "@warning"
+        },
+        {
+          "value": 28,
+          "color": "@danger"
+        }
+      ]
+    },
+    {
+      "target": "dial-track",
+      "type": "slider",
+      "input": "targetTemp",
+      "knob": "target-knob",
+      "min": 10,
+      "max": 30,
+      "step": 0.5,
+      "sendMode": "release",
+      "hitWidth": 32
+    },
+    {
+      "target": "temp-text",
+      "type": "text",
+      "input": "temperature",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "suffix": "°",
+      "anchor": "middle"
+    },
+    {
+      "target": "target-text",
+      "type": "text",
+      "input": "targetTemp",
+      "decimals": 1,
+      "keepTrailingZeros": true,
+      "prefix": "Target ",
+      "suffix": " °C",
+      "anchor": "middle",
+      "prefixInput": "labelTargetPrefix"
+    },
+    {
+      "target": "heat-badge",
+      "type": "visibility",
+      "input": "heating",
+      "invert": false
+    },
+    {
+      "target": "btn-temp-down",
+      "type": "action",
+      "action": "tempDown"
+    },
+    {
+      "target": "btn-temp-up",
+      "type": "action",
+      "action": "tempUp"
+    },
+    {
+      "target": "dial-hit-zone",
+      "type": "action",
+      "action": "toggleHeat"
+    },
+    {
+      "target": "dial-caption",
+      "type": "text",
+      "input": "labelTitle",
+      "anchor": "middle",
+      "maxWidth": 96
+    },
+    {
+      "target": "heat-badge-text",
+      "type": "text",
+      "input": "labelHeating",
+      "anchor": "start",
+      "maxWidth": 54
+    }
+  ],
+  "setup": {
+    "instructions": "Link **Temperature**, **Target Temperature** and **Heating Active** to your thermostat readings. Use Celsius and send a boolean for heating. Set the target temperature command topic on the slider and step buttons if you want to control the thermostat."
+  }
+}
+]]></metadata>
+  
+
+  <path id="dial-track" d="M 54.95 179.05 A 92 92 0 1 1 185.05 179.05" fill="none" stroke="var(--svg-trackColor, #475569)" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" />
+  <path id="dial-progress" d="M 54.95 179.05 A 92 92 0 1 1 185.05 179.05" fill="none" stroke="var(--svg-ringColor, #67e8f9)" stroke-width="10" stroke-linecap="round" />
+
+  <circle id="target-knob" cx="120" cy="22" r="7.5" fill="var(--ds-thumb, #ffffff)" stroke="var(--svg-ringColor, #67e8f9)" stroke-width="2.5" />
+
+  <text id="dial-caption" x="120" y="72" fill="var(--ds-textMuted, #94a3b8)" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="central" letter-spacing="1.6">CLIMATE</text>
+  <text id="temp-text" x="120" y="112" fill="var(--ds-text, #f8fafc)" font-size="44" font-weight="700" text-anchor="middle" dominant-baseline="central">21.5°</text>
+  <text id="target-text" x="120" y="146" fill="var(--ds-textMuted, #94a3b8)" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">Target 21.0 °C</text>
+
+  <g id="heat-badge">
+    <rect id="heat-badge-bg" x="79" y="162" width="82" height="22" rx="11" fill="var(--ds-warning, #f59e0b)" fill-opacity="0.16" />
+    <path id="heat-flame" d="M 91.5 178 C 88.8 178 87 176 87 173.4 C 87 170.9 89.1 169 90.4 166.8 C 90.9 168.4 92 169.2 92.7 168.4 C 93.4 169.8 95.1 171.5 95.1 173.7 C 95.1 176.2 93.6 178 91.5 178 Z" fill="var(--ds-warning, #f59e0b)" />
+    <text id="heat-badge-text" x="101" y="173" fill="var(--ds-warning, #f59e0b)" font-size="9.5" font-weight="700" text-anchor="start" dominant-baseline="central" letter-spacing="0.6">HEATING</text>
+  </g>
+
+  <circle id="dial-hit-zone" cx="120" cy="114" r="68" fill="transparent" />
+
+  <g id="btn-temp-down">
+    <circle id="btn-down-bg" cx="80" cy="210" r="17" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1E3A5F)" stroke-width="var(--ds-button-border-width, 1.5)" stroke-opacity="var(--ds-button-border-opacity, 1)" />
+    <line id="btn-down-minus" x1="74" y1="210" x2="86" y2="210" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)" />
+  </g>
+  <g id="btn-temp-up">
+    <circle id="btn-up-bg" cx="160" cy="210" r="17" fill="var(--ds-button-bg, #010E26)" stroke="var(--ds-button-border, #1E3A5F)" stroke-width="var(--ds-button-border-width, 1.5)" stroke-opacity="var(--ds-button-border-opacity, 1)" />
+    <line id="btn-up-h" x1="154" y1="210" x2="166" y2="210" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)" />
+    <line id="btn-up-v" x1="160" y1="204" x2="160" y2="216" stroke="var(--ds-button-text, #f8fafc)" stroke-width="var(--ds-icon-stroke-width, 2.2)" stroke-linecap="var(--ds-icon-linecap, round)" />
+  </g>
+</svg>

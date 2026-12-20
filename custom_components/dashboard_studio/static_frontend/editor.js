@@ -10,13 +10,15 @@ const Editor = {
      * Replaces native <select> elements with a fully styled custom DOM structure.
      * Polyfills .value, .disabled, and .innerHTML equivalent methods.
      */
-    createCustomSelect: function(optionsArray, currentValue) {
+    createCustomSelect: function(optionsArray, currentValue, settings = {}) {
         const wrapper = document.createElement('div');
         wrapper.className = 'ds-select-wrapper flex-1';
         
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'control-input ds-select-btn';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
         
         const labelEl = document.createElement('span');
         btn.appendChild(labelEl);
@@ -27,6 +29,9 @@ const Editor = {
         
         const menu = document.createElement('div');
         menu.className = 'ds-select-menu hidden';
+        menu.setAttribute('role', 'listbox');
+        if (settings.fitMenuContent) menu.classList.add('ds-select-menu--fit');
+        if (settings.tallMenu) menu.classList.add('ds-select-menu--tall');
         
         let internalValue = currentValue;
         
@@ -34,6 +39,7 @@ const Editor = {
             menu.innerHTML = '';
             let labelText = "Select...";
             let matchFound = false;
+            let selectedSwatch = '';
             
             (optionsArray || []).forEach(o => {
                 if (typeof o === 'object' && o !== null && o.isHeader) {
@@ -45,21 +51,41 @@ const Editor = {
                 }
                 const optVal = (typeof o === 'object' && o !== null && o.value !== undefined) ? o.value : o;
                 const optText = (typeof o === 'object' && o !== null && o.value !== undefined) ? (o.text || o.value) : o;
+                const swatchColor = (typeof o === 'object' && o !== null && o.swatch) ? String(o.swatch) : '';
                 
                 const optEl = document.createElement('div');
                 optEl.className = 'ds-select-opt';
+                optEl.tabIndex = -1;
+                optEl.setAttribute('role', 'option');
                 // eslint-disable-next-line eqeqeq
-                if (optVal == internalValue) {
+                const selected = optVal == internalValue;
+                optEl.setAttribute('aria-selected', String(selected));
+                if (selected) {
                     optEl.classList.add('selected');
                     labelText = optText;
+                    selectedSwatch = swatchColor;
                     matchFound = true;
                 }
-                optEl.textContent = optText;
+                if (swatchColor) {
+                    const sw = document.createElement('span');
+                    sw.className = 'ds-select-swatch';
+                    sw.style.background = swatchColor;
+                    sw.setAttribute('aria-hidden', 'true');
+                    optEl.appendChild(sw);
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'ds-select-opt-label';
+                    textSpan.textContent = optText;
+                    optEl.appendChild(textSpan);
+                } else {
+                    optEl.textContent = optText;
+                }
                 Editor._bindOverflowTitle(optEl, optEl, function () { return String(optText); });
                 optEl.onmousedown = (e) => { e.preventDefault(); };
                 optEl.onclick = (e) => {
                     e.stopPropagation();
+                    const focusedOption = menu.contains(document.activeElement);
                     Editor._closeDsFixedDropdown(menu);
+                    if (focusedOption) btn.focus();
                     if (internalValue !== optVal) {
                         internalValue = optVal;
                         renderMenu();
@@ -76,7 +102,22 @@ const Editor = {
             if (!matchFound && internalValue !== undefined && internalValue !== null && internalValue !== '') {
                 labelText = internalValue;
             }
-            labelEl.textContent = labelText;
+            labelEl.classList.toggle('has-swatch', !!selectedSwatch);
+            labelEl.textContent = '';
+            if (selectedSwatch) {
+                const sw = document.createElement('span');
+                sw.className = 'ds-select-swatch';
+                sw.style.background = selectedSwatch;
+                sw.setAttribute('aria-hidden', 'true');
+                labelEl.appendChild(sw);
+                const textSpan = document.createElement('span');
+                textSpan.className = 'ds-select-label-text';
+                textSpan.textContent = labelText;
+                labelEl.appendChild(textSpan);
+            } else {
+                labelEl.textContent = labelText;
+            }
+            if (settings.label) btn.setAttribute('aria-label', settings.label + ' ' + labelText);
             Editor._bindOverflowTitle(btn, labelEl, function () { return labelEl.textContent; });
         };
         
@@ -89,6 +130,55 @@ const Editor = {
             Editor._toggleDsFixedDropdown(menu, btn, true);
         };
 
+        const optionElements = () => Array.from(menu.querySelectorAll('[role="option"]'));
+        btn.onkeydown = (e) => {
+            if (e.key === 'Escape' && !menu.classList.contains('hidden')) {
+                e.stopPropagation();
+                Editor._closeDsFixedDropdown(menu);
+                return;
+            }
+            if (e.key === 'Tab') {
+                if (!menu.classList.contains('hidden')) Editor._closeDsFixedDropdown(menu);
+                return;
+            }
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (menu.classList.contains('hidden')) {
+                Editor._closeAllDsFixedDropdowns(menu);
+                Editor._openDsFixedDropdown(menu, btn, true);
+            }
+            const opts = optionElements();
+            const target = menu.querySelector('[aria-selected="true"]') ||
+                (e.key === 'ArrowDown' ? opts[0] : opts[opts.length - 1]);
+            if (target) target.focus();
+        };
+        menu.onkeydown = (e) => {
+            if (e.key === 'Escape' || e.key === 'Tab') {
+                if (e.key === 'Escape') e.stopPropagation();
+                Editor._closeDsFixedDropdown(menu);
+                btn.focus();
+                return;
+            }
+            const opts = optionElements();
+            const current = opts.indexOf(e.target);
+            if (current < 0) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                opts[current].click();
+                return;
+            }
+            let next;
+            if (e.key === 'ArrowUp') next = Math.max(0, current - 1);
+            else if (e.key === 'ArrowDown') next = Math.min(opts.length - 1, current + 1);
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = opts.length - 1;
+            else return;
+            e.preventDefault();
+            e.stopPropagation();
+            opts[next].focus();
+        };
         Editor._bindDsFixedDropdownOutsideClick();
 
         // Close a portaled menu when the inspector list that owns this select is redrawn.
@@ -307,6 +397,14 @@ const Editor = {
             menuWrap.style.width = 'auto';
             menuWrap.style.minWidth = '180px';
             menuWrap.style.maxWidth = '240px';
+        } else if (menuWrap.classList.contains('ds-select-menu--fit')) {
+            const gutter = 8;
+            const maxWidth = Math.max(0, document.documentElement.clientWidth - gutter * 2);
+            menuWrap.style.right = 'auto';
+            menuWrap.style.width = 'max-content';
+            menuWrap.style.minWidth = Math.min(maxWidth, Math.max(rect.width, 120)) + 'px';
+            menuWrap.style.maxWidth = maxWidth + 'px';
+            menuWrap.style.left = Math.max(gutter, Math.min(rect.left, maxWidth + gutter - menuWrap.offsetWidth)) + 'px';
         } else if (alignToInput === true) {
             menuWrap.style.left = rect.left + 'px';
             menuWrap.style.right = 'auto';
@@ -382,6 +480,8 @@ const Editor = {
             menuEl.classList.add('hidden');
         }
         menuEl.classList.remove('ds-dropdown-fixed');
+        const anchor = menuEl._dsDropdownAnchorBtn;
+        if (menuEl.getAttribute('role') === 'listbox' && anchor) anchor.setAttribute('aria-expanded', 'false');
         menuEl.style.position = '';
         menuEl.style.zIndex = '';
         menuEl.style.top = '';
@@ -426,6 +526,7 @@ const Editor = {
 
         menuEl.classList.remove('hidden');
         menuEl.classList.add('ds-dropdown-fixed');
+        if (menuEl.getAttribute('role') === 'listbox') anchorEl.setAttribute('aria-expanded', 'true');
         menuEl.style.position = 'fixed';
         menuEl.style.zIndex = '10050';
         Editor._positionFixedDropdownBelowInput(menuEl, anchorEl, alignToInput === true);
@@ -511,6 +612,306 @@ const Editor = {
         });
     },
 
+    /**
+     * Editor-only arrival record. seenTopics keeps about 100 topics, so a bound
+     * topic can fall out of that map while its value is still in liveData.
+     * The viewer never registers a listener, so this map does not run there.
+     */
+    TOPIC_FRESH_MS: 60 * 60 * 1000,
+    TOPIC_ACTIVITY_CAP: 4000,
+    TOPIC_PAYLOAD_LINE_CAP: 500,
+
+    _ensureTopicActivity: function () {
+        if (this._topicActivityReady) return;
+        if (!this._topicActivity) this._topicActivity = new Map();
+        if (!this._topicStatusNodes) this._topicStatusNodes = new Map();
+        if (typeof Dashboard === 'undefined' || typeof Dashboard.addLiveTopicListener !== 'function') return;
+        this._topicActivityReady = true;
+        const self = this;
+        this._topicActivityListener = function (topic) {
+            self._noteTopicActivity(topic);
+        };
+        Dashboard.addLiveTopicListener(this._topicActivityListener);
+        this._topicStatusTimer = setInterval(function () {
+            self._refreshMountedTopicStatus();
+        }, 20000);
+    },
+
+    _topicKeys: function (topic) {
+        const keys = [];
+        const add = function (value) {
+            if (value == null || value === '') return;
+            const text = String(value);
+            if (keys.indexOf(text) === -1) keys.push(text);
+        };
+        add(topic);
+        if (typeof HomeyTopicAlias !== 'undefined' && typeof HomeyTopicAlias.aliasOf === 'function') {
+            add(HomeyTopicAlias.aliasOf(topic));
+        }
+        return keys;
+    },
+
+    _seenTopicEntry: function (topic) {
+        if (typeof DataDriverRegistry === 'undefined' || typeof DataDriverRegistry.get !== 'function') return null;
+        const driver = DataDriverRegistry.get();
+        if (!driver || !driver.seenTopics || typeof driver.seenTopics.get !== 'function') return null;
+        return driver.seenTopics.get(topic) || null;
+    },
+
+    _noteTopicActivity: function (topic) {
+        if (topic == null || topic === '' || !this._topicActivity) return;
+        const key = String(topic);
+        const seen = this._seenTopicEntry(key);
+        const prev = this._topicActivity.get(key);
+        let count;
+        if (prev) {
+            count = (prev.count || 0) + 1;
+        } else if (seen && seen.count) {
+            count = seen.count;
+        } else {
+            count = 1;
+        }
+        if (prev) this._topicActivity.delete(key);
+        this._topicActivity.set(key, { timestamp: Date.now(), count: count });
+        if (this._topicActivity.size > this.TOPIC_ACTIVITY_CAP) {
+            const oldest = this._topicActivity.keys().next().value;
+            if (oldest !== key) this._topicActivity.delete(oldest);
+        }
+        this._paintTopicStatusNodes(key);
+    },
+
+    _topicPayload: function (topic) {
+        const keys = this._topicKeys(topic);
+        let i;
+        if (typeof Dashboard !== 'undefined' && Dashboard.liveData) {
+            for (i = 0; i < keys.length; i++) {
+                if (Object.prototype.hasOwnProperty.call(Dashboard.liveData, keys[i])
+                        && Dashboard.liveData[keys[i]] !== undefined) {
+                    return { hasValue: true, value: Dashboard.liveData[keys[i]] };
+                }
+            }
+        }
+        for (i = 0; i < keys.length; i++) {
+            const seen = this._seenTopicEntry(keys[i]);
+            if (seen && seen.payload !== undefined) return { hasValue: true, value: seen.payload };
+        }
+        return { hasValue: false, value: undefined };
+    },
+
+    _readTopicActivity: function (topic) {
+        const keys = this._topicKeys(topic);
+        let timestamp = 0;
+        let count = 0;
+        let found = false;
+        for (let i = 0; i < keys.length; i++) {
+            const row = this._topicActivity ? this._topicActivity.get(keys[i]) : null;
+            if (row && row.timestamp) {
+                found = true;
+                if (row.timestamp > timestamp) timestamp = row.timestamp;
+                if ((row.count || 0) > count) count = row.count || 0;
+            }
+            const seen = this._seenTopicEntry(keys[i]);
+            if (seen && seen.timestamp) {
+                found = true;
+                if (seen.timestamp > timestamp) timestamp = seen.timestamp;
+                if ((seen.count || 0) > count) count = seen.count || 0;
+            }
+        }
+        const payload = this._topicPayload(topic);
+        if (found) {
+            return {
+                state: 'known',
+                timestamp: timestamp,
+                count: count,
+                hasPayload: payload.hasValue,
+                payload: payload.value
+            };
+        }
+        if (payload.hasValue) {
+            return {
+                state: 'unknown-age',
+                timestamp: 0,
+                count: 0,
+                hasPayload: true,
+                payload: payload.value
+            };
+        }
+        return { state: 'none', timestamp: 0, count: 0, hasPayload: false, payload: undefined };
+    },
+
+    getTopicLinkStatus: function (topic) {
+        this._ensureTopicActivity();
+        return this._readTopicActivity(topic);
+    },
+
+    formatTopicAge: function (info) {
+        if (!info || info.state === 'none') return 'Nothing received this session.';
+        if (info.state === 'unknown-age') return 'Received this session. The exact time is no longer available.';
+        const delta = Math.max(0, Date.now() - (info.timestamp || 0));
+        if (delta < 1000) return 'Just now';
+        const totalSec = Math.floor(delta / 1000);
+        const hours = Math.floor(totalSec / 3600);
+        const minutes = Math.floor((totalSec % 3600) / 60);
+        const seconds = totalSec % 60;
+        const parts = [];
+        if (hours > 0) parts.push(hours === 1 ? '1 hour' : (hours + ' hours'));
+        if (minutes > 0) parts.push(minutes === 1 ? '1 minute' : (minutes + ' minutes'));
+        if (seconds > 0 || parts.length === 0) parts.push(seconds === 1 ? '1 second' : (seconds + ' seconds'));
+        return parts.join(', ') + ' ago';
+    },
+
+    formatTopicCount: function (info) {
+        if (!info || info.state === 'none') return 'No messages this session.';
+        if (info.state === 'unknown-age' && !(info.count > 0)) return 'Message count is unavailable.';
+        const n = info.count > 0 ? info.count : 1;
+        return n === 1 ? '1 message this session.' : (n + ' messages this session.');
+    },
+
+    formatTopicPayloadLine: function (hasValue, value) {
+        if (!hasValue || value === undefined) return { text: 'No value received yet', isMissing: true };
+        let text;
+        if (value === null) text = 'null';
+        else if (typeof value === 'string') text = value === '' ? '""' : value;
+        else if (typeof value === 'object') {
+            try { text = JSON.stringify(value); } catch (e) { text = String(value); }
+        } else text = String(value);
+        if (text.length > this.TOPIC_PAYLOAD_LINE_CAP) text = text.slice(0, this.TOPIC_PAYLOAD_LINE_CAP);
+        return { text: text, isMissing: false };
+    },
+
+    topicAccessTagHtml: function (topic, verbose) {
+        const t = String(topic || '');
+        let meta = null;
+        if (typeof Dashboard !== 'undefined' && Dashboard.topicMeta) {
+            meta = Dashboard.topicMeta[t] || null;
+            if (!meta && typeof HomeyTopicAlias !== 'undefined' && typeof HomeyTopicAlias.aliasOf === 'function') {
+                const alt = HomeyTopicAlias.aliasOf(t);
+                if (alt && Dashboard.topicMeta[alt]) meta = Dashboard.topicMeta[alt];
+            }
+        }
+        if (t.indexOf('local/') === 0) return UIUtils.createAccessLevelTag(true, true, !!verbose, false, true);
+        if (meta && typeof meta.getable !== 'undefined' && typeof meta.setable !== 'undefined') {
+            return UIUtils.createAccessLevelTag(meta.getable, meta.setable, !!verbose);
+        }
+        if (meta && meta.isVariable) return UIUtils.createAccessLevelTag(true, !!meta.setable, !!verbose);
+        if (meta && meta.isFlow) {
+            return UIUtils.createAccessLevelTag(meta.capabilityId === 'enabled', meta.capabilityId !== 'enabled', !!verbose);
+        }
+        if (meta && meta.isMood) return UIUtils.createAccessLevelTag(false, true, !!verbose);
+        return UIUtils.createAccessLevelTag(false, false, !!verbose);
+    },
+
+    _topicStatusStateClass: function (info) {
+        if (!info || info.state === 'none') return 'is-missing';
+        if (info.state === 'unknown-age') return 'is-stale';
+        if ((Date.now() - (info.timestamp || 0)) <= this.TOPIC_FRESH_MS) return 'is-fresh';
+        return 'is-stale';
+    },
+
+    _bindTopicStatusNode: function (node, topic) {
+        if (!node) return;
+        this._ensureTopicActivity();
+        this._unbindTopicStatusNode(node);
+        const key = String(topic || '').trim();
+        node._dsStatusTopic = key;
+        if (!key || !this._topicStatusNodes) return;
+        let set = this._topicStatusNodes.get(key);
+        if (!set) {
+            set = new Set();
+            this._topicStatusNodes.set(key, set);
+        }
+        set.add(node);
+    },
+
+    _unbindTopicStatusNode: function (node) {
+        if (!node || !this._topicStatusNodes) return;
+        const prev = node._dsStatusTopic;
+        if (!prev) return;
+        const set = this._topicStatusNodes.get(prev);
+        if (set) {
+            set.delete(node);
+            if (set.size === 0) this._topicStatusNodes.delete(prev);
+        }
+        node._dsStatusTopic = '';
+    },
+
+    _paintTopicStatus: function (cap) {
+        if (!cap) return;
+        const topic = String(cap._dsStatusTopic || '').trim();
+        const icon = cap.querySelector('i');
+        cap.classList.remove('is-idle', 'is-missing', 'is-fresh', 'is-stale');
+        if (!topic) {
+            cap.classList.add('is-idle');
+            cap.removeAttribute('aria-label');
+            if (icon) icon.className = 'ph-bold ph-link-break';
+            cap.removeAttribute('data-topic-preview');
+            cap.removeAttribute('data-topic-preview-source');
+            return;
+        }
+        const info = this._readTopicActivity(topic);
+        const stateClass = this._topicStatusStateClass(info);
+        cap.classList.add(stateClass);
+        cap.setAttribute('aria-label', stateClass === 'is-fresh' ? 'Recently received' :
+            stateClass === 'is-stale' ? 'Received earlier or age unknown' : 'No value received');
+        if (icon) icon.className = stateClass === 'is-missing' ? 'ph-bold ph-link-break' : 'ph-bold ph-link';
+        cap.setAttribute('data-topic-preview', topic);
+        cap.setAttribute('data-topic-preview-source', 'status');
+    },
+
+    _paintTopicStatusNodes: function (topic) {
+        if (!this._topicStatusNodes || this._topicStatusNodes.size === 0) return;
+        const keys = this._topicKeys(topic);
+        for (let i = 0; i < keys.length; i++) {
+            const set = this._topicStatusNodes.get(keys[i]);
+            if (!set) continue;
+            const self = this;
+            set.forEach(function (node) { self._paintTopicStatus(node); });
+        }
+    },
+
+    _refreshMountedTopicStatus: function () {
+        if (!this._topicStatusNodes || this._topicStatusNodes.size === 0) return;
+        const self = this;
+        this._topicStatusNodes.forEach(function (set, topic) {
+            const dead = [];
+            set.forEach(function (node) {
+                if (!node.isConnected) dead.push(node);
+                else self._paintTopicStatus(node);
+            });
+            for (let i = 0; i < dead.length; i++) set.delete(dead[i]);
+            if (set.size === 0) self._topicStatusNodes.delete(topic);
+        });
+    },
+
+    _createTopicStatusCap: function () {
+        const cap = document.createElement('span');
+        cap.className = 'bound-topic-status is-idle';
+        cap.setAttribute('role', 'img');
+        const icon = document.createElement('i');
+        icon.className = 'ph-bold ph-link-break';
+        icon.setAttribute('aria-hidden', 'true');
+        cap.appendChild(icon);
+        return cap;
+    },
+
+    createTopicReadout: function (topic = '') {
+        const wrap = document.createElement('div');
+        wrap.className = 'bound-topic-wrap bound-topic-readout flex items-stretch';
+        const cap = this._createTopicStatusCap();
+        const text = document.createElement('span');
+        text.className = 'control-input bound-topic';
+        wrap.append(cap, text);
+        wrap.setTopic = (next) => {
+            if (text.textContent === next && (cap._dsStatusTopic || !next)) return;
+            text.textContent = next;
+            this._bindTopicStatusNode(cap, next);
+            this._paintTopicStatus(cap);
+        };
+        wrap._dsCleanup = () => this._unbindTopicStatusNode(cap);
+        wrap.setTopic(topic);
+        return wrap;
+    },
+
     createTopicDropdown: function (currentVal, placeholder, onChangeCallback, extraClasses, alignMenuToInput, commitPickOnly, onConfirmed, options) {
         if (typeof extraClasses !== 'string') {
             extraClasses = '';
@@ -529,12 +930,14 @@ const Editor = {
             inputRow.className = 'bound-topic-input-row relative flex items-center w-full';
         }
 
-        const linkIcon = document.createElement('i');
-        linkIcon.className = 'ph-bold ph-link bound-topic-link-icon absolute left-2 pointer-events-none z-10 text-[11px] opacity-80';
+        Editor._ensureTopicActivity();
+
+        const statusCap = this._createTopicStatusCap();
+        statusCap.addEventListener('mousedown', function (e) { e.preventDefault(); });
 
         const inp = document.createElement('input');
         inp.type = 'text';
-        inp.className = 'control-input bound-topic bound-topic-text font-mono text-xs pr-7 pl-6 w-full';
+        inp.className = 'control-input bound-topic bound-topic-text font-mono text-xs min-w-0 flex-1';
         // Add specific class for rounded override if passed in extraClasses
         if (extraClasses.includes('rounded-r-none')) inp.classList.add('rounded-r-none');
         inp.placeholder = placeholder || 'msg.topic';
@@ -544,8 +947,11 @@ const Editor = {
         ddIcon.className = 'ph-bold ph-caret-down bound-topic-caret absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer transition-colors z-[1001]';
 
         const syncEmptyWarning = () => {
-            if (!warnWhenEmpty) return;
-            wrap.classList.toggle('bound-topic-empty', !String(inp.value || '').trim());
+            if (warnWhenEmpty) {
+                wrap.classList.toggle('bound-topic-empty', !String(inp.value || '').trim());
+            }
+            Editor._bindTopicStatusNode(statusCap, inp.value);
+            Editor._paintTopicStatus(statusCap);
         };
 
         const menuWrap = document.createElement('div');
@@ -787,6 +1193,7 @@ const Editor = {
             if (topicDropdownCleaned) return;
             topicDropdownCleaned = true;
             hideMenu();
+            Editor._unbindTopicStatusNode(statusCap);
             document.removeEventListener('pointerdown', onDocClick, true);
             if (menuWrap.parentNode) menuWrap.parentNode.removeChild(menuWrap);
             window.removeEventListener('scroll', onScroll, true);
@@ -810,7 +1217,7 @@ const Editor = {
             }
         };
 
-        inputRow.appendChild(linkIcon);
+        inputRow.appendChild(statusCap);
         inputRow.appendChild(inp);
         inputRow.appendChild(ddIcon);
         if (warnWhenEmpty) {
@@ -819,8 +1226,8 @@ const Editor = {
             warnEl.className = 'bound-topic-empty-hint';
             warnEl.innerHTML = '<i class="ph-bold ph-warning"></i><span>No topic selected - pick a topic or unlink</span>';
             wrap.appendChild(warnEl);
-            syncEmptyWarning();
         }
+        syncEmptyWarning();
         Editor._bindOverflowTitle(inp, inp, function () { return inp.value; });
 
         return wrap;
@@ -5504,7 +5911,12 @@ const Editor = {
             existingBindPopup._editorTearDown();
         }
         this.flushPendingTextPreview();
-        this._flushActiveInput();
+        this._isFlushingForReload = true;
+        try {
+            this._flushActiveInput();
+        } finally {
+            this._isFlushingForReload = false;
+        }
         this._destroyColorPickers();
         if (this.monitorInterval) {
             WorkerTimer.clearInterval(this.monitorInterval);
@@ -5569,6 +5981,7 @@ const Editor = {
 
         try {
             const schema = this._buildWidgetInspectorSchema(widget);
+            this._prependWidgetSettingsBand(schema, widget);
             const mergedValues = this._buildMergedStaticValues(widget);
             this._prepareReactiveContext(schema, mergedValues, false);
             this.renderSchema(schema, mergedValues, widget.overrides, widget.bindings);
@@ -5577,6 +5990,34 @@ const Editor = {
         } finally {
             this.syncSectionToggleButtons();
         }
+    },
+
+    /**
+     * Section label under Open All Sections: "Gauge Widget Settings", "Arrow / Line Widget Settings".
+     */
+    _widgetSettingsBandTitle: function (widget) {
+        const typeKey = this._tooltipWidgetTypeFromInstance(widget);
+        const wClass = (typeKey && typeof WidgetRegistry !== 'undefined' && typeof WidgetRegistry.get === 'function')
+            ? WidgetRegistry.get(typeKey)
+            : null;
+        const meta = wClass && wClass.metadata ? wClass.metadata : {};
+        let name = String(meta.label || typeKey || 'Widget').trim();
+        if (/widgets$/i.test(name)) name = name.replace(/widgets$/i, 'Widget');
+        else if (!/widget$/i.test(name)) name = name + ' Widget';
+        return name + ' Settings';
+    },
+
+    _prependWidgetSettingsBand: function (schema, widget) {
+        if (!Array.isArray(schema)) return schema;
+        schema.unshift({
+            id: 'band_widget_settings',
+            title: '',
+            sectionBand: this._widgetSettingsBandTitle(widget),
+            tooltipKey: 'band.widget-settings',
+            editorTier: 'both',
+            fields: []
+        });
+        return schema;
     },
 
     /**
@@ -5818,7 +6259,9 @@ const Editor = {
         if (!widget) return null;
         const ctor = widget.constructor;
         let keys = [];
-        if (ctor) {
+        if (typeof widget.getBasicSettingKeys === 'function') {
+            keys = widget.getBasicSettingKeys() || [];
+        } else if (ctor) {
             if (typeof ctor.basicSettingKeys === 'function') {
                 keys = ctor.basicSettingKeys() || [];
             } else if (Array.isArray(ctor.basicSettingKeys)) {
@@ -6533,9 +6976,27 @@ const Editor = {
         });
     },
 
+    /** Flyout keys for Dashboard Settings cards, from Platform Connection through Dialog Box. */
+    GLOBAL_SECTION_TOOLTIPS: {
+        m_conn: 'section.platform-connection',
+        driver_specifics: 'section.driver-settings',
+        m_dse: 'section.data-stream-explorer',
+        m_editor: 'section.editor-environment',
+        m_canvas: 'section.dashboard-environment',
+        m_theme: 'section.theme-colors',
+        m_regional: 'section.regional',
+        m_gestures: 'section.gestures',
+        m_audio: 'section.audio',
+        m_typo: 'section.typography',
+        m_box: 'section.container-style',
+        m_dialog_box: 'section.dialog-box'
+    },
+
     /**
-     * Ordered global settings groups: Platform Connection, driver (no live monitor), Data Stream Explorer,
-     * Editor Environment, Dashboard Environment, Theme Colors, Typography, Container Style, then per-widget defaults.
+     * Ordered global settings groups, split by section labels:
+     * Connection Settings (platform, driver, Data Stream Explorer),
+     * Editor Settings, Dashboard Settings (canvas through dialog),
+     * then Widget Master Defaults.
      */
     composeDashboardGlobalMasterSchema: function () {
         const masterSchema = this._cloneSchemaPreservingFunctions(MASTER_SCHEMA);
@@ -6688,7 +7149,52 @@ const Editor = {
             if (group && bothGroupIds[group.id]) group.editorTier = 'both';
         });
 
+        const insertBandBefore = function (anchorIds, band) {
+            const ids = Array.isArray(anchorIds) ? anchorIds : [anchorIds];
+            for (let i = 0; i < ids.length; i++) {
+                const idx = masterSchema.findIndex(function (g) { return g && g.id === ids[i]; });
+                if (idx > -1) {
+                    masterSchema.splice(idx, 0, band);
+                    return;
+                }
+            }
+        };
+        insertBandBefore(['m_conn', 'driver_specifics', 'm_dse'], {
+            id: 'band_connection',
+            title: '',
+            sectionBand: 'Connection Settings',
+            tooltipKey: 'band.connection',
+            editorTier: 'both',
+            fields: []
+        });
+        insertBandBefore('m_editor', {
+            id: 'band_editor',
+            title: '',
+            sectionBand: 'Editor Settings',
+            tooltipKey: 'band.editor',
+            editorTier: 'both',
+            fields: []
+        });
+        insertBandBefore('m_canvas', {
+            id: 'band_dashboard',
+            title: '',
+            sectionBand: 'Dashboard Settings',
+            tooltipKey: 'band.dashboard',
+            editorTier: 'both',
+            fields: []
+        });
+
         const pluginSchemas = WidgetRegistry.getGlobalSchema();
+        if (pluginSchemas.length > 0) {
+            pluginSchemas.unshift({
+                id: 'band_widgets',
+                title: '',
+                sectionBand: 'Widget Master Defaults',
+                tooltipKey: 'band.widgets',
+                editorTier: 'advanced',
+                fields: []
+            });
+        }
         return [...masterSchema, ...pluginSchemas];
     },
 
@@ -6765,6 +7271,75 @@ const Editor = {
             this._setChromeDisabled(closeBtn, closeDisabled);
             closeBtn.disabled = closeDisabled;
         }
+        this._syncBandSectionToggles();
+    },
+
+    /**
+     * Collapsible sections that belong to one inspector band.
+     * Title-less groups are skipped. The band itself is never one of these.
+     */
+    _bandSectionEls: function (bandEl) {
+        const wrap = bandEl && bandEl.parentElement;
+        if (!wrap || !wrap.classList || !wrap.classList.contains('ds-band-wrap')) return [];
+        const stack = wrap.querySelector(':scope > .ds-acc-stack');
+        if (!stack) return [];
+        const sections = [];
+        for (let i = 0; i < stack.children.length; i++) {
+            const g = stack.children[i];
+            if (!g || !g.classList || !g.classList.contains('control-group')) continue;
+            if (g.style.display === 'none') continue;
+            let titleEl = null;
+            for (let c = 0; c < g.children.length; c++) {
+                if (g.children[c] && g.children[c].classList && g.children[c].classList.contains('section-title')) {
+                    titleEl = g.children[c];
+                    break;
+                }
+            }
+            if (!titleEl || titleEl.style.display === 'none') continue;
+            sections.push(g);
+        }
+        return sections;
+    },
+
+    /** A band label toggles its sections only when that band actually has sections. */
+    _syncBandSectionToggles: function () {
+        const container = this.container || (typeof document !== 'undefined' ? document.getElementById('editor-content') : null);
+        if (!container || typeof container.querySelectorAll !== 'function') return;
+        const bands = container.querySelectorAll('.ds-band-wrap > .editor-settings-band');
+        for (let i = 0; i < bands.length; i++) {
+            const band = bands[i];
+            const canToggle = this._bandSectionEls(band).length > 0;
+            band.classList.toggle('editor-settings-band--toggle', canToggle);
+            if (canToggle) band.tabIndex = 0;
+            else band.removeAttribute('tabindex');
+        }
+    },
+
+    /**
+     * Open every visible section in one band, or close them when they are already open.
+     * Section titles stay on screen. The band label never collapses.
+     */
+    toggleBandSections: function (bandEl) {
+        const sections = this._bandSectionEls(bandEl);
+        if (sections.length === 0) return;
+        let anyClosed = false;
+        for (let i = 0; i < sections.length; i++) {
+            if (sections[i].classList.contains('collapsed')) {
+                anyClosed = true;
+                break;
+            }
+        }
+        const nextCollapsed = !anyClosed;
+        for (let i = 0; i < sections.length; i++) {
+            const g = sections[i];
+            g.classList.toggle('collapsed', nextCollapsed);
+            const gid = g.dataset ? g.dataset.groupId : null;
+            if (gid) this.panelStates[gid] = nextCollapsed;
+        }
+        if (nextCollapsed && typeof this._closeAllDsFixedDropdowns === 'function') {
+            this._closeAllDsFixedDropdowns();
+        }
+        this.syncSectionToggleButtons();
     },
 
     /** Expand or collapse all top-level inspector sections and persist their states. */
@@ -6798,7 +7373,7 @@ const Editor = {
         }
 
         currentSchema.forEach(function (group, index) {
-            if (!group || group.title === '') return;
+            if (!group || group.sectionBand || group.title === '') return;
             const gid = group.id || ('g_' + index);
             this.panelStates[gid] = nextCollapsed;
         }, this);
@@ -7528,6 +8103,8 @@ const Editor = {
      * config already resolved for this key. One cached config read per selection.
      */
     _resolveInspectorFieldRawValue: function (f, values, overrides, isGlobal, mergedStatic) {
+        if (f.svgSizing) return SvgRows.sizing(f.svgSizing, overrides);
+        if (f.svgDesignToken) return SvgDesign.resolve(isGlobal ? null : overrides && overrides.svgDesign)[f.svgDesignToken];
         if (!f) return undefined;
 
         const bag = (!isGlobal && mergedStatic) ? mergedStatic : values;
@@ -8350,6 +8927,9 @@ const Editor = {
 
                 slider.value = newVal;
                 valDisplay.innerText = newVal + (isHue ? '°' : '%');
+                if (typeof Dashboard !== 'undefined' && typeof Dashboard._paintRangeSliderFill === 'function') {
+                    Dashboard._paintRangeSliderFill(slider, min, max);
+                }
 
                 return newVal;
             };
@@ -8371,6 +8951,9 @@ const Editor = {
                 slider.max = isFixed ? 100 : 200;
             }
             slider.value = currentVal;
+            if (typeof Dashboard !== 'undefined' && typeof Dashboard.bindRangeSliderFill === 'function') {
+                Dashboard.bindRangeSliderFill(slider);
+            }
 
             slider.oninput = function (e) {
                 if (!enableCheck.checked) {
@@ -8600,6 +9183,380 @@ const Editor = {
         if (el && widgetType) el.setAttribute('data-widget-type', widgetType);
     },
 
+    _setSvgSizing: function (f, value, control) {
+        const widget = Dashboard.widgets[this.currentId];
+        if (!widget) return;
+        const r = f.svgSizing;
+        const ov = { ...widget.overrides };
+        const before = SvgRows.sizing(r, ov);
+        const design = { ...ov.svgDesign };
+        if (value) design[f.objectNested.prop] = value;
+        else delete design[f.objectNested.prop];
+        if (Object.keys(design).length) ov.svgDesign = design;
+        else delete ov.svgDesign;
+        // Switching to a bounded list must never silently discard saved rows.
+        if (SvgRows.sizing(r, ov) === 'fixed' && ov.svgRepeaters[r.id].length > r.max) {
+            if (control) control.value = before;
+            CustomDialog.alert('Reduce the list to ' + r.max + ' items or fewer before switching to Fixed Limit.', 'List Sizing');
+            return;
+        }
+        const previous = widget.overrides;
+        if (widget._svgCtx) SvgRows.resize(widget, ov, widget._svgCtx.blueprint);
+        Dashboard.updateWidget(widget.id, ov, true);
+        this._syncSvgDimensions(previous, ov);
+        this._syncObjectNestedSnapshot('svgDesign', ov.svgDesign);
+        const sizing = SvgRows.sizing(r, ov);
+        const reg = this.fieldRegistry[f.key];
+        reg.inputEl.value = sizing;
+        reg.wrapperEl.classList.toggle('field-is-set', !!value);
+        this._setResetIdle(reg.wrapperEl.querySelector('.btn-reset'), !value);
+        const group = this.groupRegistry['svg_repeat_' + r.id];
+        if (group && group.syncSizing) group.syncSizing(sizing);
+    },
+
+    _syncSvgDimensions: function (previous, ov) {
+        for (const key of ['width', 'height']) {
+            const reg = this.fieldRegistry[key];
+            if (previous[key] === ov[key] || !reg || !reg.inputEl) continue;
+            reg.inputEl.value = ov[key];
+            this._setSnapshotValue(key, ov[key]);
+            this._markFieldAsCustom(reg.wrapperEl, reg.wrapperEl.querySelector('.btn-reset'));
+        }
+    },
+
+    _mountAutomaticSvgList(group, content, widget) {
+        const r = group.svgRepeater;
+        const create = (host, tag, cls, text) => {
+            const node = document.createElement(tag);
+            node.className = cls;
+            if (text) node.textContent = text;
+            host.appendChild(node);
+            return node;
+        };
+        const panel = create(content, 'div', 'svg-automatic');
+        const connection = create(panel, 'div', 'svg-auto-connection');
+        const header = create(connection, 'div', 'svg-auto-reading');
+        create(header, 'span', 'control-label', 'Topic Prefix');
+        const status = create(header, 'span', 'editor-muted-text');
+        status.setAttribute('role', 'status');
+        const prefix = create(connection, 'code', 'svg-auto-prefix');
+        prefix.dataset.editorTooltip = 'smartsvg.resolvedPrefix';
+        const details = create(connection, 'details', 'svg-auto-feed-details');
+        create(details, 'summary', 'editor-muted-text', 'Topic Details');
+        const readout = (host) => {
+            const topic = this.createTopicReadout();
+            host.appendChild(topic);
+            return topic;
+        };
+        function feedDetail(label, tip) {
+            const field = create(details, 'div', 'svg-auto-feed-detail');
+            const line = create(field, 'div', 'svg-auto-reading');
+            line.dataset.editorTooltip = tip;
+            create(line, 'span', 'control-label', label);
+            const value = create(line, 'span', 'editor-muted-text');
+            return { field, path: readout(field), value };
+        }
+        const count = feedDetail('Item Count', 'smartsvg.count');
+        const marker = feedDetail('Update Status', 'smartsvg.batch');
+        const limit = create(connection, 'small', 'editor-muted-text', 'Item limit reached');
+        limit.hidden = true;
+        const cards = create(panel, 'div', 'svg-auto-cards');
+        const shared = create(content, 'div', 'grid grid-cols-12 gap-x-2 gap-y-3');
+        if (group.fields.length) create(shared, 'div', 'col-span-12 editor-schema-heading', 'Shared Appearance & Actions').dataset.editorTooltip = 'smartsvg.shared';
+        const nodes = [];
+        const update = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+        function cardAt(i, list) {
+            if (nodes[i]) return nodes[i];
+            const card = create(cards, 'details', 'editor-collapse-card svg-auto-card');
+            const title = create(card, 'summary', 'editor-collapse-header');
+            create(title, 'span', 'editor-muted-text', String(i + 1).padStart(2, '0'));
+            const identity = create(title, 'span', 'svg-auto-identity');
+            const name = create(identity, 'span', 'truncate');
+            const subtitle = create(identity, 'span', 'editor-muted-text truncate');
+            const total = create(title, 'span', 'editor-muted-text text-xs');
+            create(title, 'i', 'ph-bold ph-caret-down');
+            const fieldsBody = create(card, 'div', 'editor-collapse-content svg-auto-fields');
+            const fields = new Map();
+            list.fields.forEach((f,suffix) => {
+                const slot = create(fieldsBody, 'div', 'svg-auto-field');
+                const line = create(slot, 'div', 'svg-auto-reading');
+                const input = r.inputs.find(v => v.id === f.input);
+                create(line, 'span', 'control-label', input.label || f.input);
+                const value = create(line, 'strong', '');
+                const pathRow = create(slot, 'div', 'svg-auto-path');
+                const topic = readout(pathRow);
+                const copy = create(pathRow, 'button', 'btn-tool btn-tool-icon-only svg-auto-copy');
+                copy.type = 'button';
+                copy.dataset.editorTooltip = 'smartsvg.copyTopic';
+                const icon = create(copy, 'i', 'ph-bold ph-copy');
+                copy.onclick = async () => {
+                    try {
+                        await Editor.copyToClipboard(topic.textContent);
+                        icon.className = 'ph-bold ph-check';
+                        setTimeout(() => { icon.className = 'ph-bold ph-copy'; }, 1200);
+                    } catch {
+                        const range = document.createRange();
+                        range.selectNodeContents(topic);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                };
+                const formula = create(slot, 'code', 'editor-muted-text');
+                const expanded = create(slot, 'details', '');
+                create(expanded, 'summary', 'editor-muted-text', 'Incoming Value').dataset.editorTooltip = 'smartsvg.rawValue';
+                const raw = create(expanded, 'code', '');
+                fields.set(suffix, { value, copy, topic, formula, expanded, raw });
+            });
+            return (nodes[i] = { card, name, subtitle, total, fields });
+        }
+        let last, revision, layout;
+        const sync = () => {
+            const feed = widget._autoFeed;
+            const list = feed?.lists.get(r.id);
+            if (!list || !feed.order || (feed === last && feed.revision === revision && layout === feed.order)) return;
+            last = feed;
+            layout = feed.order;
+            revision = feed.revision;
+            update(prefix, feed.base);
+            details.hidden = !feed.marker && !list.count;
+            marker.field.hidden = !feed.marker;
+            marker.path.setTopic(feed.marker || '');
+            update(marker.value, feed.pending ? 'Receiving' : feed.incomplete ? 'Incomplete' : feed.completed ? 'Complete' : 'Waiting');
+            count.field.hidden = !list.count;
+            count.path.setTopic(list.count || '');
+            update(count.value, list.explicit ? String(list.length) : 'Waiting');
+            const rows = feed.order[r.id];
+            const heading = this.groupRegistry[group.id]?.groupEl.querySelector('.svg-list-title');
+            if (heading) update(heading, SvgRows.title(r, rows.length, SvgRows.sizing(r, widget.overrides)));
+            while (nodes.length > rows.length) {
+                const { card } = nodes.pop();
+                this._cleanupSubtreeDropdowns(card);
+                card.remove();
+            }
+            let complete = 0;
+            rows.forEach((row,i) => {
+                const node = cardAt(i,list);
+                let received = 0, label = '', subtitle = '';
+                node.fields.forEach((view, suffix) => {
+                    const f = feed.field(list, i + 1, suffix);
+                    const text = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
+                    const missing = f.raw === undefined;
+                    const incoming = missing ? '' : text(f.raw);
+                    if (!missing && !f.failed) received++;
+                    if (f.input === r.titleField && !missing) label = text(f.value);
+                    else if (suffix === 'name' && !missing) subtitle = text(f.value);
+                    let shown = missing ? 'Waiting' : f.failed ? 'Formula error' : text(f.value);
+                    if (shown.startsWith('[')) {
+                        try {
+                            const points = JSON.parse(shown);
+                            if (Array.isArray(points)) shown = points.length + ' points';
+                        } catch { /* scalar string */ }
+                    }
+                    if (shown.length > 42) shown = shown.slice(0,39) + '...';
+                    update(view.value, shown);
+                    view.value.classList.toggle('editor-muted-text', missing);
+                    view.topic.setTopic(f.path);
+                    if (view.copy._dsTopic !== f.path) {
+                        view.copy._dsTopic = f.path;
+                        view.copy.setAttribute('aria-label', 'Copy topic ' + f.path);
+                    }
+                    update(view.formula, f.formula);
+                    view.formula.hidden = !f.formula;
+                    view.expanded.hidden = missing || (incoming === shown && !f.formula);
+                    update(view.raw, incoming);
+                });
+                const connected = received === list.fields.size;
+                if (connected) complete++;
+                update(node.name, label || (row.ready ? r.itemLabel : 'Waiting'));
+                update(node.subtitle, subtitle && subtitle !== label ? subtitle : '');
+                node.subtitle.hidden = !node.subtitle.textContent;
+                update(node.total, connected ? '' : received ? received + ' / ' + list.fields.size : 'Waiting');
+            });
+            update(status, rows.length ? complete + ' of ' + rows.length + ' connected' :
+                list.explicit ? 'No items' : 'Waiting for items');
+            limit.hidden = !(list.warning || list.limited);
+        };
+        if (!widget._itemTitles) widget._itemTitles = new Map();
+        widget._itemTitles.set(r.id, sync);
+        (window._dsDropdownCleanups || (window._dsDropdownCleanups = [])).push(() => {
+            this._cleanupSubtreeDropdowns(panel);
+            if (widget._itemTitles.get(r.id) === sync) widget._itemTitles.delete(r.id);
+        });
+        if (!widget._autoFeed?.order) void widget.config;
+        sync();
+        return new Map([[group.rows[0].id, shared]]);
+    },
+
+    _mountSvgItems: function (group, content) {
+        const widget = Dashboard.widgets[this.currentId];
+        const r = group.svgRepeater;
+        if (group.autoFill) {
+            const source = document.createElement('div');
+            source.className = 'svg-auto-source';
+            source.dataset.editorTooltip = 'smartsvg.source';
+            const label = document.createElement('span');
+            label.className = 'control-label';
+            label.textContent = 'Data Source';
+            const select = this.createCustomSelect([
+                { value: 'manual', text: 'Manual' },
+                { value: 'automatic', text: 'Automatic' }
+            ], group.automatic ? 'automatic' : 'manual', { label: 'Data Source' });
+            source.append(label, select);
+            content.appendChild(source);
+            select.onchange = async () => {
+                if (select.value === 'automatic') {
+                    select.value = 'manual';
+                    const bp = SmartSvgWidget.parseSvgBlueprint(SmartSvgWidget.resolveRawSvgForConfig(widget.overrides)).blueprint;
+                    const setup = await SmartSvgWidget.loadSetup();
+                    if (Dashboard.widgets[this.currentId] === widget) setup.connect(bp, widget, undefined, null, r.id);
+                } else {
+                    const svgSetup = { ...widget.overrides.svgSetup };
+                    svgSetup.automatic = svgSetup.automatic.filter(id => id !== r.id);
+                    Dashboard.beginHistoryAction('Use Manual Items');
+                    try { Dashboard.updateWidget(widget.id, { ...widget.overrides, svgSetup }, true); }
+                    finally { Dashboard.commitHistoryAction(); }
+                    this.loadWidget(widget.id);
+                }
+            };
+            if (group.automatic) return this._mountAutomaticSvgList(group, content, widget);
+        }
+        const rows = group.rows;
+        const grids = new Map();
+        const list = document.createElement('div');
+        list.className = 'flex flex-col gap-2';
+        content.appendChild(list);
+        const stateKey = id => widget.id + ':svg:' + r.id + ':' + id;
+        const change = (operation, index, to) => {
+            if (Dashboard.widgets[this.currentId] !== widget) return;
+            const ov = { ...widget.overrides };
+            const bindings = { ...widget.bindings };
+            const next = rows.slice();
+            if (operation === 'move') {
+                next.splice(to, 0, next.splice(index, 1)[0]);
+            } else if (operation === 'delete') {
+                if (rows.length <= r.min) return;
+                const old = next.splice(index, 1)[0];
+                const prefix = SvgRows.prefix(old.id);
+                for (const bag of [ov, bindings]) {
+                    for (const k of Object.keys(bag)) {
+                        if (k.replace(/^svg(In|Col|Act|Sl)_/, '').startsWith(prefix)) delete bag[k];
+                    }
+                }
+            } else {
+                if (SvgRows.full(r, rows.length)) return;
+                const id = SvgRows.id();
+                if (operation === 'duplicate') {
+                    const prefix = SvgRows.prefix(rows[index].id);
+                    for (const bag of [ov, bindings]) {
+                        for (const k of Object.keys(bag)) {
+                            if (k.replace(/^svg(In|Col|Act|Sl)_/, '').startsWith(prefix)) {
+                                bag[k.replace(prefix, SvgRows.prefix(id))] = Dashboard._cloneJson(bag[k]);
+                            }
+                        }
+                    }
+                    next.splice(index + 1, 0, { id });
+                } else next.push({ id });
+                this.panelStates[stateKey(id)] = true;
+            }
+            ov.svgRepeaters = { ...ov.svgRepeaters, [r.id]: next };
+            const previous = widget.overrides;
+            if (widget._svgCtx) SvgRows.resize(widget, ov, widget._svgCtx.blueprint);
+            Dashboard.beginHistoryAction('Edit ' + r.section);
+            try {
+                Dashboard.updateWidget(widget.id, ov, true);
+                Dashboard.updateWidgetBinding(widget.id, bindings, true);
+            } finally { Dashboard.commitHistoryAction(); }
+            // Only structural edits change the schema. Keep unrelated controls mounted.
+            const oldGroup = this.groupRegistry[group.id].groupEl;
+            this._cleanupSubtreeDropdowns(oldGroup);
+            cleanup();
+            const schema = this._buildWidgetInspectorSchema(widget);
+            const fields = this.fieldRegistry;
+            const groups = this.groupRegistry;
+            group.fields.forEach(f => { if (f.key) delete fields[f.key]; });
+            const values = this._buildMergedStaticValues(widget);
+            this._prepareReactiveContext(schema, values, false);
+            this.fieldRegistry = fields;
+            this.groupRegistry = groups;
+            this.renderSchema(schema.filter(g => g.id === group.id), values, widget.overrides, bindings);
+            oldGroup.replaceWith(this.groupRegistry[group.id].groupEl);
+            this._syncSvgDimensions(previous, ov);
+        };
+        if (!widget._itemTitles) widget._itemTitles = new Map();
+        const titles = [];
+        const duplicateButtons = [];
+        rows.forEach((row, i) => {
+            const card = document.createElement('div');
+            card.className = 'editor-collapse-card editor-collapse-card--closed ds-reorder-item';
+            const head = document.createElement('div');
+            head.className = 'editor-collapse-header';
+            const label = document.createElement('span');
+            label.className = 'flex-1 truncate font-semibold';
+            head.append(EditorReorder.createDragHandle(), label);
+            titles.push(c => {
+                const key = 'svgIn_' + SvgRows.prefix(row.id);
+                const name = r.titleField ? c[key + r.titleField] : '';
+                const hidden = r.visibilityField && !BaseWidget.coerceBindingBoolean(c[key + r.visibilityField]);
+                const title = (String(name == null ? '' : name).trim() || (r.itemLabel + ' ' + (i + 1))) + (hidden ? ' (hidden)' : '');
+                if (label.textContent !== title) label.textContent = title;
+            });
+            for (const action of ['duplicate', 'delete']) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.editorTooltip = 'smartsvg.' + action + 'Item';
+                btn.title = (action === 'duplicate' ? 'Duplicate ' : 'Delete ') + r.itemLabel;
+                btn.setAttribute('aria-label', btn.title);
+                btn.className = 'text-sm p-1 ' + (action === 'duplicate' ? 'editor-muted-text' : 'text-danger');
+                btn.innerHTML = action === 'duplicate' ? '<i class="ph-bold ph-copy"></i>' : '<i class="ph-bold ph-trash"></i>';
+                if (action === 'duplicate') duplicateButtons.push(btn);
+                btn.disabled = action === 'duplicate' ? SvgRows.full(r, rows.length) : rows.length <= r.min;
+                if (btn.disabled) btn.style.opacity = '0.35';
+                btn.onclick = e => { e.stopPropagation(); change(action, i); };
+                head.appendChild(btn);
+            }
+            const caret = document.createElement('i');
+            caret.className = 'ph-bold ph-caret-down transition-transform';
+            head.appendChild(caret);
+            const body = document.createElement('div');
+            body.className = 'editor-collapse-content hidden grid grid-cols-12 gap-x-2 gap-y-3';
+            card.append(head, body);
+            list.appendChild(card);
+            grids.set(row.id, body);
+            this.attachPersistedEditorCollapse(stateKey(row.id), head, body, caret, {});
+        });
+        const sync = c => titles.forEach(fn => fn(c));
+        widget._itemTitles.set(r.id, sync);
+        sync(widget.config);
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn-tool primary w-full justify-center py-2 mt-2';
+        add.dataset.editorTooltip = 'smartsvg.addItem';
+        add.textContent = '+ ' + r.addLabel;
+        add.disabled = SvgRows.full(r, rows.length);
+        add.onclick = () => change('add');
+        content.appendChild(add);
+        const entry = this.groupRegistry[group.id];
+        entry.syncSizing = sizing => {
+            r.sizing = sizing;
+            group.title = SvgRows.title(r, rows.length, sizing);
+            entry.groupEl.querySelector('.section-title .svg-list-title').textContent = group.title;
+            add.disabled = SvgRows.full(r, rows.length);
+            for (const button of duplicateButtons) {
+                button.disabled = add.disabled;
+                button.style.opacity = add.disabled ? '0.35' : '';
+            }
+        };
+        const reorder = EditorReorder.attach(list, { onReorder: (from, to) => change('move', from, to) });
+        const cleanup = () => {
+            if (widget._itemTitles.get(r.id) !== sync) return;
+            widget._itemTitles.delete(r.id);
+            if (reorder) reorder.destroy();
+        };
+        (window._dsDropdownCleanups || (window._dsDropdownCleanups = [])).push(cleanup);
+        return grids;
+    },
+
     renderSchema: function (schema, values, overrides, bindings = {}, isGlobal = false) {
         if (typeof EditorTooltip !== 'undefined' && typeof EditorTooltip.syncState === 'function') {
             EditorTooltip.syncState();
@@ -8624,8 +9581,65 @@ const Editor = {
             return currentBindings && currentBindings[fieldDef.key] !== undefined;
         };
 
+        const isRootEditorContent = !!(this.container && this.container.id === 'editor-content');
+        const wrapInBands = isRootEditorContent && (
+            schema.some(grp => grp && grp.sectionBand) || this.container.childElementCount === 0
+        );
+        let currentBandStack = null;
+        const ensureBandStack = () => {
+            if (!wrapInBands) return this.container;
+            if (currentBandStack) return currentBandStack;
+            const bandWrap = document.createElement('div');
+            bandWrap.className = 'ds-band-wrap';
+            const accStack = document.createElement('div');
+            accStack.className = 'ds-acc-stack';
+            bandWrap.appendChild(accStack);
+            this.container.appendChild(bandWrap);
+            currentBandStack = accStack;
+            return accStack;
+        };
+
+        let settingsGroupIndex = 0;
         schema.forEach((group, index) => {
             const gid = group.id || `g_${index}`;
+
+            if (group && group.sectionBand) {
+                if (!this.editorTierAllows(group, isGlobal)) return;
+                const band = document.createElement('div');
+                band.className = 'editor-settings-band';
+                band.setAttribute('role', 'heading');
+                band.setAttribute('aria-level', '2');
+                if (group.tooltipKey) band.setAttribute('data-editor-tooltip', group.tooltipKey);
+                const bandLabel = document.createElement('span');
+                bandLabel.className = 'editor-settings-band-label';
+                bandLabel.textContent = group.sectionBand;
+                band.appendChild(bandLabel);
+                band.addEventListener('click', () => {
+                    this.toggleBandSections(band);
+                });
+                band.addEventListener('keydown', (event) => {
+                    if (!band.classList.contains('editor-settings-band--toggle')) return;
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    this.toggleBandSections(band);
+                });
+                if (wrapInBands) {
+                    const bandWrap = document.createElement('div');
+                    bandWrap.className = 'ds-band-wrap';
+                    const accStack = document.createElement('div');
+                    accStack.className = 'ds-acc-stack';
+                    bandWrap.appendChild(band);
+                    bandWrap.appendChild(accStack);
+                    this.container.appendChild(bandWrap);
+                    currentBandStack = accStack;
+                } else {
+                    this.container.appendChild(band);
+                }
+                return;
+            }
+
+            const collapseIndex = settingsGroupIndex;
+            settingsGroupIndex += 1;
 
             if (!isGlobal && values && values.locked === true && gid !== 'meta_group') {
                 return;
@@ -8659,14 +9673,20 @@ const Editor = {
             };
 
             if (this.panelStates[gid] === undefined) {
-                this.panelStates[gid] = group.defaultExpanded === true ? false : (index > 0);
+                this.panelStates[gid] = group.defaultExpanded === true ? false : (collapseIndex > 0);
             }
             if (this.panelStates[gid]) g.classList.add('collapsed');
 
             const title = document.createElement('div');
             title.className = 'section-title';
+            if (isGlobal && this.GLOBAL_SECTION_TOOLTIPS && this.GLOBAL_SECTION_TOOLTIPS[gid]) {
+                title.setAttribute('data-editor-tooltip', this.GLOBAL_SECTION_TOOLTIPS[gid]);
+            }
 
-            let displayTitle = group.title;
+            if (group.svgRepeater) title.dataset.editorTooltip = group.automatic ? 'smartsvg.source' : 'smartsvg.items';
+            if (group.id === 'svg_design') title.dataset.editorTooltip = 'smartsvg.design';
+            let displayTitle = group.svgRepeater
+                ? '<span class="svg-list-title">' + Editor._escapeControlLabel(group.title) + '</span>' : group.title;
             if (group.fields && group.fields.some(f => f.type === 'topic_monitor')) {
                 displayTitle = "Data Stream Explorer";
             }
@@ -8696,12 +9716,14 @@ const Editor = {
             if (group.title === '') {
                 content.style.padding = '0';
             }
-            const grid = document.createElement('div');
-            grid.className = 'grid grid-cols-12 gap-x-2 gap-y-3';
+            const rootGrid = document.createElement('div');
+            rootGrid.className = 'grid grid-cols-12 gap-x-2 gap-y-3';
+            const itemGrids = group.svgRepeater ? this._mountSvgItems(group, content) : null;
 
             const bundledFieldSkip = new Set();
 
-            group.fields.forEach((f, fi) => {
+            const renderField = (f, fi) => {
+                const grid = itemGrids ? itemGrids.get(f.itemId) : rootGrid;
                 if (bundledFieldSkip.has(f.key)) {
                     return;
                 }
@@ -8814,8 +9836,15 @@ const Editor = {
                     w.className = `col-span-${f.cols} flex flex-col gap-1`;
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'btn-tool w-full justify-center';
-                    btn.textContent = f.label || 'Action';
+                    btn.className = f.primary ? 'btn-tool primary w-full justify-center' : 'btn-tool w-full justify-center';
+                    if (f.icon) {
+                        const ico = document.createElement('i');
+                        ico.className = 'ph-bold ' + f.icon;
+                        btn.appendChild(ico);
+                        btn.appendChild(document.createTextNode(' ' + (f.label || 'Action')));
+                    } else {
+                        btn.textContent = f.label || 'Action';
+                    }
                     if (f.title) btn.title = f.title;
                     if (f.key) btn.setAttribute('data-editor-tooltip', f.key);
                     btn.onclick = () => {
@@ -9727,6 +10756,9 @@ const Editor = {
                     lblSpan.innerHTML = Editor._escapeControlLabel(labelText);
                 }
                 if (f.hint) lblSpan.title = f.hint;
+                if (f.svgSizing) lblSpan.dataset.editorTooltip = 'smartsvg.repeatSizing';
+                if (f.svgDesignToken) lblSpan.dataset.editorTooltip = 'smartsvg.' + f.key;
+                if (f.itemId) lblSpan.dataset.editorTooltip = 'smartsvg.itemField';
                 headerRow.appendChild(lblSpan);
                 if (this.fieldRegistry && this.fieldRegistry[fKey]) {
                     this.fieldRegistry[fKey].labelEl = lblSpan;
@@ -9749,6 +10781,7 @@ const Editor = {
                     this._setResetIdle(resetIcon, !isSet);
 
                     resetIcon.onclick = () => {
+                        if (f.svgSizing) return this._setSvgSizing(f, null);
                         if (isGlobal) {
                             if (f.key === 'quickToolbarVisibility') {
                                 if (typeof Dashboard !== 'undefined' && typeof Dashboard.setQuickToolbarPrefs === 'function') {
@@ -10206,8 +11239,20 @@ const Editor = {
 
                         inp = Editor.createCustomSelect(resolvedOptions, rawValue);
                         inp.addEventListener('change', (e) => {
+                            if (f.svgSizing) return this._setSvgSizing(f, e.target.value, inp);
                             saveValue(e.target.value, true);
                             this._markFieldAsCustom(w, resetIcon);
+
+                            if (typeof f.onChange === 'function') {
+                                try {
+                                    const targetWidget = (!isGlobal && this.currentId && Dashboard.widgets)
+                                        ? Dashboard.widgets[this.currentId]
+                                        : null;
+                                    f.onChange(e.target.value, targetWidget, isGlobal);
+                                } catch (err) {
+                                    console.error('[Editor] select onChange error:', err);
+                                }
+                            }
 
                             if (f.previewAnimationOnChange && f.animationSlot && !isGlobal && this.currentId
                                 && typeof WidgetAnimations !== 'undefined'
@@ -10272,6 +11317,37 @@ const Editor = {
                                 this._handleFieldDependencyChange(f.key, 'change');
                             }
                         });
+
+                        if (f.trailingButton && typeof f.trailingButton === 'object') {
+                            const tb = f.trailingButton;
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'btn-tool btn-tool-icon-only flex-shrink-0';
+                            const btnLabel = tb.title || 'Open';
+                            btn.title = btnLabel;
+                            btn.setAttribute('aria-label', btnLabel);
+                            if (tb.tooltipKey) btn.setAttribute('data-editor-tooltip', tb.tooltipKey);
+                            const ico = document.createElement('i');
+                            ico.className = 'ph-bold ' + (tb.icon || 'ph-squares-four');
+                            btn.appendChild(ico);
+                            btn.addEventListener('click', (ev) => {
+                                ev.preventDefault();
+                                ev.stopPropagation();
+                                this._flushActiveInput();
+                                if (typeof tb.onClick === 'function') {
+                                    const targetWidget = (!isGlobal && this.currentId && Dashboard.widgets)
+                                        ? Dashboard.widgets[this.currentId]
+                                        : null;
+                                    tb.onClick(targetWidget, isGlobal);
+                                }
+                            });
+                            inp.classList.add('flex-1', 'min-w-0');
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center gap-1 w-full';
+                            row.appendChild(inp);
+                            row.appendChild(btn);
+                            imagePickerMount = row;
+                        }
                     } else if (f.type === 'font_list') {
                         const wrap = document.createElement('div');
                         wrap.className = 'w-full flex flex-col gap-2 mt-1 col-span-12';
@@ -10632,15 +11708,47 @@ const Editor = {
                         inp.style.fontFamily = "'JetBrains Mono', monospace";
                         inp.value = (rawValue !== undefined && rawValue !== null) ? rawValue : "";
                         inp.addEventListener('input', (e) => {
-                            saveValue(e.target.value, true);
+                            if (!f.commitSource) saveValue(e.target.value, true);
                             if (f.deferDependencyUntilBlur !== true) {
                                 this._handleFieldDependencyChange(f.key, 'input');
                             }
                             this._markFieldAsCustom(w, resetIcon);
                         });
-                        if (f.deferDependencyUntilBlur === true) {
-                            inp.addEventListener('blur', () => {
+                        let isCommittingDeferred = false;
+                        const commitDeferredTextarea = (val) => {
+                            if (f.deferDependencyUntilBlur !== true) return;
+                            if (this._isFlushingForReload || isCommittingDeferred) return;
+                            isCommittingDeferred = true;
+                            try {
+                                if (f.commitSource) {
+                                    f.commitSource(val, Dashboard.widgets[this.currentId]);
+                                    return;
+                                }
+                                this.flushPendingTextPreview();
+                                saveValue(val, false);
                                 this._handleFieldDependencyChange(f.key, 'change');
+                                if (typeof f.onBlur === 'function') {
+                                    try {
+                                        const targetWidget = (!isGlobal && this.currentId && Dashboard.widgets)
+                                            ? Dashboard.widgets[this.currentId]
+                                            : null;
+                                        f.onBlur(val, targetWidget, isGlobal);
+                                    } catch (err) {
+                                        console.error('[Editor] textarea onBlur error:', err);
+                                    }
+                                }
+                            } finally {
+                                isCommittingDeferred = false;
+                            }
+                        };
+                        if (f.deferDependencyUntilBlur === true) {
+                            inp.addEventListener('blur', (e) => {
+                                commitDeferredTextarea(e.target.value);
+                            });
+                            inp.addEventListener('paste', () => {
+                                setTimeout(() => {
+                                    if (inp.isConnected) commitDeferredTextarea(inp.value);
+                                }, 0);
                             });
                         }
                         if (f.fullMarkdownEditor) {
@@ -12682,6 +13790,15 @@ const Editor = {
                                 mountCard: w,
                                 getRaw: getLiveColorRaw,
                                 setValue: (val, skipReload, commitSource) => saveValue(val, skipReload, f.key, commitSource),
+                                onPreview: (typeof EditorUserSettings !== 'undefined'
+                                    && typeof EditorUserSettings.previewTint === 'function'
+                                    && (f.key === 'editorBackgroundTintBase' || f.key === 'editorBackgroundTintAccent' || f.key === 'editorBackgroundFlatColor'))
+                                    ? function (val) {
+                                        const slot = f.key === 'editorBackgroundTintAccent' ? 'accent'
+                                            : (f.key === 'editorBackgroundFlatColor' ? 'flat' : 'base');
+                                        EditorUserSettings.previewTint(slot, val);
+                                    }
+                                    : null,
                                 allowThemeTokens,
                                 fieldKey: f.key,
                                 onFieldChromeUpdate: () => {
@@ -12780,10 +13897,27 @@ const Editor = {
                     const resetIcon = w.querySelector('.btn-reset');
                     if (resetIcon) resetIcon.style.pointerEvents = 'none';
                 }
-            });
-            content.appendChild(grid);
+            };
+            // A long list can have thousands of fields. Build each closed
+            // card's controls on first expansion, retaining them after that.
+            if (itemGrids && itemGrids.size > 8 && !values.locked) {
+                const pending = new Map();
+                group.fields.forEach((f, fi) => {
+                    const body = itemGrids.get(f.itemId);
+                    if (!body.classList.contains('hidden')) return renderField(f, fi);
+                    if (!pending.has(body)) pending.set(body, []);
+                    pending.get(body).push([f, fi]);
+                });
+                pending.forEach((entries, body) => {
+                    body.previousElementSibling.addEventListener('click', () => {
+                        entries.forEach(([f, fi]) => renderField(f, fi));
+                        Editor.compactSchemaInspectorGrids(body.parentElement);
+                    }, { once: true });
+                });
+            } else group.fields.forEach(renderField);
+            if (!itemGrids) content.appendChild(rootGrid);
             g.appendChild(content);
-            this.container.appendChild(g);
+            ensureBandStack().appendChild(g);
             if (stampedGlobalTooltipType) this._tooltipWidgetType = prevTooltipWidgetType;
         });
 
@@ -13102,6 +14236,9 @@ const Editor = {
             const sl = document.createElement('input');
             sl.type = 'range'; sl.className = 'flex-1';
             sl.min = min; sl.max = max; sl.value = val;
+            if (typeof Dashboard !== 'undefined' && typeof Dashboard.bindRangeSliderFill === 'function') {
+                Dashboard.bindRangeSliderFill(sl, min, max);
+            }
 
             const vd = document.createElement('span');
             vd.className = 'cc-val text-[10px] w-8 text-right';
@@ -13875,7 +15012,7 @@ const Editor = {
                 getFormula: getFormulaNum,
                 applyFormulaPayload: applyFormulaPayload,
                 presets: numPresets,
-                hintText: 'Value is the payload from the bound topic in the dropdown. Use Insert Topic only to combine extra topics as {{topic}}. Boolean true/false coerce to 1/0. Uses + - * /, round, min, max, abs, if(), and/or/not/xor/nor, contains(), and containsanycase().'
+                hintText: 'Value is the payload from the bound topic in the dropdown. Use Insert Topic only to combine extra topics as {{topic}}. Boolean true/false coerce to 1/0. Uses + - * /, round, floor, ceil, min, max, clamp, abs, pow, sqrt, log, log10, ln, exp, mod, sin, cos, tan, rad, deg, pi(), e(), if(), and/or/not/xor/nor, contains(), and containsanycase().'
             });
         }
 

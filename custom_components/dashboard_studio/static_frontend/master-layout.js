@@ -44,6 +44,11 @@ const MasterLayout = {
 
     ENVIRONMENT_KEYS: [
         'editorMode',
+        'editorAppearance',
+        'editorTooltips',
+        'editorBackground', 'editorBackgroundFlatColor', 'editorBackgroundTintBase', 'editorBackgroundTintAccent',
+        'editorBackgroundImage',
+        'editorBackgroundFit', 'editorBackgroundDim',
         'editorZoom',
         'quickToolbar',
         'locale', 'timeFormat', 'dateFormat', 'firstDayOfWeek', 'customLocale',

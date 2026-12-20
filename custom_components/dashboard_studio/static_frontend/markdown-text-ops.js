@@ -631,7 +631,7 @@
         if (typeof FormulaEngine !== 'undefined' && typeof FormulaEngine.looksLikeFormula === 'function') {
             return FormulaEngine.looksLikeFormula(s);
         }
-        return /[()+\-*\/><=!]|\b(?:if|round|abs|min|max|contains|containsanycase|countdown)\s*\(/i.test(s);
+        return /[()+\-*\/><=!]|\b(?:if|round|floor|ceil|min|max|clamp|abs|pow|sqrt|log10|log|ln|exp|mod|sin|cos|tan|rad|deg|pi|e|number|contains|containsanycase|countdown)\s*\(/i.test(s);
     }
 
     function scanDoubleBraces(src) {

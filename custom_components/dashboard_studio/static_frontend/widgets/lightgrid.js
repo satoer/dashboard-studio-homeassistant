@@ -1,6 +1,6 @@
 class LightGridWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "2.3.5", date: "2026-11-07" };
+        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "3.0.0", date: "2026-12-17" };
     }
 
     static get ICON_KEYMAP_ON() {
@@ -653,10 +653,10 @@ class LightGridWidget extends BaseWidget {
             { key: 'lgItemWidth', type: 'number', label: 'Item Width (px)', cols: 3 },
             { key: 'lgItemSpacing', type: 'number', label: 'Item Spacing (px)', cols: 3 },
 
-            { key: 'lgColTileBg', type: 'color', label: 'Tile Background Color', cols: 3 },
-            { key: 'lgColTileHover', type: 'color', label: 'Tile Hover Color', cols: 3 },
-            { key: 'lgTileBackgroundOpacity', type: 'number', label: 'Tile Background Opacity', cols: 3, min: 0, max: 100 },
-            { key: 'lgTileBlur', type: 'number', label: 'Tile Background Blur', cols: 3, min: 0 },
+            { key: 'lgColTileBg', type: 'color', label: 'Tile Background Color', cols: 6 },
+            { key: 'lgColTileHover', type: 'color', label: 'Tile Hover Color', cols: 6 },
+            { key: 'lgTileBackgroundOpacity', type: 'number', label: 'Tile Background Opacity', cols: 6, min: 0, max: 100 },
+            { key: 'lgTileBlur', type: 'number', label: 'Tile Background Blur', cols: 6, min: 0 },
             { key: 'lgTileOutlineWidth', type: 'number', label: 'Tile Outline Width', cols: 4, min: 0, gridColStart: 1 },
             {
                 key: 'lgTileOutlineColor', type: 'color', label: 'Tile Outline Color', cols: 4,
@@ -1287,10 +1287,10 @@ class LightGridWidget extends BaseWidget {
                     { key: 'popoverH', type: 'number', label: 'Height', cols: 4, defaultKey: 'lgPopoverH' },
                     { key: 'popoverCornerRadius', type: 'number', label: 'Radius', cols: 4, defaultKey: 'defaultCornerRadius' },
 
-                    { key: 'popoverBgColStart', type: 'color', label: 'Background Start', cols: 3 },
-                    { key: 'popoverBgOpacityStart', type: 'number', min: 0, max: 100, label: 'Opacity %', cols: 3 },
-                    { key: 'popoverBgColEnd', type: 'color', label: 'Background End', cols: 3 },
-                    { key: 'popoverBgOpacityEnd', type: 'number', min: 0, max: 100, label: 'Opacity %', cols: 3 },
+                    { key: 'popoverBgColStart', type: 'color', label: 'Background Start', cols: 6 },
+                    { key: 'popoverBgOpacityStart', type: 'number', min: 0, max: 100, label: 'Opacity %', cols: 6 },
+                    { key: 'popoverBgColEnd', type: 'color', label: 'Background End', cols: 6 },
+                    { key: 'popoverBgOpacityEnd', type: 'number', min: 0, max: 100, label: 'Opacity %', cols: 6 },
                     { key: 'popoverBgAngle', type: 'number', label: 'Gradient Angle', cols: 12 },
 
                     { key: 'popoverBorderColor', type: 'color', label: 'Border Color', cols: 4 },
@@ -1301,10 +1301,10 @@ class LightGridWidget extends BaseWidget {
                     { key: 'popoverGlowColor', type: 'color', label: 'Glow Color', cols: 4 },
                     { key: 'popoverGlowRadius', type: 'number', label: 'Glow Radius', cols: 4 },
 
-                    { key: 'presetCols', type: 'number', label: 'Preset Columns', cols: 3, defaultKey: 'lgPresetCols' },
-                    { key: 'presetRows', type: 'number', label: 'Preset Rows', cols: 3, defaultKey: 'lgPresetRows' },
-                    { key: 'presetGap', type: 'number', label: 'Preset Gap', cols: 3, defaultKey: 'lgPresetGap' },
-                    { key: 'presetIndicators', type: 'checkbox', label: 'Color/White Indicators', cols: 3, defaultKey: 'lgPresetIndicators' }
+                    { key: 'presetCols', type: 'number', label: 'Preset Columns', cols: 4, defaultKey: 'lgPresetCols' },
+                    { key: 'presetRows', type: 'number', label: 'Preset Rows', cols: 4, defaultKey: 'lgPresetRows' },
+                    { key: 'presetGap', type: 'number', label: 'Preset Gap', cols: 4, defaultKey: 'lgPresetGap' },
+                    { key: 'presetIndicators', type: 'checkbox', label: 'Color/White Indicators', cols: 12, defaultKey: 'lgPresetIndicators' }
                 ]
             },
             {

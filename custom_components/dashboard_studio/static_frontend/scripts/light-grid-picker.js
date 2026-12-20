@@ -227,7 +227,7 @@
 
                 var hint = document.createElement('p');
                 hint.className = 'lg-pick-hint';
-                hint.textContent = 'Checked lights that are new are added. Lights already in this grid stay as they are. Unchecked lights that are in this grid are removed.';
+                hint.textContent = 'Click a light to select it. Click it again to clear it. Shift-click selects the lights in between. Newly selected lights are added. Lights already in this grid stay as they are. A light you clear is removed from this grid.';
                 root.appendChild(hint);
 
                 var search = document.createElement('input');
@@ -255,6 +255,16 @@
                 var grid = document.createElement('div');
                 grid.className = 'lg-pick-grid';
                 grid.style.display = lights.length ? '' : 'none';
+                var records = [];
+                var anchorRecord = null;
+
+                function orderedVisible() {
+                    var out = [];
+                    for (var i = 0; i < records.length; i++) {
+                        if (records[i].el && records[i].el.style.display !== 'none') out.push(records[i]);
+                    }
+                    return out;
+                }
 
                 lights.forEach(function (entry) {
                     var inGrid = topicInDevices(devices, entry.topic);
@@ -276,6 +286,7 @@
                     bar.appendChild(fill);
                     thumb.appendChild(icon);
                     thumb.appendChild(bar);
+                    if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(thumb);
 
                     var nameEl = document.createElement('div');
                     nameEl.className = 'lg-pick-name';
@@ -289,17 +300,10 @@
                         badge.textContent = 'In Grid';
                         foot.appendChild(badge);
                     }
-                    var box = document.createElement('input');
-                    box.type = 'checkbox';
-                    box.className = 'ds-checkbox';
-                    box.checked = inGrid;
-                    box.title = inGrid ? 'In this grid' : 'Add to this grid';
-                    box.setAttribute('aria-label', entry.name);
-                    foot.appendChild(box);
 
                     card.appendChild(thumb);
                     card.appendChild(nameEl);
-                    card.appendChild(foot);
+                    if (foot.childNodes.length) card.appendChild(foot);
                     grid.appendChild(card);
 
                     var record = {
@@ -307,22 +311,39 @@
                         name: entry.name,
                         checked: inGrid,
                         el: card,
-                        box: box,
                         icon: icon,
                         fill: fill
                     };
                     byTopic[entry.topic] = record;
+                    records.push(record);
                     paintThumb(icon, fill, entry.payload);
 
                     function setChecked(next) {
                         record.checked = next === true;
-                        box.checked = record.checked;
                         card.classList.toggle('is-selected', record.checked);
                         card.setAttribute('aria-checked', record.checked ? 'true' : 'false');
                     }
-                    box.addEventListener('click', function (e) { e.stopPropagation(); });
-                    box.addEventListener('change', function () { setChecked(box.checked); });
-                    card.addEventListener('click', function () { setChecked(!record.checked); });
+                    card.addEventListener('click', function (event) {
+                        var ordered = orderedVisible();
+                        var index = ordered.indexOf(record);
+                        if (typeof DsCardCheck !== 'undefined' && index >= 0) {
+                            DsCardCheck.handleToggle(event, ordered, index, function (item) {
+                                return !!(item && item.checked);
+                            }, function (item, on) {
+                                if (!item) return;
+                                item.checked = on === true;
+                                if (item.el) {
+                                    item.el.classList.toggle('is-selected', item.checked);
+                                    item.el.setAttribute('aria-checked', item.checked ? 'true' : 'false');
+                                }
+                            }, ordered.indexOf(anchorRecord), function (next) {
+                                anchorRecord = ordered[next] || null;
+                            });
+                            return;
+                        }
+                        setChecked(!record.checked);
+                        anchorRecord = record;
+                    });
                 });
 
                 scroll.appendChild(grid);

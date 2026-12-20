@@ -2558,12 +2558,13 @@
         for (var i = 0; i < rawList.length; i++) {
             var name = rawList[i];
             if (name.indexOf('homey/event/') === 0) bareEvents[name.slice(12)] = true;
+            else if (name.indexOf('homeassistant/event/') === 0) bareEvents[name.slice(20)] = true;
             else if (name.indexOf('homey/insight/') === 0) bareEvents[name.slice(14)] = true;
         }
         var list = [];
         for (var j = 0; j < rawList.length; j++) {
             var t = rawList[j];
-            if (bareEvents[t] && t.indexOf('/') === -1) continue;
+            if ((bareEvents[t] && t.indexOf('/') === -1) || isLegacyEventAlias(t)) continue;
             list.push(t);
         }
         return list;
@@ -2884,8 +2885,6 @@
         if (!entry || !entry.card) return;
         var on = session && session.selected && session.selected.has(entry.id);
         entry.card.classList.toggle('is-selected', !!on);
-        if (entry.selectBox) entry.selectBox.checked = !!on;
-        if (entry.selectBtn) entry.selectBtn.classList.toggle('is-checked', !!on);
     }
 
     function syncNameTooltip(entry) {
@@ -3269,6 +3268,7 @@
         styleActions.appendChild(styleBtn);
         thumb.appendChild(preview);
         thumb.appendChild(styleActions);
+        if (typeof DsCardCheck !== 'undefined') DsCardCheck.mount(thumb);
 
         var nameEl = document.createElement('div');
         nameEl.className = 'gallery-item-name';
@@ -3290,25 +3290,9 @@
             convertType(entry, typeSelect.value);
         });
 
-        var selectBtn = document.createElement('label');
-        selectBtn.className = 'ds-checkbox-row';
-        var selectBox = document.createElement('input');
-        selectBox.type = 'checkbox';
-        selectBox.className = 'ds-checkbox';
-        var selectText = document.createElement('span');
-        selectText.className = 'ds-checkbox-row__status';
-        selectText.textContent = 'Select';
-        selectBtn.appendChild(selectBox);
-        selectBtn.appendChild(selectText);
-        selectBox.addEventListener('click', function (event) { event.stopPropagation(); });
-        selectBox.addEventListener('change', function () {
-            setSelected(entry, selectBox.checked);
-        });
-
         var foot = document.createElement('div');
         foot.className = 'awg-card-foot';
         foot.appendChild(typeSelect);
-        foot.appendChild(selectBtn);
 
         var chrome = document.createElement('div');
         chrome.className = 'awg-card-chrome';
@@ -3327,11 +3311,45 @@
         entry.nameText = nameText;
         entry.badgeEl = badgeEl;
         entry.usedEl = usedEl;
-        entry.selectBtn = selectBtn;
-        entry.selectBox = selectBox;
         entry.typeSelect = typeSelect;
+        card.addEventListener('click', function (event) {
+            if (event.detail > 1) return;
+            if (event.target && event.target.closest && event.target.closest('button, select, input, textarea, a, label')) return;
+            toggleEntrySelection(entry, event.shiftKey);
+        });
         paintCard(entry);
         return card;
+    }
+
+    function toggleEntrySelection(entry, shiftKey) {
+        if (!session || !entry) return;
+        var list = session.visible || [];
+        var index = list.indexOf(entry);
+        var anchor = -1;
+        if (session.anchorId) {
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].id === session.anchorId) {
+                    anchor = i;
+                    break;
+                }
+            }
+        }
+        if (typeof DsCardCheck !== 'undefined' && index >= 0) {
+            DsCardCheck.handleToggle({ shiftKey: !!shiftKey }, list, index, function (item) {
+                return !!(item && session.selected.has(item.id));
+            }, function (item, on) {
+                if (!item) return;
+                if (on) session.selected.add(item.id);
+                else session.selected.delete(item.id);
+            }, anchor, function (next) {
+                session.anchorId = list[next] ? list[next].id : '';
+            });
+            session.entries.forEach(paintSelection);
+            notifyCount();
+            return;
+        }
+        setSelected(entry, !(session.selected && session.selected.has(entry.id)));
+        session.anchorId = entry.id;
     }
 
     function styleChoices(entry) {
@@ -4381,6 +4399,7 @@
     function clearSelection() {
         session.selected.clear();
         session.anchorIndex = -1;
+        session.anchorId = '';
         session.entries.forEach(paintSelection);
         notifyCount();
     }
@@ -4594,6 +4613,7 @@
             used: options.mode === 'wizard' ? Object.create(null) : collectUsedTopics(),
             onCount: options.onCount || null,
             anchorIndex: -1,
+            anchorId: '',
             visible: [],
             known: Object.create(null),
             byTopic: Object.create(null),
@@ -4669,7 +4689,12 @@
         if (grid.card && !grid.card.hidden) mountPreview(grid);
     }
 
-    // Homey also publishes the bare event name beside homey/event/<name>. That alias is the same value.
+    // Both native drivers also supply bare names and Home Assistant retains the old Homey key.
+    function isLegacyEventAlias(topic) {
+        return topic.indexOf('homey/event/') === 0 && activeDriverType() === 'homeassistant' &&
+            transportTopicPresent('homeassistant/event/' + topic.slice(12));
+    }
+
     function transportTopicPresent(topic) {
         if (session && session.known && session.known[topic]) return true;
         if (typeof Dashboard !== 'undefined' && Dashboard.liveData &&
@@ -4684,8 +4709,10 @@
 
     function isShadowedTransportAlias(topic) {
         var text = String(topic || '');
+        if (isLegacyEventAlias(text)) return true;
         if (!text || text.indexOf('/') !== -1) return false;
-        return transportTopicPresent('homey/event/' + text) || transportTopicPresent('homey/insight/' + text);
+        return transportTopicPresent('homey/event/' + text) || transportTopicPresent('homeassistant/event/' + text) ||
+            transportTopicPresent('homey/insight/' + text);
     }
 
     function considerNewTopic(topic, payload) {
@@ -4817,6 +4844,7 @@
         session.selected = new Set();
         session.visible = [];
         session.anchorIndex = -1;
+        session.anchorId = '';
         session._driverType = activeDriverType();
         rememberTopics(session.entries);
         if (session.grid) {
@@ -5064,8 +5092,12 @@
         }, 0);
     }
 
-    function place(specs) {
+    function place(specs, options) {
         if (!specs || !specs.length || typeof Dashboard === 'undefined' || typeof Dashboard.createWidget !== 'function') return 0;
+        options = options || {};
+        var historyLabel = options.historyLabel ? String(options.historyLabel) : 'Auto-Widget Gallery';
+        var selectCreated = !!options.selectCreated;
+        var centerSingle = !!options.centerSingle && specs.length === 1;
         var startPage = currentPage();
         var responsive = typeof MASTER_SETTINGS !== 'undefined' && MASTER_SETTINGS.layoutMode === 'responsive';
         var origin = snap(20);
@@ -5105,8 +5137,9 @@
         var beforeGroups = typeof Dashboard._cloneJson === 'function' ? Dashboard._cloneJson(Dashboard.groups || {}) : {};
         var reserved = new Set();
         var created = [];
+        var joinedGroup = false;
 
-        if (typeof Dashboard.beginHistoryAction === 'function') Dashboard.beginHistoryAction('Auto-Widget Gallery');
+        if (typeof Dashboard.beginHistoryAction === 'function') Dashboard.beginHistoryAction(historyLabel);
         try {
             for (var i = 0; i < specs.length; i++) {
                 var spec = specs[i];
@@ -5121,7 +5154,13 @@
                     delete overrides.width;
                     delete overrides.height;
                 }
-                if (!responsive) {
+                if (centerSingle && typeof Dashboard._buildNewWidgetBaseOverrides === 'function') {
+                    var centered = Dashboard._buildNewWidgetBaseOverrides(spec.type, overrides.metaName || spec.name);
+                    overrides.x = centered.x;
+                    overrides.y = centered.y;
+                    overrides.page = centered.page;
+                    if (centered.layout) overrides.layout = centered.layout;
+                } else if (!responsive) {
                     var box = widgetBox(overrides);
                     var chosen = startPage;
                     var spot = null;
@@ -5164,6 +5203,13 @@
                 reserved.add(id);
                 Dashboard.createWidget(spec.type, id, overrides, cloneData(spec.bindings || {}), true);
                 if (!Dashboard.widgets || !Dashboard.widgets[id]) continue;
+                if (Dashboard.isEditMode && Dashboard.openedGroupId && Dashboard.groups && Dashboard.groups[Dashboard.openedGroupId] && typeof Dashboard._attachCreatedWidgetsToOpenedGroup === 'function') {
+                    Dashboard._attachCreatedWidgetsToOpenedGroup([id]);
+                    joinedGroup = true;
+                    if (typeof Dashboard._normalizeGroups === 'function' && Object.keys(Dashboard.groups || {}).length > 0) {
+                        Dashboard._normalizeGroups();
+                    }
+                }
                 created.push(id);
                 if (typeof Dashboard._recordHistoryEntry === 'function' && typeof Dashboard._serializeWidgetById === 'function') {
                     Dashboard._recordHistoryEntry({
@@ -5177,6 +5223,28 @@
                         afterSelection: beforeSelection
                     });
                 }
+            }
+            if (joinedGroup && created.length) {
+                if (typeof Dashboard._rerenderWidgetsEditorVisibility === 'function') {
+                    Dashboard._rerenderWidgetsEditorVisibility(created);
+                }
+                if (typeof Dashboard.refreshAllGroupsVisibility === 'function') {
+                    Dashboard.refreshAllGroupsVisibility();
+                }
+            }
+            if (selectCreated && created.length && !otherPages.length && typeof Dashboard.selectWidget === 'function') {
+                var pending = Dashboard.history && Dashboard.history.pendingAction;
+                var afterSel = {
+                    selectedIds: created.slice(),
+                    selectedGroupId: null,
+                    openedGroupId: Dashboard.openedGroupId || null
+                };
+                if (pending && Array.isArray(pending.entries)) {
+                    for (var s = 0; s < pending.entries.length; s++) {
+                        pending.entries[s].afterSelection = afterSel;
+                    }
+                }
+                Dashboard.selectWidget(created.slice(), false, true);
             }
         } finally {
             if (typeof Dashboard.commitHistoryAction === 'function') Dashboard.commitHistoryAction();

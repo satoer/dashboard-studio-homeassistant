@@ -42,7 +42,7 @@
 
     <!-- UI chrome fonts, non-blocking (media swap); dashboard fonts load via Dashboard.loadFonts(). -->
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
         media="print" onload="this.media='all'">
 
     <link rel="stylesheet" href="tailwind.generated.css">
@@ -87,7 +87,7 @@
                 <div class="editor-header-status" role="status" aria-live="polite">
                     <div class="editor-header-status-row editor-header-status-row--system">
                         <span id="app-version" class="header-status-version"></span>
-                        <span class="header-status-sep" aria-hidden="true"></span>
+                        <span class="header-status-sep" aria-hidden="true">·</span>
                         <span id="nr-status" class="header-status-connection is-disconnected" title="Disconnected">
                             <span class="header-status-dot" aria-hidden="true"></span>
                             <span class="header-status-connection-label">Offline</span>
@@ -100,72 +100,71 @@
                     </div>
                 </div>
             </div>
+
+            <div class="editor-tools-actions ds-header-tools" role="toolbar" aria-label="Editor Tools">
+                <button id="btn-gallery" class="btn-tool btn-tool-icon-only ds-header-tool-btn is-hidden" data-editor-tooltip="btn-gallery" title="Open Image Gallery to upload, manage, and copy image paths"
+                    onclick="ImageGallery.open()" style="display:none;">
+                    <i class="ph-bold ph-images-square"></i>
+                </button>
+                <button id="btn-audio-gallery" class="btn-tool btn-tool-icon-only ds-header-tool-btn is-hidden" data-editor-tooltip="btn-audio-gallery" title="Open Audio Gallery to upload, manage, and play audio files"
+                    onclick="AudioGallery.open()" style="display:none;">
+                    <i class="ph-bold ph-music-notes"></i>
+                </button>
+                <div class="relative ds-header-tool-slot">
+                    <button id="btn-share" class="btn-tool btn-tool-icon-only ds-header-tool-btn" data-editor-tooltip="btn-share" title="Share snippet" onclick="ShareMenu.toggle()">
+                        <i class="ph-bold ph-share"></i>
+                    </button>
+                    <div id="share-dropdown" class="share-dropdown">
+                        <button id="share-export-snippet" class="share-dropdown-item is-disabled" data-editor-tooltip="share-export-snippet" aria-disabled="true"
+                            title="Export selected widget snippet as text code" onclick="Dashboard.exportSnippetLocal(); ShareMenu.close();">
+                            <i class="ph-bold ph-brackets-curly"></i> Export Snippet
+                        </button>
+                        <button id="share-import-snippet" class="share-dropdown-item" data-editor-tooltip="share-import-snippet"
+                            title="Import widget snippet from text code" onclick="Dashboard.importSnippetLocal(); ShareMenu.close();">
+                            <i class="ph-bold ph-brackets-curly"></i> Import Snippet
+                        </button>
+                    </div>
+                </div>
+                <div class="relative ds-header-tool-slot">
+                    <button id="btn-tools" class="btn-tool btn-tool-icon-only ds-header-tool-btn" data-editor-tooltip="btn-tools" title="Tools: automated dashboard scripts"
+                        onclick="ToolsMenu.toggle()">
+                        <i class="ph-bold ph-hammer"></i>
+                    </button>
+                    <div id="tools-dropdown" class="tools-dropdown"></div>
+                </div>
+                <button id="btn-theme-toggle" class="btn-tool btn-tool-icon-only ds-header-tool-btn" data-editor-tooltip="btn-theme-toggle" title="Editor theme: Auto. Follows the dashboard background. Click for Light."
+                    aria-label="Editor theme: Auto. Follows the dashboard background. Click for Light."
+                    onclick="ThemeManager.toggle()">
+                    <i class="ph-bold ph-circle-half"></i>
+                </button>
+                <button id="btn-help" class="btn-tool btn-tool-icon-only ds-header-tool-btn" data-editor-tooltip="btn-help" title="Open help and documentation" onclick="HelpSystem.toggle()" aria-pressed="false">
+                    <i class="ph-bold ph-question"></i>
+                </button>
+            </div>
         </div>
 
         <div id="editor-scroll-container">
 
             <div id="editor-tools">
-                <div class="flex items-center justify-between">
-                    <h3 class="toolbar-label flex" style="margin-bottom:0;" data-editor-tooltip="editor-tools">
-                        <i class="ph-bold ph-pencil-simple"></i> Editor Tools
-                    </h3>
-                    <div class="flex">
-                        <button id="btn-gallery" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-gallery" title="Open Image Gallery to upload, manage, and copy image paths"
-                            onclick="ImageGallery.open()" style="display:none;">
-                            <i class="ph-bold ph-images-square"></i>
-                        </button>
-                        <button id="btn-audio-gallery" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-audio-gallery" title="Open Audio Gallery to upload, manage, and play audio files"
-                            onclick="AudioGallery.open()" style="display:none;">
-                            <i class="ph-bold ph-music-notes"></i>
-                        </button>
-                        <div class="relative">
-                            <button id="btn-share" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-share" title="Share snippet" onclick="ShareMenu.toggle()">
-                                <i class="ph-bold ph-share"></i>
-                            </button>
-                            <div id="share-dropdown" class="share-dropdown">
-                                <button id="share-export-snippet" class="share-dropdown-item is-disabled" data-editor-tooltip="share-export-snippet" aria-disabled="true"
-                                    title="Export selected widget snippet as text code" onclick="Dashboard.exportSnippetLocal(); ShareMenu.close();">
-                                    <i class="ph-bold ph-brackets-curly"></i> Export Snippet
-                                </button>
-                                <button id="share-import-snippet" class="share-dropdown-item" data-editor-tooltip="share-import-snippet"
-                                    title="Import widget snippet from text code" onclick="Dashboard.importSnippetLocal(); ShareMenu.close();">
-                                    <i class="ph-bold ph-brackets-curly"></i> Import Snippet
-                                </button>
-                            </div>
-                        </div>
-                        <div class="relative">
-                            <button id="btn-tools" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-tools" title="Tools: automated dashboard scripts"
-                                onclick="ToolsMenu.toggle()">
-                                <i class="ph-bold ph-hammer"></i>
-                            </button>
-                            <div id="tools-dropdown" class="tools-dropdown"></div>
-                        </div>
-                        <button id="btn-theme-toggle" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-theme-toggle" title="Editor theme: Auto. Follows the dashboard background. Click for Light."
-                            aria-label="Editor theme: Auto. Follows the dashboard background. Click for Light."
-                            onclick="ThemeManager.toggle()">
-                            <i class="ph-bold ph-circle-half"></i>
-                        </button>
-                        <button id="btn-help" class="btn-tool btn-tool-icon-only" data-editor-tooltip="btn-help" title="Open help and documentation" onclick="HelpSystem.toggle()" aria-pressed="false">
-                            <i class="ph-bold ph-question"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="editor-zoom" id="editor-zoom">
+                <div class="editor-zoom ds-group" id="editor-zoom">
                     <div class="editor-zoom-head">
-                        <label class="toolbar-label" for="editor-zoom-slider" data-editor-tooltip="editor-zoom">Edit Mode Zoom</label>
+                        <label class="editor-settings-band" for="editor-zoom-slider" data-editor-tooltip="editor-zoom">
+                            <span class="editor-settings-band-label">Edit Mode Zoom</span>
+                        </label>
                         <output class="editor-zoom-readout" id="editor-zoom-readout" for="editor-zoom-slider">100%</output>
                     </div>
                     <div class="editor-zoom-track-row">
                         <span class="editor-zoom-end" aria-hidden="true">200%</span>
-                        <input type="range" id="editor-zoom-slider" class="editor-zoom-slider"
-                            min="0" max="200" step="1" value="100"
-                            aria-label="Edit Mode Zoom, 200 percent on the left, 100 percent in the center, 20 percent on the right"
-                            aria-valuemin="20" aria-valuemax="200" aria-valuenow="100" aria-valuetext="100%"
-                            title="Scales the dashboard in Edit Mode only. 200% is on the left, 100% is in the center, and 20% is on the right."
-                            oninput="Dashboard.setEditorZoomFromSlider(this)">
+                        <div class="ds-range-wrap ds-range-wrap--midpoint">
+                            <input type="range" id="editor-zoom-slider" class="editor-zoom-slider ds-range"
+                                min="0" max="200" step="1" value="100"
+                                aria-label="Edit Mode Zoom, 200 percent on the left, 100 percent in the center, 20 percent on the right"
+                                aria-valuemin="20" aria-valuemax="200" aria-valuenow="100" aria-valuetext="100%"
+                                title="Scales the dashboard in Edit Mode only. 200% is on the left, 100% is in the center, and 20% is on the right."
+                                oninput="Dashboard.setEditorZoomFromSlider(this)">
+                        </div>
                         <span class="editor-zoom-end" aria-hidden="true">20%</span>
-                        <button type="button" id="editor-zoom-reset" class="btn-tool btn-tool-icon-only" data-editor-tooltip="editor-zoom-reset"
+                        <button type="button" id="editor-zoom-reset" class="btn-tool btn-tool-icon-only ds-icon-solo" data-editor-tooltip="editor-zoom-reset"
                             title="Reset Edit Mode Zoom to 100%" aria-label="Reset Edit Mode Zoom to 100%"
                             disabled onclick="Dashboard.setEditorZoom(100)">
                             <i class="ph-bold ph-arrow-counter-clockwise"></i>
@@ -173,10 +172,10 @@
                     </div>
                 </div>
 
-                <div class="toolbar-divider"></div>
-
-                <div class="toolbar-section">
-                    <label class="toolbar-label" for="dashboard-viewer-url-link" data-editor-tooltip="viewer-url">Viewer URL</label>
+                <div class="toolbar-section ds-group">
+                    <label class="editor-settings-band" for="dashboard-viewer-url-link" data-editor-tooltip="viewer-url">
+                        <span class="editor-settings-band-label">Viewer URL</span>
+                    </label>
                     <div class="dashboard-viewer-url-field is-disabled">
                         <i class="ph-bold ph-arrow-square-out dashboard-viewer-url-icon" aria-hidden="true"></i>
                         <a id="dashboard-viewer-url-link" class="dashboard-viewer-url-link" target="_blank"
@@ -186,44 +185,42 @@
                             <i class="ph-bold ph-copy"></i>
                         </button>
                     </div>
-                    <div class="flex flex-col">
-                        <div class="grid grid-cols-2">
-                            <div id="btn-group-dashboard-server" class="col-span-2 grid grid-cols-2" style="display:none;">
-                                <button class="btn-tool primary flex-1" data-editor-tooltip="dashboard-save-homey" title="Save the current dashboard to Homey"
-                                    onclick="ServerFileManager.open('dashboards', 'save')">
-                                    <i class="ph-bold ph-cloud-arrow-up"></i> Save to Homey
-                                </button>
-                                <button class="btn-tool flex-1" data-editor-tooltip="dashboard-load-homey" title="Load a dashboard from Homey" onclick="ServerFileManager.open('dashboards', 'load')">
-                                    <i class="ph-bold ph-cloud-arrow-down"></i> Load from Homey
-                                </button>
-                            </div>
-
-                            <div id="btn-group-dashboard-local" class="col-span-2 grid grid-cols-2">
-                                <button class="btn-tool flex-1" data-editor-tooltip="dashboard-export" title="Export the current dashboard as a local JSON file"
-                                    onclick="Dashboard.exportDashboardLocal()">
-                                    <i class="ph-bold ph-download-simple"></i> Export Dashboard
-                                </button>
-                                <button class="btn-tool flex-1" data-editor-tooltip="dashboard-import" title="Import a dashboard from a local JSON file"
-                                    onclick="Dashboard.importDashboardLocal()">
-                                    <i class="ph-bold ph-folder-open"></i> Import Dashboard
-                                </button>
-                            </div>
-
-                            <button id="btn-reset-canvas" class="btn-tool danger col-span-2" data-editor-tooltip="btn-reset-canvas" title="Reset the canvas and remove all widgets and settings"
-                                onclick="Dashboard.resetDashboard()">
-                                <i class="ph-bold ph-trash"></i> Reset Canvas
-                            </button>
-                        </div>
+                    <div id="btn-group-dashboard-server" class="ds-joined" style="display:none;">
+                        <button class="btn-tool primary flex-1" data-editor-tooltip="dashboard-save-homey" title="Save the current dashboard to Homey"
+                            onclick="ServerFileManager.open('dashboards', 'save')">
+                            <i class="ph-bold ph-cloud-arrow-up"></i> Save to Homey
+                        </button>
+                        <button class="btn-tool is-secondary flex-1" data-editor-tooltip="dashboard-load-homey" title="Load a dashboard from Homey" onclick="ServerFileManager.open('dashboards', 'load')">
+                            <i class="ph-bold ph-cloud-arrow-down"></i> Load from Homey
+                        </button>
                     </div>
+
+                    <div id="btn-group-dashboard-local" class="ds-joined">
+                        <button class="btn-tool flex-1" data-editor-tooltip="dashboard-export" title="Export the current dashboard as a local JSON file"
+                            onclick="Dashboard.exportDashboardLocal()">
+                            <i class="ph-bold ph-download-simple"></i> Export Dashboard
+                        </button>
+                        <button class="btn-tool flex-1" data-editor-tooltip="dashboard-import" title="Import a dashboard from a local JSON file"
+                            onclick="Dashboard.importDashboardLocal()">
+                            <i class="ph-bold ph-folder-open"></i> Import Dashboard
+                        </button>
+                    </div>
+
+                    <button id="btn-reset-canvas" class="btn-tool danger ds-btn-danger-bar w-full" data-editor-tooltip="btn-reset-canvas" title="Reset the canvas and remove all widgets and settings"
+                        onclick="Dashboard.resetDashboard()">
+                        <i class="ph-bold ph-trash"></i> Reset Canvas
+                    </button>
                 </div>
 
-                <div class="toolbar-section">
-                    <label class="toolbar-label" data-editor-tooltip="theme">Theme</label>
-                    <div class="toolbar-template-row">
+                <div class="toolbar-section ds-group">
+                    <div class="editor-settings-band" data-editor-tooltip="theme">
+                        <span class="editor-settings-band-label">Theme</span>
+                    </div>
+                    <div class="toolbar-template-row ds-joined">
                         <button class="btn-tool btn-tool-icon-only" data-editor-tooltip="theme-prev" title="Load the previous theme in the list" onclick="Dashboard.prevTemplate()">
                             <i class="ph-bold ph-caret-left"></i>
                         </button>
-                        <div id="template-select-wrapper" class="ds-select-wrapper">
+                        <div id="template-select-wrapper" class="ds-select-wrapper ds-joined-slot">
                             <button id="template-select-btn" class="control-input ds-select-btn" data-editor-tooltip="template-select-btn" type="button">
                                 <span id="template-select-label" class="editor-muted-text">Select Theme...</span>
                                 <i class="ph-bold ph-caret-down"></i>
@@ -238,13 +235,13 @@
                             <i class="ph-bold ph-squares-four"></i>
                         </button>
                     </div>
-                    <div class="flex justify-between">
-                        <div id="btn-group-template-server" class="flex flex-1" style="display:none;" data-editor-tier="advanced">
+                    <div class="ds-joined" data-editor-tier="advanced">
+                        <div id="btn-group-template-server" class="ds-joined-seg flex-1" style="display:none;" data-editor-tier="advanced">
                             <button class="btn-tool flex-1" data-editor-tooltip="theme-save" title="Save current theme settings to the server"
                                 onclick="ServerFileManager.open('templates', 'save')"><i
                                     class="ph-bold ph-cloud-arrow-up"></i> Save</button>
                         </div>
-                        <div id="btn-group-template-local" class="flex flex-1" data-editor-tier="advanced">
+                        <div id="btn-group-template-local" class="ds-joined-seg ds-joined-seg--2" data-editor-tier="advanced">
                             <button class="btn-tool flex-1" data-editor-tooltip="theme-export" title="Export current theme settings as a local file"
                                 onclick="Dashboard.exportTemplateLocal()"><i class="ph-bold ph-download-simple"></i>
                                 Export</button>
@@ -255,24 +252,31 @@
                     </div>
                 </div>
 
-                <div class="toolbar-section">
-                    <label class="toolbar-label" data-editor-tooltip="create-widget">Create Widget</label>
-                    <div class="flex">
-                        <div id="add-widget-type-wrap" class="relative flex-1 z-[60]"></div>
-                        <button class="btn-tool primary" data-editor-tooltip="create-widget-add" title="Add the selected widget type to the center of the canvas" onclick="Dashboard.addWidgetFromUI()">
+                <div class="toolbar-section ds-group">
+                    <div class="editor-settings-band" data-editor-tooltip="create-widget">
+                        <span class="editor-settings-band-label">Create Widget</span>
+                    </div>
+                    <div class="ds-joined">
+                        <div id="add-widget-type-wrap" class="relative flex-1 min-w-0 z-[60] ds-joined-slot"></div>
+                        <button class="btn-tool primary" data-editor-tooltip="create-widget-add" title="Add another widget of the selected type to the center of the canvas" onclick="Dashboard.addWidgetFromUI()">
                             <i class="ph-bold ph-plus"></i> Add
+                        </button>
+                        <button id="btn-widget-gallery" type="button" class="btn-tool btn-tool-icon-only is-secondary" data-editor-tooltip="widget-gallery-btn" title="Open Widget Gallery" aria-label="Open Widget Gallery" onclick="Dashboard.openWidgetGallery()">
+                            <i class="ph-bold ph-squares-four"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="toolbar-section">
-                    <label class="toolbar-label" data-editor-tooltip="selected-widget">Selected Widget</label>
+                <div class="toolbar-section ds-group">
+                    <div class="editor-settings-band" data-editor-tooltip="selected-widget">
+                        <span class="editor-settings-band-label">Selected Widget</span>
+                    </div>
 
-                    <div id="editor-select-widget-wrap" class="relative w-full mb-2 z-50"></div>
+                    <div id="editor-select-widget-wrap" class="relative w-full z-50"></div>
 
                     <div id="widget-toolbar"
-                        class="flex items-center justify-between transition-opacity flex-wrap gap-1">
-                        <div class="flex requires-selection is-disabled" aria-disabled="true">
+                        class="flex items-center justify-between transition-opacity flex-wrap gap-1.5">
+                        <div class="ds-joined ds-joined-compact requires-selection is-disabled" aria-disabled="true">
                             <button id="toolbar-btn-lock" class="btn-tool btn-tool-icon-only" data-editor-tooltip="toolbar-btn-lock" data-editor-tier="advanced" title="Lock or unlock the selected widget or selected group" onclick="Dashboard.toggleWidgetLock()">
                                 <i class="ph-bold ph-lock-key"></i>
                             </button>
@@ -282,7 +286,7 @@
                                     class="ph-bold ph-caret-double-down"></i></button>
                         </div>
 
-                        <div class="flex" data-editor-tier="advanced">
+                        <div class="ds-joined ds-joined-compact" data-editor-tier="advanced">
                             <button
                                 class="btn-tool requires-selection requires-unlocked is-disabled"
                                 aria-disabled="true"
@@ -295,7 +299,7 @@
                             </button>
                         </div>
 
-                        <div class="flex requires-selection requires-unlocked is-disabled" aria-disabled="true">
+                        <div class="ds-joined ds-joined-compact requires-selection requires-unlocked is-disabled" aria-disabled="true">
                             <button class="btn-tool btn-tool-icon-only" data-editor-tooltip="move-to-page" title="Move selected widget or widgets to one or more pages" onclick="Dashboard.moveSelectedWidgets()"><i
                                     class="ph-bold ph-arrow-square-out"></i></button>
                             <button class="btn-tool btn-tool-icon-only" data-editor-tooltip="duplicate" title="Duplicate selected widget (Ctrl/Cmd+D)" onclick="Dashboard.duplicateWidget()"><i
@@ -306,98 +310,94 @@
                     </div>
                 </div>
 
-                <div class="toolbar-divider"></div>
-
-                <div id="editor-universal-actions" class="toolbar-section">
-                    <label class="toolbar-label" data-editor-tooltip="universal-actions">Universal Actions</label>
-                    <div class="flex flex-col">
-                        <div class="grid grid-cols-3">
-                            <button id="toolbar-btn-copy" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-copy" aria-disabled="true"
-                                title="Copy selected widget snippet to the internal clipboard (Ctrl/Cmd+C)" onclick="Dashboard.copySelectionToClipboard()">
-                                <i class="ph-bold ph-copy"></i> Copy
-                            </button>
-                            <button id="toolbar-btn-cut" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-cut" aria-disabled="true"
-                                title="Cut selected widget snippet to the internal clipboard (Ctrl/Cmd+X)" onclick="Dashboard.cutSelectionToClipboard()">
-                                <i class="ph-bold ph-scissors"></i> Cut
-                            </button>
-                            <button id="toolbar-btn-paste" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-paste" aria-disabled="true"
-                                title="Paste widget snippet from the internal clipboard (Ctrl/Cmd+V)" onclick="Dashboard.pasteFromClipboard()">
-                                <i class="ph-bold ph-clipboard-text"></i> Paste
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-2">
-                            <button id="toolbar-btn-undo" class="btn-tool flex-1 is-disabled" data-editor-tooltip="undo" aria-disabled="true"
-                                title="Undo the last editor action (Ctrl/Cmd+Z)" onclick="Dashboard.undo()">
-                                <i class="ph-bold ph-arrow-counter-clockwise"></i> Undo
-                            </button>
-                            <button id="toolbar-btn-redo" class="btn-tool flex-1 is-disabled" data-editor-tooltip="redo" aria-disabled="true"
-                                title="Redo the last undone editor action (Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z)" onclick="Dashboard.redo()">
-                                <i class="ph-bold ph-arrow-clockwise"></i> Redo
-                            </button>
-                        </div>
-                        <div id="universal-group-row" class="flex justify-between hidden">
-                            <button id="btn-group-create" class="btn-tool flex-1 hidden" data-editor-tooltip="btn-group-create" title="Create a new group, or add widgets to an existing group in the same selection"
-                                onclick="Dashboard.groupPrimaryToolbarAction()">
-                                <i class="ph-bold ph-stack-simple"></i> Group
-                            </button>
-                            <button id="btn-group-ungroup" class="btn-tool danger flex-1 hidden" data-editor-tooltip="btn-group-ungroup" title="Remove the selected group and keep all member widgets"
-                                onclick="Dashboard.ungroupSelectedWidgets()">
-                                <i class="ph-bold ph-stack-minus"></i> Ungroup
-                            </button>
-                            <button id="btn-group-open" class="btn-tool flex-1 hidden" data-editor-tooltip="btn-group-open" title="Open or close focus mode for the selected group"
-                                onclick="Dashboard.toggleOpenSelectedGroupView()">
-                                <i class="ph-bold ph-arrows-out-simple"></i> Open Group
-                            </button>
-                        </div>
+                <div id="editor-universal-actions" class="toolbar-section ds-group">
+                    <div class="editor-settings-band" data-editor-tooltip="universal-actions">
+                        <span class="editor-settings-band-label">Universal Actions</span>
+                    </div>
+                    <div class="ds-joined">
+                        <button id="toolbar-btn-copy" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-copy" aria-disabled="true"
+                            title="Copy selected widget snippet to the internal clipboard (Ctrl/Cmd+C)" onclick="Dashboard.copySelectionToClipboard()">
+                            <i class="ph-bold ph-copy"></i> Copy
+                        </button>
+                        <button id="toolbar-btn-cut" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-cut" aria-disabled="true"
+                            title="Cut selected widget snippet to the internal clipboard (Ctrl/Cmd+X)" onclick="Dashboard.cutSelectionToClipboard()">
+                            <i class="ph-bold ph-scissors"></i> Cut
+                        </button>
+                        <button id="toolbar-btn-paste" class="btn-tool flex-1 is-disabled" data-editor-tooltip="toolbar-btn-paste" aria-disabled="true"
+                            title="Paste widget snippet from the internal clipboard (Ctrl/Cmd+V)" onclick="Dashboard.pasteFromClipboard()">
+                            <i class="ph-bold ph-clipboard-text"></i> Paste
+                        </button>
+                    </div>
+                    <div class="ds-joined">
+                        <button id="toolbar-btn-undo" class="btn-tool flex-1 is-disabled" data-editor-tooltip="undo" aria-disabled="true"
+                            title="Undo the last editor action (Ctrl/Cmd+Z)" onclick="Dashboard.undo()">
+                            <i class="ph-bold ph-arrow-counter-clockwise"></i> Undo
+                        </button>
+                        <button id="toolbar-btn-redo" class="btn-tool flex-1 is-disabled" data-editor-tooltip="redo" aria-disabled="true"
+                            title="Redo the last undone editor action (Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z)" onclick="Dashboard.redo()">
+                            <i class="ph-bold ph-arrow-clockwise"></i> Redo
+                        </button>
+                    </div>
+                    <div id="universal-group-row" class="ds-joined hidden">
+                        <button id="btn-group-create" class="btn-tool flex-1 hidden" data-editor-tooltip="btn-group-create" title="Create a new group, or add widgets to an existing group in the same selection"
+                            onclick="Dashboard.groupPrimaryToolbarAction()">
+                            <i class="ph-bold ph-stack-simple"></i> Group
+                        </button>
+                        <button id="btn-group-ungroup" class="btn-tool danger flex-1 hidden" data-editor-tooltip="btn-group-ungroup" title="Remove the selected group and keep all member widgets"
+                            onclick="Dashboard.ungroupSelectedWidgets()">
+                            <i class="ph-bold ph-stack-minus"></i> Ungroup
+                        </button>
+                        <button id="btn-group-open" class="btn-tool flex-1 hidden" data-editor-tooltip="btn-group-open" title="Open or close focus mode for the selected group"
+                            onclick="Dashboard.toggleOpenSelectedGroupView()">
+                            <i class="ph-bold ph-arrows-out-simple"></i> Open Group
+                        </button>
                     </div>
                 </div>
 
-                <div class="toolbar-divider"></div>
-
-                <div class="toolbar-section">
-                    <label class="toolbar-label" data-editor-tooltip="pages-toolbar">Pages</label>
-                    <div class="flex flex-col">
-                        <div class="editor-page-nav flex items-center">
-                            <button id="editor-page-manager" type="button" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-manager"
-                                title="Open the page manager" onclick="Dashboard.openPageManager()">
-                                <i class="ph-bold ph-files"></i>
-                            </button>
-                            <button id="editor-page-prev" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-prev"
-                                title="Go to previous dashboard page" onclick="Dashboard.stepEditorPage(-1)">
-                                <i class="ph-bold ph-caret-left"></i>
-                            </button>
-                            <div id="editor-page-indicator"
-                                class="editor-page-indicator"
-                                data-editor-tooltip="page-indicator"
-                                role="combobox"
-                                aria-expanded="false"
-                                aria-haspopup="listbox"
-                                aria-controls="editor-page-indicator-menu"
-                                title="Current dashboard page">
-                                <span class="editor-page-indicator-text">Page 1</span>
-                                <i class="ph-bold ph-caret-down editor-page-indicator-caret" aria-hidden="true"></i>
-                                <div id="editor-page-indicator-menu" class="editor-page-indicator-menu ds-select-menu hidden" role="listbox"></div>
-                            </div>
-                            <button id="editor-page-next" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-next"
-                                title="Go to next dashboard page" onclick="Dashboard.stepEditorPage(1)">
-                                <i class="ph-bold ph-caret-right"></i>
-                            </button>
-                        </div>
-                        <div class="editor-section-actions grid grid-cols-2">
-                            <button id="btn-open-all-sections" type="button" class="btn-tool flex-1 is-disabled"
-                                data-editor-tooltip="open-all-sections" aria-disabled="true" disabled
-                                title="Open all settings sections in the inspector"
-                                onclick="Editor.openAllSections()">
-                                <i class="ph-bold ph-arrows-out-line-vertical"></i> Open All Sections
-                            </button>
-                            <button id="btn-close-all-sections" type="button" class="btn-tool flex-1 is-disabled"
-                                data-editor-tooltip="close-all-sections" aria-disabled="true" disabled
-                                title="Close all settings sections in the inspector"
-                                onclick="Editor.closeAllSections()">
-                                <i class="ph-bold ph-arrows-in-line-vertical"></i> Close All Sections
-                            </button>
-                        </div>
+                <div class="toolbar-section ds-group">
+                    <div class="editor-settings-band" data-editor-tooltip="pages-toolbar">
+                        <span class="editor-settings-band-label">Pages</span>
                     </div>
+                    <div class="editor-page-nav ds-joined">
+                        <button id="editor-page-manager" type="button" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-manager"
+                            title="Open the page manager" onclick="Dashboard.openPageManager()">
+                            <i class="ph-bold ph-files"></i>
+                        </button>
+                        <button id="editor-page-prev" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-prev"
+                            title="Go to previous dashboard page" onclick="Dashboard.stepEditorPage(-1)">
+                            <i class="ph-bold ph-caret-left"></i>
+                        </button>
+                        <div id="editor-page-indicator"
+                            class="editor-page-indicator ds-joined-slot"
+                            data-editor-tooltip="page-indicator"
+                            role="combobox"
+                            aria-expanded="false"
+                            aria-haspopup="listbox"
+                            aria-controls="editor-page-indicator-menu"
+                            title="Current dashboard page">
+                            <span class="editor-page-indicator-text">Page 1</span>
+                            <i class="ph-bold ph-caret-down editor-page-indicator-caret" aria-hidden="true"></i>
+                            <div id="editor-page-indicator-menu" class="editor-page-indicator-menu ds-select-menu hidden" role="listbox"></div>
+                        </div>
+                        <button id="editor-page-next" class="btn-tool btn-tool-icon-only" data-editor-tooltip="page-next"
+                            title="Go to next dashboard page" onclick="Dashboard.stepEditorPage(1)">
+                            <i class="ph-bold ph-caret-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="editor-section-actions ds-joined">
+                    <button id="btn-open-all-sections" type="button" class="btn-tool flex-1 is-disabled"
+                        data-editor-tooltip="open-all-sections" aria-disabled="true" disabled
+                        title="Open all settings sections in the inspector"
+                        onclick="Editor.openAllSections()">
+                        <i class="ph-bold ph-arrows-out-line-vertical"></i> Open All Sections
+                    </button>
+                    <button id="btn-close-all-sections" type="button" class="btn-tool flex-1 is-disabled"
+                        data-editor-tooltip="close-all-sections" aria-disabled="true" disabled
+                        title="Close all settings sections in the inspector"
+                        onclick="Editor.closeAllSections()">
+                        <i class="ph-bold ph-arrows-in-line-vertical"></i> Close All Sections
+                    </button>
                 </div>
             </div>
 
@@ -984,6 +984,7 @@
         <script src="worker-timer.js"></script>
 
         <script src="topic-alias.js"></script>
+        <script src="topic-repeaters.js"></script>
         <script src="data-driver-base.js"></script>
 
         <script src="data-config.js"></script>

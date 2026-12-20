@@ -1,6 +1,6 @@
 class GaugeWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "2.5.2", date: "2026-11-18" };
+        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "3.0.0", date: "2026-12-19" };
     }
 
     static _firstColor() {
@@ -1068,6 +1068,10 @@ class GaugeWidget extends BaseWidget {
 
             baselineMode: __nullish(c.baselineMode, false),
             baselineValue: baselineValue,
+            gaugeAnimation: c.gaugeAnimation || 'smooth',
+            gaugeValueTransition: c.gaugeValueTransition || 'crossfade',
+            gaugeAnimationDuration: Math.max(0.1, BaseWidget.toFiniteNumber(c.gaugeAnimationDuration, 0.6)),
+            gaugeAnimateOnShow: c.gaugeAnimateOnShow !== false,
 
             showLabels: __nullish(c.showLabels, false),
             rotateLabels: __nullish(c.rotateLabels, false),
@@ -1179,12 +1183,6 @@ class GaugeWidget extends BaseWidget {
                     }
                 ]
             },
-            (typeof DashboardAudio !== 'undefined' && DashboardAudio.schemaGroup)
-                ? DashboardAudio.schemaGroup('g_audio', GaugeWidget.AUDIO_TRIGGERS)
-                : {
-                    id: 'g_audio', title: 'Audio', icon: 'ph-music-notes',
-                    fields: [{ key: 'audio', type: 'audio_trigger_map', cols: 12, triggers: GaugeWidget.AUDIO_TRIGGERS }]
-                },
             {
                 id: 'g_style', title: 'Appearance', icon: 'ph-palette',
                 fields: (() => {
@@ -1444,7 +1442,48 @@ class GaugeWidget extends BaseWidget {
                     })
                     ];
                 })()
-            }
+            },
+            {
+                id: 'g_animation', title: 'Animations & Effects', icon: 'ph-sparkle',
+                fields: [
+                    {
+                        key: 'gaugeAnimation', type: 'select', label: 'Animation', cols: 12, default: 'smooth',
+                        options: [
+                            { value: 'disabled', text: 'Disabled' },
+                            { value: 'smooth', text: 'Smooth' },
+                            { value: 'linear', text: 'Linear' },
+                            { value: 'overshoot', text: 'Overshoot' },
+                            { value: 'bounce', text: 'Bounce' }
+                        ]
+                    },
+                    {
+                        key: 'gaugeValueTransition', type: 'select', label: 'Value Transition', cols: 12,
+                        default: 'crossfade', dependsOn: ['gaugeAnimation'],
+                        visibleWhen: values => values.gaugeAnimation !== 'disabled',
+                        options: [
+                            { value: 'crossfade', text: 'Crossfade' },
+                            { value: 'count', text: 'Count Up or Down' },
+                            { value: 'instant', text: 'Instant' }
+                        ]
+                    },
+                    {
+                        key: 'gaugeAnimationDuration', type: 'number', label: 'Duration (s)', cols: 12,
+                        min: 0.1, step: 0.1, default: 0.6, dependsOn: ['gaugeAnimation'],
+                        visibleWhen: values => values.gaugeAnimation !== 'disabled'
+                    },
+                    {
+                        key: 'gaugeAnimateOnShow', type: 'checkbox', label: 'Animate on Show', cols: 12,
+                        default: true, dependsOn: ['gaugeAnimation'],
+                        visibleWhen: values => values.gaugeAnimation !== 'disabled'
+                    }
+                ]
+            },
+            (typeof DashboardAudio !== 'undefined' && DashboardAudio.schemaGroup)
+                ? DashboardAudio.schemaGroup('g_audio', GaugeWidget.AUDIO_TRIGGERS)
+                : {
+                    id: 'g_audio', title: 'Audio', icon: 'ph-music-notes',
+                    fields: [{ key: 'audio', type: 'audio_trigger_map', cols: 12, triggers: GaugeWidget.AUDIO_TRIGGERS }]
+                }
         ];
     }
 
@@ -1953,9 +1992,11 @@ class GaugeWidget extends BaseWidget {
             </div>
             <div class="cnt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;min-width:0;">
                 <div class="lbl" style="font-weight:600;letter-spacing:0.1em;margin-bottom:0.25rem;width:100%;"></div>
-                <div class="grp" style="display:flex;align-items:baseline;line-height:1;white-space:nowrap;">
-                    <span class="val"></span>
-                    <span class="unit" style="font-weight:500;opacity:0.8;margin-left:2px;"></span>
+                <div class="grp" style="display:grid;line-height:1;white-space:nowrap;">
+                    <div class="reading" style="grid-area:1/1;display:flex;align-items:baseline;">
+                        <span class="val"></span>
+                        <span class="unit" style="font-weight:500;opacity:0.8;margin-left:2px;"></span>
+                    </div>
                 </div>
                 <div class="hrz" style="width:100%;position:relative;margin-top:0.5rem;display:none;min-width:0;">
                     <div class="htrk" style="width:100%;position:absolute;left:0;border-radius:99px;box-sizing:content-box;"></div>
@@ -1981,6 +2022,7 @@ class GaugeWidget extends BaseWidget {
             iconWrap: container.querySelector('.icn'),
             lbl: container.querySelector('.lbl'),
             grp: container.querySelector('.grp'),
+            reading: container.querySelector('.reading'),
             val: container.querySelector('.val'),
             unit: container.querySelector('.unit'),
             horizBar: container.querySelector('.hrz'),
@@ -2357,12 +2399,115 @@ class GaugeWidget extends BaseWidget {
         }
     }
 
-    _applyLiveValueUpdate(c) {
+    static _motionProgress(mode, t) {
+        if (t >= 1) return 1;
+        if (mode === 'linear') return t;
+        if (mode === 'overshoot') {
+            return 1 - Math.pow(1 - t, 3) * Math.cos(5 * Math.PI * t);
+        }
+        if (mode === 'bounce') {
+            // Constant acceleration between impacts, halving flight time each bounce.
+            let x = t * 2.75;
+            if (x < 1) return x * x;
+            if (x < 2) return 0.75 + Math.pow(x - 1.5, 2);
+            if (x < 2.5) return 0.9375 + Math.pow(x - 2.25, 2);
+            return 0.984375 + Math.pow(x - 2.625, 2);
+        }
+        return t * t * (3 - 2 * t);
+    }
+
+    _finishReadingFade() {
+        if (this._oldReading) this._oldReading.remove();
+        this._oldReading = null;
+        if (this.els && this.els.reading) this.els.reading.style.opacity = '';
+    }
+
+    _stopGaugeAnimation() {
+        this._finishReadingFade();
+        if (this._gaugeFrame != null) cancelAnimationFrame(this._gaugeFrame);
+        this._gaugeFrame = null;
+    }
+
+    syncPageCoverageChrome(visible) {
+        if (!visible) {
+            this._stopGaugeAnimation();
+            this._shownValue = undefined;
+        } else if (this._shownValue === undefined && this._lastGaugeSmoothConfig && this.els) {
+            // A cached page can become visible without a full render.
+            const c = this._lastGaugeSmoothConfig;
+            if (!c.deactivated) this._applyLiveValueUpdate(c, this._animateGauge(c));
+        }
+    }
+
+    _animateGauge(c) {
+        const previous = this._lastGaugeSmoothConfig;
+        const target = c.value;
+        const mode = c.gaugeAnimation;
+        const duration = c.gaugeAnimationDuration * 1000;
+        if (this._gaugeFrame != null && previous && previous.value === target &&
+            previous.gaugeValueTransition === c.gaugeValueTransition &&
+            previous.gaugeAnimation === mode && previous.gaugeAnimationDuration === c.gaugeAnimationDuration &&
+            !c.deactivated) return this._shownValue;
+
+        const continuingCount = this._gaugeFrame != null && previous && previous.gaugeValueTransition === 'count';
+        this._stopGaugeAnimation();
+        let start = this._shownValue;
+        this._enteringGauge = start === undefined;
+        if (start === undefined && c.gaugeAnimateOnShow) {
+            start = c.baselineMode
+                ? Math.max(Math.min(c.min, c.max), Math.min(Math.max(c.min, c.max), c.baselineValue))
+                : c.min;
+        }
+        if (start === undefined || start === target || mode === 'disabled' || c.deactivated ||
+            (typeof Dashboard !== 'undefined' && Dashboard._offPageWarmRender)) {
+            this._shownValue = target;
+            return target;
+        }
+
+        const counting = c.gaugeValueTransition === 'count';
+        if (counting && (this._enteringGauge || !previous || previous.gaugeValueTransition !== 'count')) {
+            this._countValue = start;
+        }
+        this._shownValue = start;
+        let began;
+        if (!continuingCount) this._lastCountSample = undefined;
+        const tick = now => {
+            if (began === undefined) began = now;
+            if (counting && this._lastCountSample === undefined) this._lastCountSample = now;
+            const t = Math.min(1, (now - began) / duration);
+            this._shownValue = t === 1 ? target : start + (target - start) * GaugeWidget._motionProgress(mode, t);
+            this._gaugeFrame = t < 1 ? requestAnimationFrame(tick) : null;
+            this._paintGaugeBar(this._lastGaugeSmoothConfig, this._shownValue);
+            if (counting) {
+                // Leave room for the final reading without limiting bar frames.
+                if (t === 1 || (now - this._lastCountSample >= 100 && duration - (now - began) >= 100)) {
+                    this._lastCountSample = now;
+                    this._countValue = this._shownValue;
+                    this._updateGaugeReading(this._lastGaugeSmoothConfig);
+                }
+                return;
+            }
+            // Keep the fade monotonic even when the bar rebounds.
+            if (t === 1) this._finishReadingFade();
+            else if (this.els.reading.style.opacity !== '') {
+                this.els.reading.style.opacity = String(t);
+                if (this._oldReading) this._oldReading.style.opacity = String(1 - t);
+            }
+        };
+        this._gaugeFrame = requestAnimationFrame(tick);
+        return start;
+    }
+
+    _applyLiveValueUpdate(c, gaugeValue = c.value) {
+        this._paintGaugeBar(c, gaugeValue);
+        this._updateGaugeReading(c);
+    }
+
+    _paintGaugeBar(c, gaugeValue) {
         const e = this.els;
         if (!e) return;
         const gaugeMin = parseFloat(c.min);
         const gaugeMax = parseFloat(c.max);
-        const gaugeValue = parseFloat(c.value) || 0;
         const denom = (gaugeMax - gaugeMin);
         const valuePct = denom === 0 ? 0 : Math.max(0, Math.min((gaugeValue - gaugeMin) / denom, 1));
         const baselineValueClamped = Math.max(Math.min(gaugeMin, gaugeMax), Math.min(Math.max(gaugeMin, gaugeMax), c.baselineValue));
@@ -2484,9 +2629,14 @@ class GaugeWidget extends BaseWidget {
                 this._setStyleIfChanged(e.hProg, 'width', `calc((100% - ${totalInset * 2}px) * ${valuePct})`);
             }
         }
+    }
 
+    _updateGaugeReading(c) {
+        const e = this.els;
         const displayFormat = GaugeWidget.resolveGaugeDisplayFormat(c);
-        const displayValue = GaugeWidget.mapGaugeDisplayValue(gaugeValue, c);
+        if (this._gaugeFrame == null) this._countValue = c.value;
+        const reading = c.gaugeValueTransition === 'count' ? this._countValue : c.value;
+        const displayValue = GaugeWidget.mapGaugeDisplayValue(reading, c);
         const res = this._formatDisplayValue(
             displayValue,
             displayFormat.decimalPlaces,
@@ -2495,6 +2645,20 @@ class GaugeWidget extends BaseWidget {
             c.abbreviatedDecimalPlaces,
             displayFormat.keepTrailingZeros
         );
+        const changed = e.val.textContent !== String(res.valText) || e.unit.textContent !== String(res.unitText);
+        const entering = this._enteringGauge;
+        this._enteringGauge = false;
+        if (!changed && !entering) return;
+        this._finishReadingFade();
+        if (this._gaugeFrame != null && c.gaugeValueTransition === 'crossfade') {
+            // Overlap complete readings so a shorter new value never clips the old one.
+            if (!entering) {
+                this._oldReading = e.reading.cloneNode(true);
+                this._oldReading.setAttribute('aria-hidden', 'true');
+                e.grp.appendChild(this._oldReading);
+            }
+            e.reading.style.opacity = '0';
+        }
         this._setTextContentIfChanged(e.val, res.valText);
         this._setTextContentIfChanged(e.unit, res.unitText);
     }
@@ -2525,7 +2689,7 @@ class GaugeWidget extends BaseWidget {
                 DashboardAudio.playFrom(c.audio, 'valueChange');
             });
         }
-        this._applyLiveValueUpdate(c);
+        this._applyLiveValueUpdate(c, this._animateGauge(c));
         this._lastGaugeSmoothConfig = c;
         this._syncCountdownHeartbeatRegistration();
         return true;
@@ -2537,6 +2701,9 @@ class GaugeWidget extends BaseWidget {
         if (!c || c.deactivated || !this.els) return false;
         const nextVal = BaseWidget.toFiniteNumber(this.resolveValue('value', c.value), 0);
         if (nextVal !== c.value) {
+            // Countdown ticks already supply interpolated readings.
+            this._stopGaugeAnimation();
+            this._shownValue = nextVal;
             c.value = nextVal;
             this._applyLiveValueUpdate(c);
         }
@@ -2589,7 +2756,7 @@ class GaugeWidget extends BaseWidget {
         // Shared gauge math — values are already normalized in config.
         const gaugeMin = c.min;
         const gaugeMax = c.max;
-        const gaugeValue = c.value;
+        const gaugeValue = this._animateGauge(c);
         const gaugeRange = Math.abs(gaugeMax - gaugeMin);
         const safeRange = gaugeRange === 0 ? 1 : gaugeRange;
         const signedRange = gaugeMax - gaugeMin;
@@ -2876,19 +3043,8 @@ class GaugeWidget extends BaseWidget {
         e.unit.style.transform = 'none';
         e.unit.style.marginLeft = '2px';
 
-        // Scaling logic for central display
-        const displayFormat = GaugeWidget.resolveGaugeDisplayFormat(c);
-        const displayValue = GaugeWidget.mapGaugeDisplayValue(gaugeValue, c);
-        const res = this._formatDisplayValue(
-            displayValue,
-            displayFormat.decimalPlaces,
-            c.abbreviateLargeValues,
-            c.unit,
-            c.abbreviatedDecimalPlaces,
-            displayFormat.keepTrailingZeros
-        );
-        e.val.textContent = res.valText;
-        e.unit.textContent = res.unitText;
+        e.grp.style.justifyItems = c.valueAlignment === 'left' ? 'start' : c.valueAlignment === 'right' ? 'end' : 'center';
+        this._updateGaugeReading(c);
 
         if (c.deactivated) {
             const deactColor = BaseWidget.getDeactivatedColor(c);
@@ -2954,6 +3110,7 @@ class GaugeWidget extends BaseWidget {
     }
 
     onRemove() {
+        this._stopGaugeAnimation();
         if (this._linearAxisRaf != null && typeof cancelAnimationFrame === 'function') {
             cancelAnimationFrame(this._linearAxisRaf);
             this._linearAxisRaf = null;

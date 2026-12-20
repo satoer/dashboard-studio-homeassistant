@@ -1,0 +1,471 @@
+--- DASHBOARD STUDIO SMARTSVG SPECIFICATION ---
+
+Use this specification to create or revise a Dashboard Studio 3 SmartSVG. The user's widget description precedes these instructions. An existing SVG may follow. The specification covers the drawing and its public settings. The dashboard owner supplies their actual devices, topics, destinations and credentials.
+
+OUTPUT AND FILE FORMAT
+
+- Return the complete SVG in one fenced code block with language svg. Include concise connection or installation steps if the widget requires them. For a revision, keep compatible field, action, repeater and SVG element IDs so existing connections can survive. Honor the requested changes and preserve unrelated artwork and metadata.
+- Use one root <svg xmlns="http://www.w3.org/2000/svg" viewBox="minX minY W H" overflow="hidden">. Replace all four placeholders with numbers. The origin may be nonzero, fractional or negative. W and H must be positive. Keep a plain SVG fallback visually meaningful before live behaviors apply. Use <title> and <desc> when useful.
+- Make the first child <metadata id="ds-svg-config"><![CDATA[ … ]]></metadata>. Omit the metadata type attribute. Inside CDATA use strict JSON with double-quoted keys and strings, no comments, trailing commas, or ellipses. Use normal characters such as & inside the JSON, and XML-escape text and attributes outside CDATA. If the JSON contains the literal CDATA closing sequence, split it as ]]]]><![CDATA[> so the combined text remains valid. Encode newlines inside JSON strings as \n. If a JSON string contains </metadata, escape the slash as <\/metadata to keep the metadata parser from ending the block early.
+- Draw directly with SVG elements, groups and local defs such as gradients, masks and clip paths. Use unique, stable, case-sensitive IDs, preferably starting with a letter. Local references such as url(#tankClip) and href="#symbol" stay inside the SVG. Keep embedded styles scoped to the drawing and use unique names for keyframes. Do not rely on scripts, event-handler attributes, HTML/foreignObject, external stylesheets or fonts, network calls from the drawing, or DOM access. Use declared SmartSVG behaviors, topic connections and companion code for those jobs. Keep artwork light enough for repeated dashboard rendering. Community uploads have a 200 KiB limit.
+- Schema version is 1. Top-level members are version, meta, colors, sections, inputs, actions, behaviors, and optionally repeaters and setup. Always include inputs, behaviors and colors as arrays, even if they are empty. Community import requires them. Use arrays for sections, actions and repeaters when present. This is the SVG blueprint, not a saved dashboard or a file with dashboard overrides or bindings.
+
+ZERO OUTER MARGIN (REQUIRED)
+
+- Fit the root viewBox to the visible artwork with exactly 0 added margin on all four sides. Dashboard Studio supplies Inner Padding and Layout & Dimensions padding. Leave those settings to the user. Keep intentional spacing inside visible cards, between controls and between rows.
+- Find the leftmost, topmost, rightmost and bottommost painted points after transforms, masking and clipping. Include the outer half of each stroke, line caps, joins, text, markers, glows and shadows. Exclude unused definitions, transparent hit areas, construction guides and permanently hidden layers. Never add a dummy rectangle to force the size.
+- Use the union of every visible state and the full motion range. Check rotation around the actual pivot, all intermediate animation positions, full progress, both slider endpoints and every bend along the knob path. Include the last reserved repeater position. An individual frame may have extra space where a moving part will travel. Do not crop motion to make that frame tighter.
+- Set minX = left, minY = top, W = right - left and H = bottom - top. Preserve the drawing coordinates and behavior pivots when tightening an existing SVG. Round outward only when necessary to avoid clipping. A circle at (20, 20) with radius 20 and stroke width 2 needs viewBox="-1 -1 42 42".
+
+METADATA AND WIDGET SETTINGS
+
+- meta has name, author, description, categories (array), and tags (array). Use a short descriptive name and 1 to 3 matching gallery categories. Valid categories are Appliances, Climate, Controls, Covers & Blinds, Energy, EV & Mobility, Internet, Lighting, Localization, Media, Music, Rooms, Security, Sensors, Tools, Video, and Weather. meta.capabilities can contain "repeat" when using repeaters. meta.minAppVersion is optional. Do not fabricate meta.library identity, creator keys or revision fields. Preserve those fields when editing a supplied drawing unless asked to create a fresh design.
+- sections entries use {"id":"status","title":"Status","icon":"ph-gauge","basic":true}. Choose real Phosphor icon classes such as ph-thermometer or ph-sliders. Group related readings and controls under named sections. A section ID referenced by an input or action should exist. An unassigned field can appear under SVG Controls. Use basic:true on settings that should be visible in Basic mode, including their section, and leave details in Advanced.
+- inputs entries use {"id":"speed","section":"status","type":"number","label":"Fan Speed","default":45,"min":0,"max":100,"step":1,"basic":true}. Types are number, text, boolean, select, color, and image. Use proper JSON numbers and booleans. A select uses options such as [{"value":"auto","text":"Automatic"}] and a matching default. Use image for photos, covers or snapshots so the sidebar offers the image picker. Text can carry a JSON or CSV series for a graph.
+- colors entries use {"id":"graphColor","label":"Graph Color","default":"@accent","basic":true}. Apply the chosen value in the artwork as var(--svg-graphColor, #67e8f9). A top-level color can style the whole drawing. A repeater color styles each copy. A live color input and a color behavior are useful when a topic should change a paint. Give that behavior ownership of the specific fill or stroke it changes.
+- Use the labels section (id "labels", title "Labels", icon "ph-text-aa") for titles, captions, badges and button labels that someone should be able to edit or translate. Connect each editable label to a text behavior and give compact badges a maxWidth. Static SVG text may also be offered as a label automatically. Numeric scale marks and standalone units can remain static. Use separate text elements or tspans for parts with different alignment or styling so updating text does not replace nested markup.
+- Use plausible defaults and fictional preview data. Match the static SVG labels and geometry to those defaults. Keep mock data recognizably generic. The dashboard owner connects actual values after import.
+
+THEME, TYPOGRAPHY AND DESIGN SYSTEM
+
+- In blueprint color defaults, stops and formula color literals use @name, such as @accent. In SVG paint use var(--ds-name, fallback), keeping exactly the same case, such as fill="var(--ds-onAccent, #083344)". Static artwork should be legible if the CSS variable is absent. Use font-family="var(--ds-font, Inter, sans-serif)" for text that should follow SVG Typography. Test light and dark contrast. Use onAccent for text on accent fills and text or onSurface on regular panels.
+- Theme tokens with dark fallbacks for standalone artwork:
+  background #102447, backgroundAccent #020c1f, surface #0f2e52, surfaceAlt #010e26, surfaceHover #334155, overlay #0f172a, text #f8fafc, textMuted #94a3b8, onSurface #f8fafc, onAccent #083344, accent #67e8f9, accentSoft #22d3ee, accentSecondary #06b6d4, accentOff #1e3a5f, controlOff #475569, thumb #ffffff, border #1e3a5f, borderAccent #1a3869, icon #c7d9ff, iconAccent #233b70, iconMuted #64748b, success #22c55e, warning #f59e0b, danger #ef4444, glow #06b6d4, link #22d3ee, placeholder #64748b, markerTint1 #b06d7f, markerTint2 #b89f5c, markerTint3 #6f7eb8, markerTint4 #3d9590.
+- Dashboard Studio already provides SVG Design System settings. For interface parts that should inherit them, use the following variable names, each prefixed with --ds-:
+  Panels use panel-bg, panel-opacity, panel-radius, panel-border, panel-border-width, panel-border-opacity.
+  Insets use inset-bg, inset-opacity, inset-radius.
+  Dividers use divider-color, divider-width, divider-opacity.
+  Buttons use button-radius, button-bg, button-active-bg, button-inactive-bg, button-text, button-active-text, button-border, button-border-width, button-border-opacity, button-disabled-opacity.
+  Icons use icon-stroke-width, icon-linecap, icon-linejoin.
+- Use fill-opacity for panel and inset background opacity. SVG opacity fallbacks are fractions from 0 to 1. Use a native radius fallback plus CSS, for example rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)". The corresponding -radius-y variable is available for panels, insets and buttons in stretched layouts. Preserve deliberate circles, pills, custom illustrations and requested styling. Use explicit on/off artwork with state or visibility behaviors when button state matters. Paint variables style the artwork and do not infer a control state.
+
+BEHAVIOR REFERENCE
+
+Every behavior has type and target (a real SVG element ID). Every data behavior below uses input (an existing input ID). An action behavior uses action (an existing action ID). The fields listed for each type are optional unless required to identify its data, action or matching state. The same input can drive multiple behaviors. Use separate nested groups when two behaviors would compete for the same transform, opacity, paint or visibility. Units for SVG geometry are viewBox units unless stated otherwise.
+
+- text → use a text or leaf tspan target. Options: prefix, suffix, prefixInput, suffixInput, prefixSpace (default true for field-based prefix), suffixSpace (default false for field-based suffix), decimals (0–6), keepTrailingZeros, abbreviate (k/M/B), anchor (start/middle/end), maxWidth, format (mm:ss, hh:mm:ss or duration), unit (s or ms). A duration formats its input, it does not count down by itself. Use a formula for ticking progress. Set text-anchor and sample content in the SVG too.
+- color → property fill, stroke or both. Supply a live color with fallback, or a numeric input and stops such as [{"value":0,"color":"@success"},{"value":65,"color":"@warning"},{"value":85,"color":"@danger"}]. smooth:true interpolates. With stepped colors, the lower stop wins at internal boundaries, including an exact internal stop. Use a binding formula for exact inclusive thresholds when the boundary matters.
+- progress → mode "stroke" reveals the stroke of a measurable path, circle or line. Draw a separate full track, set fill="none" on a stroked value path, and use reverse:true to reveal from the other end. mode "fill" clips filled artwork from direction up, down, left or right. Use a separate outline or tank wall and keep moving paint inside the tank. min/max default to 0/100. minInput/maxInput override these bounds when numeric. Use this for a ring, fill or track progress, not an interactive drag surface by itself.
+- rotate → min/max and from/to angles in degrees, pivot:[x,y], clamp (default true). Put rotation on a group and anchor its needle at the same pivot. A static transform may set the baseline. Use a separate group for independent motions.
+- spin → acts on true/false or signed numeric speed. Options min, max, rpm, reverse, pivot:[x,y]. For numeric speed, magnitude sets speed and negative reverses direction. For a photo spinner, attach spin to the parent group around the image behavior's target.
+- flow → use a stroked path or line on a static track. Options maxValue, deadband, dash (e.g. "8 6"), speed, reverse, idleOpacity (0–1). Signed input controls direction, and a reading at or below the deadband stops the flow.
+- visibility → show when input is truthy, or use equals for a case-insensitive trimmed match. invert:true reverses it. Point at the whole layer to hide its interactive parts together.
+- opacity → min/max map to minOpacity/maxOpacity (fractions 0–1).
+- state → values is an array of matching strings. Matching ignores case and surrounding whitespace. isDefault:true shows the fallback when no layer in the same scope using that input matches. Give mutually exclusive states distinct layers and one fallback. Avoid hard-coding hidden styles on behavior-controlled layers. Plan the artwork's order to make the static preview useful.
+- animation → scrub existing SVG-local CSS keyframes using min, max and optional reverse. Attach CSS animation to the target or its descendants and give it a real duration, e.g. animation:showBlind 1s linear both. Use a paused static preview or choose a visible default pose. Define the keyframes in the SVG. A moving geometry group can have a separate visibility or action wrapper.
+- slider → use a measurable path, line, polyline, circle, ellipse, polygon or rect. Use a path for arcs. Options knob (independent SVG element ID, initial static position matches the default value), min/max, minInput/maxInput, step, reverse, sendMode ("release" or "live"), hitWidth (>=12, default 28). A numeric input and the slider share the same reading. Give it distinct geometry for the full interactive track and any progress overlay. Make tap zones avoid the slider's hit area. Align knob coordinates with the path. Set the Output Topic in the saved widget.
+- graph → use a nonempty placeholder with a meaningful bounding box, e.g. a rect or a sample path. Options style ("line", "area", "bar"), color, min/max (Y axis), smooth, strokeWidth, fillOpacity, barRadius, barGap, negativeColor (negative bars), showEndDot, zeroLine, seriesIndex (zero-based). Accepts numeric arrays or CSV such as "12,15,14,18", arrays of [x,y], snapshots like [{"t":"2030-01-01T10:00:00Z","v":12}], key-value maps, or multiple series like [{"data":[12,15]},{"data":[7,9]}]. Timestamped samples are sorted when all points have timestamps, then drawn with evenly spaced slots. A line or area needs two values, a bar needs one. Add a useful static placeholder for absent data. Homey Insights can supply history.
+- image → use a native image or bounded vector frame such as rect, circle, ellipse or path. fit is cover, contain or stretch. clip:false disables automatic shape clipping for a drawn frame. An existing image can use its own SVG clip path. fallback can be a URL, "none" for keeping the vector placeholder, or omitted for Dashboard Studio's built-in image. The values false and "placeholder" also keep the vector placeholder. hidePlaceholder:false keeps the drawn frame visible behind a loaded image. Runtime images for shapes are inserted just after the target, so put overlays and decorations in deliberate order. Use a public HTTPS image or a user-selectable image value. Keep private camera links in local settings.
+- action → {"type":"action","target":"increaseHit","action":"increase"}. Use a visible shape or a transparent filled rect aligned with the visible button, with enough area for touch. Keep separate tap zones for different commands.
+
+ACTIONS AND LIVE DATA
+
+- A typical action entry is {"id":"increase","section":"controls","label":"Increase Speed","actionType":"step","targetInput":"speed","stepDelta":5,"stepMin":0,"stepMax":100,"defaultConfirm":false,"basic":true}. Pair increase and decrease buttons around a shared numeric field, or offer a slider. Point the actions to the intended input explicitly.
+- actionType "topic" sends a single configured payload (defaultPayloadOn, "true" if omitted). "toggle" alternates defaultPayloadOn/defaultPayloadOff (defaults "true"/"false"). It can update targetInput locally and follow a State Feedback Topic configured in the sidebar. A numeric target toggles between zero and a remembered positive value. "step" changes targetInput by signed stepDelta, clamped to stepMin/stepMax, and can send the new number. Payloads that are exact true/false or numeric strings are sent as booleans or numbers, other payloads are sent as strings.
+- actionType "page" uses a one-based Target Page. "url" uses Target URL and New Tab. These destinations, a toggle feedback topic and an output command are configured in the dashboard sidebar. "none" disables the action. defaultConfirm:true enables confirmation. Do not assume invented JSON fields will preset page numbers or URLs. A community design requires the recipient to review and set destinations. Use ordinary public output topics only when explicitly requested. Reusable templates normally omit defaultTopic from actions and sliders. Incoming data and outgoing commands are separate settings.
+- Test Taps in Studio tests local state, and the dashboard runs live actions outside edit mode. Bind existing Homey capability, Home Assistant entity, Node-RED or MQTT readings to input fields in the widget sidebar. Use Output Topic on a button or slider for commands and connect feedback to show the device's actual state. A widget that directly shows or controls an existing device normally needs only these mappings and setup instructions.
+
+PAYLOAD FORMULAS
+
+- Use Binding Options → Payload Formula on a configured input or provide a portable formula in setup.topics.connections or an automatic list connection. Formula expressions use value for the incoming payload and {{topic/path}} for another live reading. Portable SmartSVG setup references must use {{/event/[[ds:prefix]]-suffix}}. Plain numbers, quoted strings, hex colors and @theme tokens are literal values. The expression engine supports +, -, *, /, comparisons (==, !=, >, >=, <, <=), parentheses, and string joins using +. Use mod(a,b) for a remainder. The expression engine does not execute JavaScript. Keep expressions within 512 characters before expanding topic references.
+- Supported functions include if(condition, yes, no), number, round, floor, ceil, min, max, clamp, abs, pow, sqrt, log, log10, ln, exp, mod, sin, cos, tan, rad, deg, pi, e, and, or, not, xor, nor, contains and containsanycase. Examples: round(value, 1), clamp(value, 0, 100), if(value >= 65, @warning, @accent), and containsanycase(value,"running"). A formula can convert units, derive an exact threshold, or map a raw device status to a state name.
+- Use countdown for a local timer without a companion publisher. Give the relevant fields a Dashboard Studio Payload Formula. For a manually configured three-minute preheat example, send a target or enter a standalone countdown("3m","seconds") for a text behavior formatted as mm:ss. Set up another field with countdown("3m","percent") for a progress ring and countdown("3m","isDone") for a badge. A supplied ISO date/time target or a bound target can coordinate fields to an absolute deadline. Other display formats include timer, compact, compact-full, words, words-full, years, days, hours, minutes, percent-remaining and isRunning. countdown(target,start,end,decimals,easing,mode) can drive a numeric ramp. countdown(target,startColor,endColor,easing,mode) or the variant with a middle color can animate paint. Easing options include linear, ease, ease-in, ease-out, ease-in-out and bounce. Modes include once, loop and pingpong. A steps(N) string quantizes an interpolation to N steps. An ordinary text duration format only renders an incoming number.
+
+REPEATERS
+
+- For a configurable list, strip or grid draw one visible <g id="..."> template per list at the first item's origin. Keep headings and persistent artwork outside it. Give every list a distinct id and templateId. Template groups cannot be nested, reused or stored inside defs/symbol. Behavior targets and slider knobs in a repeater must be inside that template. Keep those behaviors inside the corresponding repeater, never in the root behaviors array.
+- Repeater keys: id, templateId, section (the sidebar heading text), itemLabel, addLabel, titleField (local input used for the row title), optional visibilityField (local boolean input), layout ("vertical", "horizontal", "grid"), stepX, stepY, columns (grid only), sizing ("grow", "fit", "fixed"), min, max, defaultCount, inputs, colors, actions, behaviors, and previewItems. Steps are origin-to-origin distances including gaps. Provide a positive stepY for vertical, stepX for horizontal, both for a grid. Use 0 <= min <= defaultCount <= max, with max from 1 to 100. Keep at most 200 base positions and 12000 generated SVG elements across all lists at their base sizes. Use simple groups for large lists.
+- max is the number of reserved positions for grow or fit, and the hard cap for fixed. Reserve their space in the viewBox. Grow (default) expands at the trailing edge after the reserved positions. Fit keeps the widget size and scales the whole drawing as items are added. Fixed prevents adding beyond max. Leave the expansion area free of footers and nearby controls. Incoming automatic updates do not resize the dashboard widget. Use a sensible base size for the number of visible automatic rows.
+- Put per-item input, action and color definitions in the repeater. Local behavior references use the local ID. Use global.someId for shared root inputs in input, prefixInput, suffixInput, minInput, maxInput or an action's targetInput. Use the same ID as the local input for titleField and visibilityField without a prefix. Hidden rows keep their settings and still count toward limits. Row field, color and action IDs must be unique within the repeater. Use real slash-free IDs beginning with a letter. Root input, action and color IDs should also be distinct.
+- previewItems is an array of sample objects keyed by local input and color IDs. They fill the initial rows in order and appear in the gallery preview. Later manual additions use the field defaults. Provide realistic fictional samples, and keep IDs stable when revising an existing SVG. A manual list may use separate links and commands on each item. Automatic rows get their values from numbered events and share the list's appearance and action settings.
+
+SETUP, PORTABLE TOPICS AND COMPANION CODE
+
+- setup.instructions is a Markdown string displayed by the Instructions button. Say exactly which readings to bind and which commands to set. For an existing device, include short instructions without companion scripts. For an external API, custom calculation or scheduled publication that needs a platform, include installation instructions and the code for the requested platform. Offer both Homey and Home Assistant when asked for platform-independent setup. Validate data before publishing. Use replaceable public settings and keep API keys, passwords, private URLs and device identifiers out of the SVG and its example code.
+- setup.code is an array of {"format":"…","source":"…"} objects. Valid format IDs are homey-homeyscript, ha-script, ha-automation, and ha-rest. Use each once at most. Put real JavaScript or YAML in source with JSON-escaped newlines. Code is shown to the user to install. It does not execute on import. Use [[ds:prefix]] for the instance prefix in event publishers. Define setup.topics.prefix when using the token. Use it in publishers when connections are defined. A ha-rest block supplies REST configuration and need not include the prefix if it only defines a service. State where each block goes and how to schedule it. Do not fetch an API from inside the SVG.
+- setup.topics is an object shaped like:
+  {"prefix":"probe-readings","batch":true,"connections":{"unit":{"suffix":"unit"}},"repeaters":{"probes":{"prefix":"probe","autoFill":true,"count":true,"connections":{"label":{"suffix":"name"},"reading":{"suffix":"reading","formula":"round(value, 1)"}}}}}
+  Both connections records are maps keyed by actual input IDs. The outer repeaters map is keyed by the actual blueprint repeater ID. Omit unused maps and options. Prefixes and suffixes use lowercase letters, digits and hyphens, with no slashes, double hyphens, or leading or trailing hyphens. Use unique topic suffixes and list prefixes. Each repeater mapping supplies explicit boolean autoFill and count and a nonempty connections map. Connect the titleField for an automatic list if it has one. Do not use implementation keys like svgIn_, _bind_, svgSetup, or legacy array mappings.
+- Connect Topics uses the base prefix, plus an optional slug of the widget instance name. Emit shared fields as /event/<prefix>-<suffix>. Emit list fields as /event/<prefix>-<list-prefix>-<index>-<suffix>, with indices starting at 1. With count:true emit /event/<prefix>-<list-prefix>-count as a nonnegative integer (or numeric string). Zero clears the automatic list. If autoFill is on without a count, numbered events can grow the list, but there is no explicit shrink signal. Prefer counts for lists that change. Runtime limits are 100 automatic items per list and 200 across lists. Topic names must not collide with another mapping, the count topics, or a batch marker. Active automatic rows follow the event stream and leave the saved manual rows available.
+- For coordinated publication set batch:true, give each automatic list count:true, build and validate the full snapshot first, then send update="start", every mapped shared value, all list counts and every mapped field for every item, then update="complete". Send both markers to /event/<prefix>-update. Send complete only on success. An incomplete update leaves the last complete readings in place. Publish a full snapshot on the next successful run. Do not send an entire list as one JSON value for this protocol.
+- HomeyScript publishes a relative event name using await Homey.flow.runFlowCardAction({id:"homey:app:com.satoer.dashboardstudio:dashboard_send", args:{name:prefix+"-"+suffix,value:String(value)}}). Do not put /event/ or homey/event/ in args.name. Use a Homey flow to run the script on your schedule.
+- Home Assistant publishes using action: dashboard_studio.send with data.topic set to "homeassistant/event/<prefix>-<suffix>" and data.value set to the payload. A full script/automation can loop over suffix/value pairs. When an HTTP response is needed, define a rest_command in ha-rest and call it in the automation with response_variable, validating the response before the start marker. Include real public endpoints only for a task that needs them, with a reasonable refresh interval. For MQTT or Node-RED use the dashboard's ordinary topic bindings for incoming data and Output Topic for commands.
+- A publisher may send fictional values in an example. In the actual answer, distinguish definitions that go in the SVG, installation actions on the user's hub and bindings that the recipient chooses after importing.
+
+EXAMPLE 1 - DEVICE CARD WITH LOCAL CONTROLS
+
+This drawing needs only a device's existing topics. It demonstrates a shared numeric value across steps, a slider and its fill, a toggle, display labels, an editable chart color and a default trend. An imported widget can try the controls locally. Instructions explain which sidebar connections to make.
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.5 0.5 279 141" overflow="hidden" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Ventilation & trend",
+    "description": "A fan control with a speed slider and a recent trend.",
+    "categories": [
+      "Appliances",
+      "Controls"
+    ],
+    "tags": [
+      "fan",
+      "slider",
+      "trend"
+    ]
+  },
+  "colors": [
+    {
+      "id": "trend",
+      "label": "Trend Color",
+      "default": "@accent",
+      "basic": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "controls",
+      "title": "Fan Controls",
+      "icon": "ph-fan",
+      "basic": true
+    },
+    {
+      "id": "labels",
+      "title": "Labels",
+      "icon": "ph-text-aa",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "speed",
+      "section": "controls",
+      "type": "number",
+      "label": "Speed",
+      "default": 45,
+      "basic": true,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "running",
+      "section": "controls",
+      "type": "boolean",
+      "label": "Running",
+      "default": true,
+      "basic": true
+    },
+    {
+      "id": "history",
+      "section": "controls",
+      "type": "text",
+      "label": "Speed History",
+      "default": "[25,40,35,45,55,45]",
+      "basic": true
+    },
+    {
+      "id": "title",
+      "section": "labels",
+      "type": "text",
+      "label": "Title",
+      "default": "Ventilation",
+      "basic": true
+    },
+    {
+      "id": "runLabel",
+      "section": "labels",
+      "type": "text",
+      "label": "Fan Button Label",
+      "default": "Power",
+      "basic": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "minus",
+      "section": "controls",
+      "label": "Lower Speed",
+      "actionType": "step",
+      "targetInput": "speed",
+      "stepDelta": -5,
+      "stepMin": 0,
+      "stepMax": 100,
+      "basic": true
+    },
+    {
+      "id": "plus",
+      "section": "controls",
+      "label": "Raise Speed",
+      "actionType": "step",
+      "targetInput": "speed",
+      "stepDelta": 5,
+      "stepMin": 0,
+      "stepMax": 100,
+      "basic": true
+    },
+    {
+      "id": "power",
+      "section": "controls",
+      "label": "Toggle Fan",
+      "actionType": "toggle",
+      "targetInput": "running",
+      "defaultPayloadOn": "true",
+      "defaultPayloadOff": "false",
+      "basic": true
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "text",
+      "target": "titleText",
+      "input": "title",
+      "maxWidth": 170
+    },
+    {
+      "type": "text",
+      "target": "speedText",
+      "input": "speed",
+      "suffix": "%",
+      "anchor": "end"
+    },
+    {
+      "type": "text",
+      "target": "runText",
+      "input": "runLabel",
+      "maxWidth": 57
+    },
+    {
+      "type": "visibility",
+      "target": "activePill",
+      "input": "running"
+    },
+    {
+      "type": "progress",
+      "target": "speedFill",
+      "input": "speed",
+      "mode": "stroke",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "slider",
+      "target": "speedTrack",
+      "input": "speed",
+      "knob": "speedKnob",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "sendMode": "release",
+      "hitWidth": 26
+    },
+    {
+      "type": "graph",
+      "target": "trendGraph",
+      "input": "history",
+      "style": "area",
+      "min": 0,
+      "max": 100,
+      "strokeWidth": 1.75,
+      "showEndDot": true
+    },
+    {
+      "type": "action",
+      "target": "minusHit",
+      "action": "minus"
+    },
+    {
+      "type": "action",
+      "target": "plusHit",
+      "action": "plus"
+    },
+    {
+      "type": "action",
+      "target": "powerHit",
+      "action": "power"
+    }
+  ],
+  "setup": {
+    "instructions": "1. Link **Speed** and **Running** to the fan's current readings.\n2. For the slider and both step buttons, set **Output Topic** to the fan's speed command. Use the power command under **Toggle Fan** and set its feedback topic to the actual running state.\n3. Link **Speed History** to a numeric series if you have one. Use the sample values to try the drawing first. No script is required."
+  }
+}
+]]></metadata>
+  <rect x="1" y="1" width="278" height="140" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0f2e52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1e3a5f)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+  <text id="titleText" x="14" y="27" font-size="16" fill="var(--ds-text, #f8fafc)">Ventilation</text>
+  <text id="speedText" x="265" y="27" text-anchor="end" font-size="20" fill="var(--ds-text, #f8fafc)">45%</text>
+  <path id="trendGraph" d="M16 73 L62 64 L108 69 L154 57 L210 51 L263 58" fill="none" stroke="var(--svg-trend, #67e8f9)"/>
+  <path id="speedTrack" d="M20 92 H260" fill="none" stroke="var(--ds-controlOff, #475569)" stroke-width="6" stroke-linecap="round"/>
+  <path id="speedFill" d="M20 92 H260" fill="none" stroke="var(--ds-accent, #67e8f9)" stroke-width="6" stroke-linecap="round" stroke-dasharray="108 240" pointer-events="none"/>
+  <circle id="speedKnob" cx="128" cy="92" r="7" fill="var(--ds-thumb, #fff)"/>
+  <g fill="var(--ds-button-bg, #334155)">
+    <rect x="14" y="108" width="52" height="25" rx="8"/>
+    <rect x="72" y="108" width="52" height="25" rx="8"/>
+    <rect x="190" y="108" width="76" height="25" rx="8"/>
+  </g>
+  <circle id="activePill" cx="200" cy="121" r="3" fill="var(--ds-success, #22c55e)"/>
+  <g fill="var(--ds-button-text, #f8fafc)" text-anchor="middle" font-size="14">
+    <text x="40" y="126">−</text><text x="98" y="126">+</text>
+    <text id="runText" x="230" y="126">Power</text>
+  </g>
+  <rect id="minusHit" x="14" y="108" width="52" height="25" fill="transparent"/>
+  <rect id="plusHit" x="72" y="108" width="52" height="25" fill="transparent"/>
+  <rect id="powerHit" x="190" y="108" width="76" height="25" fill="transparent"/>
+</svg>
+
+EXAMPLE 2 - AUTOMATIC LIST
+
+This example uses one repeated SVG group, a shared unit, a field-level binding formula, two sample items, a coordinated count and both kinds of companion publisher. The code just publishes sample data. Replace the sample rows at the source for a real project.
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.5 6.5 259 92" overflow="hidden" font-family="var(--ds-font, Inter, sans-serif)">
+  <metadata id="ds-svg-config"><![CDATA[
+{
+  "version": 1,
+  "meta": {
+    "name": "Probe readings",
+    "description": "A list of fictional probe readings sent in one update.",
+    "categories": [
+      "Sensors"
+    ],
+    "tags": [
+      "repeaters",
+      "topics"
+    ],
+    "capabilities": [
+      "repeat"
+    ]
+  },
+  "sections": [
+    {
+      "id": "data",
+      "title": "Readings",
+      "icon": "ph-thermometer",
+      "basic": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "unit",
+      "section": "data",
+      "type": "text",
+      "label": "Temperature Unit",
+      "default": "°C",
+      "basic": true
+    }
+  ],
+  "colors": [],
+  "behaviors": [],
+  "repeaters": [
+    {
+      "id": "probes",
+      "templateId": "probeRow",
+      "section": "Probes",
+      "itemLabel": "Probe",
+      "addLabel": "Add Probe",
+      "titleField": "label",
+      "layout": "vertical",
+      "sizing": "grow",
+      "stepY": 37,
+      "min": 0,
+      "max": 2,
+      "defaultCount": 2,
+      "inputs": [
+        {
+          "id": "label",
+          "section": "data",
+          "type": "text",
+          "label": "Probe Name",
+          "default": "Probe",
+          "basic": true
+        },
+        {
+          "id": "reading",
+          "section": "data",
+          "type": "number",
+          "label": "Temperature",
+          "default": 20,
+          "basic": true
+        }
+      ],
+      "behaviors": [
+        {
+          "type": "text",
+          "target": "probeName",
+          "input": "label",
+          "maxWidth": 140
+        },
+        {
+          "type": "text",
+          "target": "probeReading",
+          "input": "reading",
+          "suffixInput": "global.unit",
+          "suffixSpace": true,
+          "decimals": 1,
+          "anchor": "end"
+        }
+      ],
+      "previewItems": [
+        {
+          "label": "Alpha",
+          "reading": 18.5
+        },
+        {
+          "label": "Beta",
+          "reading": 22
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "instructions": "1. Click **Connect Topics**, choose an instance name and connect the automatic list.\n2. Copy the code for your platform with the resulting prefix. In Homey, save it in HomeyScript and run it from a flow. In Home Assistant, save the YAML as a script and run the script manually or from an automation.\n3. The included publishers send two fictional readings. Once the list works, have the publisher build the same fields from your data before it sends an update.",
+    "code": [
+      {
+        "format": "homey-homeyscript",
+        "source": "const prefix = '[[ds:prefix]]';\nconst probes = [{ name: 'Alpha', reading: 18.5 }, { name: 'Beta', reading: 22 }];\nif (probes.length > 100 || probes.some(p => !p.name || !Number.isFinite(p.reading))) {\n  throw new Error('Invalid probe readings');\n}\nconst payloads = [['update', 'start'], ['unit', '°C'], ['probe-count', probes.length]];\nfor (const [i, probe] of probes.entries()) {\n  payloads.push(['probe-' + (i + 1) + '-name', probe.name]);\n  payloads.push(['probe-' + (i + 1) + '-reading', probe.reading]);\n}\npayloads.push(['update', 'complete']);\nfor (const [suffix, value] of payloads) {\n  await Homey.flow.runFlowCardAction({\n    id: 'homey:app:com.satoer.dashboardstudio:dashboard_send',\n    args: { name: prefix + '-' + suffix, value: String(value) }\n  });\n}"
+      },
+      {
+        "format": "ha-script",
+        "source": "alias: \"Dashboard Studio probe readings\"\nmode: single\nvariables:\n  prefix: \"[[ds:prefix]]\"\n  probes:\n    - {name: Alpha, reading: 18.5}\n    - {name: Beta, reading: 22}\nsequence:\n  - if: >-\n      {% set check = namespace(valid=(probes | count <= 100)) %}\n      {% for probe in probes %}\n        {% if not probe.name or probe.reading is not number %}\n          {% set check.valid = false %}\n        {% endif %}\n      {% endfor %}\n      {{ not check.valid }}\n    then:\n      - stop: \"Invalid probe readings\"\n        error: true\n  - variables:\n      items: >-\n        {% set data = namespace(items=[['update','start'],['unit','°C'],['probe-count',probes | count]]) %}\n        {% for probe in probes %}\n          {% set stem = 'probe-' ~ loop.index ~ '-' %}\n          {% set data.items = data.items + [[stem ~ 'name',probe.name],[stem ~ 'reading',probe.reading]] %}\n        {% endfor %}\n        {{ data.items + [['update','complete']] }}\n  - repeat:\n      for_each: \"{{ items }}\"\n      sequence:\n        - action: dashboard_studio.send\n          data:\n            topic: \"homeassistant/event/{{ prefix }}-{{ repeat.item[0] }}\"\n            value: \"{{ repeat.item[1] }}\""
+      }
+    ],
+    "topics": {
+      "prefix": "probe-readings",
+      "batch": true,
+      "connections": {
+        "unit": {
+          "suffix": "unit"
+        }
+      },
+      "repeaters": {
+        "probes": {
+          "prefix": "probe",
+          "autoFill": true,
+          "count": true,
+          "connections": {
+            "label": {
+              "suffix": "name"
+            },
+            "reading": {
+              "suffix": "reading",
+              "formula": "round(value, 1)"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+]]></metadata>
+  <text x="10" y="17" font-size="14" fill="var(--ds-text, #f8fafc)">Probe readings</text>
+  <g id="probeRow" transform="translate(1 28)">
+    <rect width="258" height="33" rx="12" style="rx:var(--ds-panel-radius, 12px);ry:var(--ds-panel-radius-y, 12px)" fill="var(--ds-panel-bg, #0f2e52)" fill-opacity="var(--ds-panel-opacity, 1)" stroke="var(--ds-panel-border, #1e3a5f)" stroke-width="var(--ds-panel-border-width, 1)" stroke-opacity="var(--ds-panel-border-opacity, 1)"/>
+    <text id="probeName" x="12" y="21" font-size="14" fill="var(--ds-text, #f8fafc)">Alpha</text>
+    <text id="probeReading" x="246" y="21" text-anchor="end" font-size="14" fill="var(--ds-accent, #67e8f9)">18.5 °C</text>
+  </g>
+</svg>
+
+FINAL CHECK BEFORE RETURNING THE WIDGET
+
+- Verify zero outer margin after the last edit. Each viewBox edge must touch visible paint in at least one valid state or frame, and no painted part may extend beyond it. If an edge has an unused strip, tighten the viewBox. If paint would be clipped, expand only to that paint. Do not rely on overflow="hidden" or ask the user to run Auto Size.
+- Check XML and JSON, all IDs and local references, existing field types, action links, slider targets, allowed category names and the canonical CDATA wrapper. Keep existing IDs and references compatible when revising a supplied design.
+- Test realistic defaults, absent values, min/max inputs, long translations, both themes, and small sizes. For a repeater, check the last reserved item and how it looks with zero rows and extra rows. For controls check positive and negative steps, local state, and the separate command and feedback bindings.
+- If the widget has setup code, check each suffix against its connection map, resolve the same [[ds:prefix]] everywhere, and check a complete publication and a zero-item publication. Know which values and commands the recipient still has to connect.
+- Keep shared assets and defaults portable. Review labels, preview data, artwork, image URLs, destination URLs and all setup fields for personal information. A public SVG carries its artwork, behavior definitions, defaults, samples and setup instructions. Device connections, live readings and dashboard-only state belong to the dashboard. Include a short and specific setup guide so another person can reuse the widget.

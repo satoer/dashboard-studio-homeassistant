@@ -78,10 +78,130 @@
             return true;
         },
 
+        // Canvas label hints, the edit cog, and the Quick Toolbar keep the browser tooltip.
+        _isKeepNativeTitleZone: function (el) {
+            if (!el || !el.closest) return false;
+            return Boolean(el.closest('#fab-mode-switch, #quick-toolbar-host, .quick-toolbar-shell, .quick-toolbar-clip, .quick-toolbar-flyout, #dashboard-canvas'));
+        },
+
+        // Close buttons and clear icons never show a tooltip card.
+        _isNoTooltipControl: function (el) {
+            if (!el || !el.closest) return false;
+            return Boolean(el.closest('.ds-dialog-close, .svg-gallery-search-clear, [data-no-tooltip]'));
+        },
+
+        // True when this element opens the large hint card.
+        _flyoutWillDescribe: function (el) {
+            if (!el || el.nodeType !== 1 || el === this._helpBtn) return false;
+            if (this._el && this._el.contains(el)) return false;
+            if (this._isKeepNativeTitleZone(el)) return false;
+            if (this._isNoTooltipControl(el)) return false;
+            if (el.hasAttribute('data-editor-tooltip') || el.hasAttribute('data-tip-body') || el.hasAttribute('data-topic-preview')) return true;
+            return Boolean(el.matches && el.matches(
+                'button, .btn-tool, .btn-bind, .btn-reset, .editor-color-btn, .control-label, .toolbar-label, .theme-correction-name, .dashboard-viewer-url-copy, [data-bind-key], [data-reset-key]'
+            ));
+        },
+
+        _shouldHideNativeTitle: function (el) {
+            if (!this._flyoutWillDescribe(el)) return false;
+            if (el.hasAttribute('data-tip-body') || el.hasAttribute('data-topic-preview')) return true;
+            return this.isEnabled();
+        },
+
+        // Move title off the element before hover. Chrome snapshots title when the pointer enters,
+        // so stripping it inside mouseover still leaves the small browser tooltip beside the card.
+        _suppressNativeTitle: function (el) {
+            if (!el || !this._shouldHideNativeTitle(el)) return;
+            var t = el.getAttribute('title');
+            if (!t) return;
+            if (el.getAttribute('data-overflow-title') !== '1') {
+                el.setAttribute('data-stored-title', t);
+            }
+            if (!el.getAttribute('aria-label')) {
+                var visible = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (!visible && (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button')) {
+                    el.setAttribute('aria-label', t);
+                }
+            }
+            el.removeAttribute('title');
+        },
+
+        _suppressFlyoutNativeTitles: function (root) {
+            if (!root || !root.querySelectorAll) return;
+            if (root.nodeType === 1 && root.hasAttribute && root.hasAttribute('title')) {
+                this._suppressNativeTitle(root);
+            }
+            var nodes = root.querySelectorAll('[title]');
+            for (var i = 0; i < nodes.length; i++) this._suppressNativeTitle(nodes[i]);
+        },
+
+        _restoreFlyoutNativeTitles: function (root) {
+            if (!root || !root.querySelectorAll) return;
+            var nodes = root.querySelectorAll('[data-stored-title]');
+            for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                if (this._shouldHideNativeTitle(el) || this._isKeepNativeTitleZone(el)) continue;
+                var stored = el.getAttribute('data-stored-title');
+                if (stored && !el.getAttribute('title')) el.setAttribute('title', stored);
+            }
+        },
+
+        // LabelHint calls this so a clipped value does not add a second tooltip on a control that already has the card.
+        noteOverflowText: function (el, text, visible) {
+            if (!el || !this._flyoutWillDescribe(el)) return false;
+            if (!this.isEnabled() && !el.hasAttribute('data-tip-body') && !el.hasAttribute('data-topic-preview')) return false;
+            el.removeAttribute('title');
+            var ownKey = el.hasAttribute('data-editor-tooltip') || el.hasAttribute('data-tip-body') || el.hasAttribute('data-topic-preview')
+                || Boolean(el.closest && el.closest('[data-field-key], [data-bind-key], [data-reset-key]'));
+            if (!ownKey && visible && text) {
+                el.setAttribute('data-stored-title', text);
+                el.setAttribute('data-overflow-title', '1');
+            } else if (el.getAttribute('data-overflow-title') === '1') {
+                el.removeAttribute('data-stored-title');
+                el.removeAttribute('data-overflow-title');
+            }
+            return true;
+        },
+
+        _ensureTitleObserver: function () {
+            if (this._titleObserver || typeof MutationObserver === 'undefined' || !document.body) return;
+            var self = this;
+            this._titleObserver = new MutationObserver(function (records) {
+                var i, n, rec, node;
+                for (i = 0; i < records.length; i++) {
+                    rec = records[i];
+                    if (rec.type === 'attributes') {
+                        self._suppressNativeTitle(rec.target);
+                        continue;
+                    }
+                    for (n = 0; n < rec.addedNodes.length; n++) {
+                        node = rec.addedNodes[n];
+                        if (!node || node.nodeType !== 1) continue;
+                        if (node.closest && node.closest('#dashboard-canvas')) continue;
+                        if (!node.hasAttribute('title') && !(node.querySelector && node.querySelector('[title]'))) continue;
+                        self._suppressFlyoutNativeTitles(node);
+                    }
+                }
+            });
+            this._titleObserver.observe(document.body, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                attributeFilter: ['title']
+            });
+        },
+
         syncState: function () {
             var enabled = this.isEnabled();
             if (typeof document !== 'undefined' && document.body) {
                 document.body.classList.toggle('editor-tooltips-active', enabled);
+                // Mouseover calls syncState on every hover. Scan titles only when the switch flips.
+                if (enabled !== this._titlesSuppressed) {
+                    if (enabled) this._suppressFlyoutNativeTitles(document.body);
+                    else this._restoreFlyoutNativeTitles(document.body);
+                    this._titlesSuppressed = enabled;
+                }
+                this._ensureTitleObserver();
             }
             if (!enabled && !(this._activeData && this._activeData.alwaysShow)) {
                 this.hideImmediately();
@@ -187,23 +307,20 @@
         _bindEvents: function () {
             var self = this;
 
-            // Capture-phase mouseover strips browser native titles in the editor to prevent double tips,
-            // while preserving regular native tooltips for special cases (the FAB edit button and Quick Toolbar)
+            // Titles on large-hint controls are removed before hover (see _suppressFlyoutNativeTitles).
+            // This pass only catches a title added in the same gesture, and leaves browser tooltips
+            // on the canvas, the edit cog, and the Quick Toolbar.
             document.addEventListener('mouseover', function (e) {
-                var titledEl = e.target.closest ? e.target.closest('[title], [data-stored-title]') : null;
+                var eventTarget = e.target;
+                if (eventTarget && eventTarget.nodeType !== 1) eventTarget = eventTarget.parentElement;
+                var titledEl = eventTarget && eventTarget.closest ? eventTarget.closest('[title], [data-stored-title]') : null;
                 if (titledEl && titledEl !== self._helpBtn) {
-                    var isSpecialRegularTooltip = Boolean(titledEl.closest('#fab-mode-switch, #quick-toolbar-host, .quick-toolbar-shell, .quick-toolbar-clip, .quick-toolbar-flyout'));
-                    if (isSpecialRegularTooltip) {
+                    if (self._isKeepNativeTitleZone(titledEl)) {
                         if (!titledEl.getAttribute('title') && titledEl.getAttribute('data-stored-title')) {
                             titledEl.setAttribute('title', titledEl.getAttribute('data-stored-title'));
                         }
-                        return;
-                    }
-
-                    var t = titledEl.getAttribute('title');
-                    if (t) {
-                        titledEl.setAttribute('data-stored-title', t);
-                        titledEl.removeAttribute('title');
+                    } else {
+                        self._suppressNativeTitle(titledEl);
                     }
                 }
 
@@ -217,10 +334,10 @@
                     return;
                 }
 
-                var resolved = self.resolveTarget(e.target, tooltipsEnabled);
+                var resolved = self.resolveTarget(eventTarget || e.target, tooltipsEnabled);
                 if (!resolved) {
                     if (self._activeTarget && !self._activeTarget.contains(e.target)) {
-                        if (self._activeTarget.closest && self._activeTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker')) {
+                        if (self._activeTarget.closest && self._activeTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker, .svg-studio-window, .svg-studio-submodal')) {
                             self.hideImmediately();
                         } else {
                             self._onTargetLeave();
@@ -236,7 +353,7 @@
             document.addEventListener('mouseout', function (e) {
                 if (!self._activeTarget) return;
 
-                if (self._activeTarget.closest && self._activeTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker')) {
+                if (self._activeTarget.closest && self._activeTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker, .svg-studio-window, .svg-studio-submodal')) {
                     if (!self._activeTarget.contains(e.relatedTarget)) {
                         self.hideImmediately();
                     }
@@ -321,8 +438,11 @@
             if (!rawTarget || !rawTarget.closest) return null;
             var settingTooltipsEnabled = (tooltipsEnabled !== undefined) ? Boolean(tooltipsEnabled) : this.isEnabled();
 
-            // Special cases: Cogwheel FAB edit button and Quick Toolbar use regular tooltips
-            if (rawTarget.closest('#fab-mode-switch, #quick-toolbar-host, .quick-toolbar-shell, .quick-toolbar-clip, .quick-toolbar-flyout')) {
+            // Cogwheel, Quick Toolbar, and canvas widgets keep a single browser tooltip.
+            if (rawTarget.closest('#fab-mode-switch, #quick-toolbar-host, .quick-toolbar-shell, .quick-toolbar-clip, .quick-toolbar-flyout, #dashboard-canvas')) {
+                return null;
+            }
+            if (this._isNoTooltipControl(rawTarget)) {
                 return null;
             }
 
@@ -374,17 +494,19 @@
 
             if (!settingTooltipsEnabled) return null;
 
-            var insideTfe = Boolean(rawTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker'));
+            var insideTfe = Boolean(rawTarget.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker, .svg-studio-window, .svg-studio-submodal'));
+            var insideDialog = Boolean(rawTarget.closest('.ds-dialog-host-panel, .ds-dialog-backdrop, .svg-studio-submodal'));
 
             // Expand matching candidates to include buttons, controls, labels, and theme elements
             var target = insideTfe
-                ? rawTarget.closest('button, .btn-tool, .ds-help-link, .tfe-block-handle, .tfe-nested-handle, .tfe-list-item-handle')
+                ? rawTarget.closest('button, .btn-tool, .ds-help-link, .ds-select-btn, .ds-color-picker-swatch, .ds-color-picker-caret, .tfe-block-handle, .tfe-nested-handle, .tfe-list-item-handle')
                 : rawTarget.closest(
                     '[data-editor-tooltip], .control-label, [data-field-key], ' +
                     'button, .btn-tool, .btn-bind, .btn-reset, .editor-color-btn, ' +
                     '.dashboard-viewer-url-copy, .theme-correction-name, .toolbar-label, [data-bind-key], [data-reset-key]'
                 );
             if (!target) return null;
+            if (this._isNoTooltipControl(target)) return null;
 
             // Do not trigger tooltip on flyout's own internal elements
             if (this._el && this._el.contains(target)) return null;
@@ -436,7 +558,7 @@
 
             // Fallback for buttons or elements with stored title or aria-label
             if (!data) {
-                var hint = insideTfe
+                var hint = (insideTfe || insideDialog)
                     ? (target.getAttribute('data-stored-title') || target.getAttribute('title') || target.getAttribute('data-field-hint'))
                     : (target.getAttribute('data-stored-title') || target.getAttribute('title') || target.getAttribute('aria-label') || target.getAttribute('data-field-hint'));
                 if (hint) {
@@ -445,7 +567,7 @@
                     if (!labelText || labelText.length > 30) {
                         labelText = target.tagName === 'BUTTON' ? 'Action' : (key || 'Setting');
                     }
-                    if (!insideTfe || cleanHint.toLowerCase() !== labelText.toLowerCase()) {
+                    if (!(insideTfe || insideDialog) || cleanHint.toLowerCase() !== labelText.toLowerCase()) {
                         data = {
                             title: labelText,
                             description: cleanHint,
@@ -685,6 +807,131 @@
             this._topicValueText = formatted.text;
         },
 
+        _clearTopicStatusRefs: function () {
+            this._statusDotEl = null;
+            this._statusAgeEl = null;
+            this._statusCountEl = null;
+            this._statusCodeEl = null;
+            this._statusTagEl = null;
+            this._topicStatusSig = null;
+        },
+
+        _topicStatusParts: function (topic) {
+            var info = (typeof Editor !== 'undefined' && typeof Editor.getTopicLinkStatus === 'function')
+                ? Editor.getTopicLinkStatus(topic)
+                : { state: 'none', hasPayload: false, payload: undefined };
+            var stateClass = (typeof Editor !== 'undefined' && typeof Editor._topicStatusStateClass === 'function')
+                ? Editor._topicStatusStateClass(info)
+                : 'is-missing';
+            var age = (typeof Editor !== 'undefined' && typeof Editor.formatTopicAge === 'function')
+                ? Editor.formatTopicAge(info)
+                : 'Nothing received this session.';
+            var countLine = (typeof Editor !== 'undefined' && typeof Editor.formatTopicCount === 'function')
+                ? Editor.formatTopicCount(info)
+                : 'No messages this session.';
+            var payload = (typeof Editor !== 'undefined' && typeof Editor.formatTopicPayloadLine === 'function')
+                ? Editor.formatTopicPayloadLine(info.hasPayload, info.payload)
+                : { text: 'No value received yet', isMissing: true };
+            var tagHtml = (typeof Editor !== 'undefined' && typeof Editor.topicAccessTagHtml === 'function')
+                ? Editor.topicAccessTagHtml(topic, true)
+                : '';
+            return {
+                stateClass: stateClass,
+                age: age,
+                countLine: countLine,
+                payload: payload,
+                tagHtml: tagHtml,
+                sig: stateClass + '\n' + age + '\n' + countLine + '\n' + payload.text + '\n' + (payload.isMissing ? '1' : '0') + '\n' + tagHtml
+            };
+        },
+
+        _renderTopicStatusContent: function (topic) {
+            var bodyEl = this._bodyEl;
+            if (!bodyEl) return;
+            bodyEl.innerHTML = '';
+            this._clearTopicStatusRefs();
+            var parts = this._topicStatusParts(topic);
+
+            var head = document.createElement('div');
+            head.className = 'editor-tooltip-status-head';
+
+            var dot = document.createElement('span');
+            dot.className = 'editor-tooltip-status-dot ' + parts.stateClass;
+
+            var ageEl = document.createElement('div');
+            ageEl.className = 'editor-tooltip-status-age';
+            ageEl.textContent = parts.age;
+
+            var tagEl = document.createElement('div');
+            tagEl.className = 'editor-tooltip-status-tag';
+            tagEl.innerHTML = parts.tagHtml;
+            var tagSvg = tagEl.querySelector('svg');
+            if (tagSvg) tagSvg.removeAttribute('title');
+
+            head.appendChild(dot);
+            head.appendChild(ageEl);
+            head.appendChild(tagEl);
+            bodyEl.appendChild(head);
+
+            var pathEl = document.createElement('div');
+            pathEl.className = 'editor-tooltip-topic-path editor-tooltip-topic-path-line';
+            pathEl.textContent = topic;
+            bodyEl.appendChild(pathEl);
+
+            var countLabel = document.createElement('div');
+            countLabel.className = 'editor-tooltip-topic-label';
+            countLabel.textContent = 'Messages';
+            bodyEl.appendChild(countLabel);
+
+            var countEl = document.createElement('div');
+            countEl.className = 'editor-tooltip-status-count';
+            countEl.textContent = parts.countLine;
+            bodyEl.appendChild(countEl);
+
+            var valLabel = document.createElement('div');
+            valLabel.className = 'editor-tooltip-topic-label';
+            valLabel.textContent = 'Latest payload';
+            bodyEl.appendChild(valLabel);
+
+            var codeEl = document.createElement('code');
+            codeEl.className = 'editor-tooltip-topic-code';
+            if (parts.payload.isMissing) codeEl.classList.add('is-missing');
+            codeEl.textContent = parts.payload.text;
+            bodyEl.appendChild(codeEl);
+
+            this._statusDotEl = dot;
+            this._statusAgeEl = ageEl;
+            this._statusCountEl = countEl;
+            this._statusCodeEl = codeEl;
+            this._statusTagEl = tagEl;
+            this._topicStatusSig = parts.sig;
+            this._topicValueEl = null;
+            this._topicValueText = null;
+        },
+
+        _refreshTopicStatusCard: function (target, data) {
+            if (!this._statusAgeEl || !data) return;
+            var topic = data.topicPreview;
+            var parts = this._topicStatusParts(topic);
+            if (parts.sig === this._topicStatusSig) return;
+            this._topicStatusSig = parts.sig;
+            this._statusDotEl.className = 'editor-tooltip-status-dot ' + parts.stateClass;
+            this._statusAgeEl.textContent = parts.age;
+            this._statusCountEl.textContent = parts.countLine;
+            this._statusCodeEl.textContent = parts.payload.text;
+            this._statusCodeEl.classList.toggle('is-missing', parts.payload.isMissing);
+            if (this._statusTagEl) {
+                this._statusTagEl.innerHTML = parts.tagHtml;
+                var tagSvg = this._statusTagEl.querySelector('svg');
+                if (tagSvg) tagSvg.removeAttribute('title');
+            }
+            if (target && target.classList && target.classList.contains('bound-topic-status')
+                    && typeof Editor !== 'undefined' && typeof Editor._paintTopicStatus === 'function') {
+                Editor._paintTopicStatus(target);
+            }
+            this._positionFlyout(target, false, true);
+        },
+
         _stopLiveTopicRefresh: function () {
             if (this._liveRefreshTimer) {
                 clearInterval(this._liveRefreshTimer);
@@ -702,6 +949,10 @@
                 }
                 if (!target || !target.isConnected || target.getClientRects().length === 0) {
                     self.hideImmediately();
+                    return;
+                }
+                if (data.topicSource === 'status') {
+                    self._refreshTopicStatusCard(target, data);
                     return;
                 }
                 if (!self._topicValueEl) return;
@@ -729,10 +980,19 @@
 
             if (isTopicPreview) {
                 this._el.classList.add('is-topic-preview');
-                this._titleEl.textContent = data.topicSource === 'monitor' ? 'Live Topic' : 'Topic Value';
-                this._renderTopicPreviewContent(data.topicPreview, data.topicSource);
+                if (data.topicSource === 'status') {
+                    this._el.classList.add('is-topic-status');
+                    this._titleEl.textContent = 'Topic activity';
+                    this._renderTopicStatusContent(data.topicPreview);
+                } else {
+                    this._el.classList.remove('is-topic-status');
+                    this._clearTopicStatusRefs();
+                    this._titleEl.textContent = data.topicSource === 'monitor' ? 'Live Topic' : 'Topic Value';
+                    this._renderTopicPreviewContent(data.topicPreview, data.topicSource);
+                }
             } else {
-                this._el.classList.remove('is-topic-preview');
+                this._el.classList.remove('is-topic-preview', 'is-topic-status');
+                this._clearTopicStatusRefs();
                 this._topicValueEl = null;
                 this._topicValueText = null;
                 this._titleEl.textContent = data.title || '';
@@ -883,9 +1143,11 @@
             var left = Math.round(targetRect.left + (targetRect.width / 2) - (cardWidth / 2));
             left = Math.max(12, Math.min(windowWidth - cardWidth - 12, left));
 
+            var spaceAbove = targetRect.top - gap - 12;
+            var spaceBelow = windowHeight - targetRect.bottom - gap - 12;
+            var placeBelow = (totalH > spaceAbove) && (totalH <= spaceBelow || spaceBelow > spaceAbove);
             var aboveTop = targetRect.top - totalH - gap;
-            var placeBelow = aboveTop < 12;
-            var top = placeBelow ? (targetRect.bottom + gap) : aboveTop;
+            var top = placeBelow ? (targetRect.bottom + gap) : Math.max(12, aboveTop);
             if (placeBelow && top + totalH > windowHeight - 12) {
                 top = Math.max(12, windowHeight - totalH - 12);
             }
@@ -921,18 +1183,19 @@
             var flyout = this._el;
             if (!flyout) return;
             var tipPlace = target.getAttribute ? target.getAttribute('data-tip-place') : '';
-            if (tipPlace === 'above') {
-                this._positionFlyoutVertical(target, isList, isTopicPreview);
-                return;
-            }
-            flyout.classList.remove('is-place-above', 'is-place-below');
             var editorPanel = document.getElementById('editor-panel');
             var panelRect = editorPanel ? editorPanel.getBoundingClientRect() : null;
             var targetRect = target.getBoundingClientRect();
 
             var menuEl = target.closest ? target.closest('.ds-editor-menu, .ds-select-menu') : null;
-            var tfeRootEl = target.closest ? target.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker, .text-full-editor-floating') : null;
+            var tfeRootEl = target.closest ? target.closest('.text-full-editor, .tfe-studio, .text-full-editor-table-picker, .text-full-editor-floating, .svg-studio-window, .svg-studio-submodal') : null;
             var inEditorPanel = Boolean(!tfeRootEl && editorPanel && editorPanel.contains(target));
+            var inFloatingDialog = Boolean(!inEditorPanel && !menuEl && !tfeRootEl && target.closest && target.closest('.ds-dialog-host-panel, .ds-dialog-backdrop, .svg-studio-submodal'));
+            if (tipPlace === 'above' || tipPlace === 'vertical' || inFloatingDialog) {
+                this._positionFlyoutVertical(target, isList, isTopicPreview);
+                return;
+            }
+            flyout.classList.remove('is-place-above', 'is-place-below');
             var isElevated = Boolean(tfeRootEl || (target.closest && target.closest('.ds-editor-menu, .ds-select-menu, .ds-dialog-host-backdrop, .ds-dialog-backdrop')));
             flyout.classList.toggle('is-elevated', isElevated);
             if (this._shadowEl) this._shadowEl.classList.toggle('is-elevated', isElevated);
@@ -976,8 +1239,8 @@
                     arrowSide = 'left';
                     left = rightSlotLeft;
                 } else {
-                    arrowSide = 'none';
-                    left = Math.max(16, Math.min(windowWidth - cardWidth - 16, targetRect.left));
+                    this._positionFlyoutVertical(target, isList, isTopicPreview);
+                    return;
                 }
             } else if (rightSlotLeft + totalFlyoutWidth <= windowWidth - 16) {
                 arrowSide = 'left';
@@ -986,8 +1249,8 @@
                 arrowSide = 'right';
                 left = leftSlotLeft;
             } else {
-                arrowSide = 'none';
-                left = Math.max(16, Math.min(windowWidth - cardWidth - 16, targetRect.left));
+                this._positionFlyoutVertical(target, isList, isTopicPreview);
+                return;
             }
 
             flyout.classList.toggle('is-inline-mode', arrowSide === 'none');
@@ -1048,10 +1311,11 @@
             this._activeData = null;
             this._topicValueEl = null;
             this._topicValueText = null;
+            this._clearTopicStatusRefs();
             this._isHoveringFlyout = false;
 
             if (this._el) {
-                this._el.classList.remove('is-visible', 'is-fading', 'is-elevated', 'is-arrow-right', 'is-inline-mode', 'is-topic-preview', 'is-place-above', 'is-place-below');
+                this._el.classList.remove('is-visible', 'is-fading', 'is-elevated', 'is-arrow-right', 'is-inline-mode', 'is-topic-preview', 'is-topic-status', 'is-place-above', 'is-place-below');
                 this._el.classList.add('hidden');
                 this._el.setAttribute('aria-hidden', 'true');
             }

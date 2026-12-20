@@ -52,15 +52,21 @@ const ConfigLoader = {
         return false;
     },
 
-    fetchWithRetry: function (url) {
+    fetchWithRetry: async function (url) {
         const self = this;
+        let options;
+        if (window.APP_CONFIG && window.APP_CONFIG.environment === 'homeassistant' &&
+            /^(dashboards|snapshots|templates|themes|presets|widgetpresets)\//.test(url)) {
+            const platform = await DataDriverRegistry.getPlatform();
+            options = await platform.assetRequestOptions();
+        }
         const delay = function (ms) {
             return new Promise(function (resolve) { setTimeout(resolve, ms); });
         };
         const tryOnce = function (href) {
             return new Promise(function (resolve, reject) {
                 var timer = setTimeout(function () { reject(new Error('Fetch timeout: ' + href)); }, 30000);
-                fetch(href).then(function (res) {
+                fetch(href, options).then(function (res) {
                     clearTimeout(timer);
                     resolve(res);
                 }, function (err) {

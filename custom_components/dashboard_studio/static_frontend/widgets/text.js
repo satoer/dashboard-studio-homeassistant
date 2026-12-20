@@ -20,8 +20,8 @@ class TextWidget extends BaseWidget {
             category: 'Text',
             color_dark: 'hsl(300, 80%, 65%)',
             color_light: 'hsl(300, 85%, 35%)',
-            version: '2.4.0',
-            date: '2026-11-15'
+            version: '3.0.0',
+            date: '2026-12-16'
         };
     }
 
@@ -672,6 +672,10 @@ class TextWidget extends BaseWidget {
         const mdImgPreprocessedClassRe = /^text-md-img-preprocessed$/;
         window.DOMPurify.addHook('uponSanitizeAttribute', function (node, data) {
             if (!data) return;
+            if ((typeof SmartSvgWidget !== 'undefined' && SmartSvgWidget._purifyActive) ||
+                (node && node.namespaceURI === 'http://www.w3.org/2000/svg')) {
+                return;
+            }
             const attrName = data.attrName;
             const tag = node && node.nodeName ? String(node.nodeName).toLowerCase() : '';
             if (attrName === 'class' && tag === 'i') return;
@@ -2460,7 +2464,7 @@ class TextWidget extends BaseWidget {
     static _buildScopedCss(scopeSelector) {
         const S = scopeSelector;
         return [
-            S + '.text-md-root{width:100%;box-sizing:border-box;}',
+            S + '.text-md-root{width:100%;box-sizing:border-box;-webkit-text-size-adjust:none;text-size-adjust:none;}',
             S + '.text-md-scroll-host{scrollbar-width:thin;scrollbar-color:var(--text-md-scroll-thumb) var(--text-md-scroll-track);box-sizing:border-box;}',
             S + '.text-md-scroll-host::-webkit-scrollbar{width:6px;height:6px;}',
             S + '.text-md-scroll-host::-webkit-scrollbar-track{background:var(--text-md-scroll-track);border-radius:3px;}',
@@ -2799,6 +2803,7 @@ class TextWidget extends BaseWidget {
             c.textScrollGap = this.resolveValue('textScrollGap', TextScroll.GAP_DEFAULT);
             c.textScrollHold = this.resolveValue('textScrollHold', TextScroll.HOLD_DEFAULT);
             c.textScrollFade = this.resolveValue('textScrollFade', TextScroll.FADE_DEFAULT);
+            c.textScrollGentle = this.resolveValue('textScrollGentle', false) === true;
             TextScroll.normalizeConfig(c);
         } else {
             c.textScroll = 'none';
@@ -2809,6 +2814,7 @@ class TextWidget extends BaseWidget {
             c.textScrollGap = 48;
             c.textScrollHold = 1;
             c.textScrollFade = 0.2;
+            c.textScrollGentle = false;
         }
         var textScrollOn = c.textScroll === 'horizontal' || c.textScroll === 'vertical';
         if (textScrollOn) {
@@ -2878,7 +2884,8 @@ class TextWidget extends BaseWidget {
         var holdOrFade = function (values) {
             if (!TextWidget._textScrollOn(values)) return false;
             var m = TextWidget._textScrollMotion(values);
-            return m === 'loop' || m === 'reset';
+            if (m === 'loop' || m === 'reset') return true;
+            return m === 'bounce' && values.textScrollGentle === true;
         };
         return [
             { type: 'heading', label: 'Text Scroll', cols: 12 },
@@ -2905,6 +2912,15 @@ class TextWidget extends BaseWidget {
                     { value: 'bounce', text: 'Bounce' },
                     { value: 'reset', text: 'Reset' }
                 ],
+                dependsOn: ['textScroll'],
+                visibleWhen: scrollOn
+            },
+            {
+                key: 'textScrollGentle',
+                type: 'checkbox',
+                label: 'Soft Start and Stop',
+                cols: 12,
+                default: false,
                 dependsOn: ['textScroll'],
                 visibleWhen: scrollOn
             },
@@ -2959,10 +2975,14 @@ class TextWidget extends BaseWidget {
                 max: 60,
                 step: 0.1,
                 default: 1,
-                dependsOn: ['textScroll', 'textScrollMotion'],
+                dependsOn: ['textScroll', 'textScrollMotion', 'textScrollGentle'],
                 visibleWhen: holdOrFade,
                 dynamicLabel: function (values) {
-                    return TextWidget._textScrollMotion(values) === 'loop' ? 'Start Hold (s)' : 'Hold (s)';
+                    var m = TextWidget._textScrollMotion(values);
+                    if (values && values.textScrollGentle === true && (m === 'loop' || m === 'bounce')) {
+                        return 'Pause (s)';
+                    }
+                    return m === 'loop' ? 'Start Hold (s)' : 'Hold (s)';
                 }
             },
             {
@@ -3330,6 +3350,13 @@ class TextWidget extends BaseWidget {
     }
 
     _ensureScopedStyle() {
+        if (TextWidget._sharedCssCache && TextWidget._sharedCssCache.indexOf('text-size-adjust:none') === -1) {
+            TextWidget._sharedCssCache = null;
+            if (TextWidget._sharedStyleEl && TextWidget._sharedStyleEl.parentNode) {
+                TextWidget._sharedStyleEl.parentNode.removeChild(TextWidget._sharedStyleEl);
+                TextWidget._sharedStyleEl = null;
+            }
+        }
         if (TextWidget._sharedCssCache && TextWidget._sharedCssCache.indexOf('--text-md-td-block-space') === -1) {
             TextWidget._sharedCssCache = null;
         }

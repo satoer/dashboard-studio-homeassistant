@@ -318,8 +318,8 @@ window.WidgetRegistry = {
             hue = Math.abs(hue) % 360;
         }
 
-        const darkColor = meta.color_dark || `hsl(${hue}, 80%, 65%)`;
-        const lightColor = meta.color_light || `hsl(${hue}, 85%, 35%)`;
+        const darkColor = meta.color_dark || `hsl(${hue}, 86%, 76%)`;
+        const lightColor = meta.color_light || `hsl(${hue}, 80%, 34%)`;
 
         let styleTag = document.getElementById('base-widget-dynamic-styles');
         if (!styleTag) {
@@ -628,6 +628,14 @@ class BaseWidget {
             && MASTER_SETTINGS.layoutMode === 'responsive');
     }
 
+    /** True when the widget id belongs to a detached gallery thumbnail preview. */
+    static isPreviewWidgetId(widgetOrId) {
+        const widgetId = typeof widgetOrId === 'string' ? widgetOrId : (widgetOrId && widgetOrId.id);
+        if (!widgetId) return false;
+        const s = String(widgetId);
+        return s.indexOf('awgprev_') === 0 || s.indexOf('wgprev_') === 0;
+    }
+
     /**
      * True when the widget uses the responsive grid for layout (false inside an
      * open group in Responsive Columns, where members edit as Fixed Resolution).
@@ -636,7 +644,7 @@ class BaseWidget {
         if (!BaseWidget.isResponsiveMode()) return false;
         const widgetId = typeof widgetOrId === 'string' ? widgetOrId : (widgetOrId && widgetOrId.id);
         // Gallery thumbnails are not canvas grid items. They keep fixed pixel geometry.
-        if (widgetId && String(widgetId).indexOf('awgprev_') === 0) return false;
+        if (BaseWidget.isPreviewWidgetId(widgetId)) return false;
         if (widgetId && typeof Dashboard !== 'undefined'
             && typeof Dashboard.isWidgetCompositeAuthoring === 'function'
             && Dashboard.isWidgetCompositeAuthoring(widgetId)) {
@@ -2199,10 +2207,10 @@ class BaseWidget {
                     { key: 'glowEnabled', type: 'checkbox', label: 'Glow', cols: 4, defaultKey: 'glowEnabled', containerNested: { path: ['glow', 'enabled'] } },
                     { key: 'cornerRadius', type: 'number', label: 'Corner Radius', cols: 4, defaultKey: 'defaultCornerRadius', containerNested: { path: ['border', 'cornerRadius'] } },
 
-                    { key: 'bgColStart', type: 'color', label: 'Background Start Color', cols: 3, defaultKey: 'bgColStart', containerNested: { path: ['background', 'startColor'] } },
-                    { key: 'bgOpacityStart', type: 'number', min: 0, max: 100, label: 'Start Opacity', cols: 3, defaultKey: 'bgOpacityStart', containerNested: { path: ['background', 'startOpacity'] } },
-                    { key: 'bgColEnd', type: 'color', label: 'Background End Color', cols: 3, defaultKey: 'bgColEnd', containerNested: { path: ['background', 'endColor'] } },
-                    { key: 'bgOpacityEnd', type: 'number', min: 0, max: 100, label: 'End Opacity', cols: 3, defaultKey: 'bgOpacityEnd', containerNested: { path: ['background', 'endOpacity'] } },
+                    { key: 'bgColStart', type: 'color', label: 'Background Start Color', cols: 6, defaultKey: 'bgColStart', containerNested: { path: ['background', 'startColor'] } },
+                    { key: 'bgOpacityStart', type: 'number', min: 0, max: 100, label: 'Start Opacity', cols: 6, defaultKey: 'bgOpacityStart', containerNested: { path: ['background', 'startOpacity'] } },
+                    { key: 'bgColEnd', type: 'color', label: 'Background End Color', cols: 6, defaultKey: 'bgColEnd', containerNested: { path: ['background', 'endColor'] } },
+                    { key: 'bgOpacityEnd', type: 'number', min: 0, max: 100, label: 'End Opacity', cols: 6, defaultKey: 'bgOpacityEnd', containerNested: { path: ['background', 'endOpacity'] } },
                     { key: 'bgAngle', type: 'number', label: 'Gradient Angle', cols: 6, defaultKey: 'bgAngle', containerNested: { path: ['background', 'angle'] } },
                     { key: 'bgBlur', type: 'number', min: 0, max: 40, label: 'Background Blur', cols: 6, default: 0, defaultKey: 'bgBlur', containerNested: { path: ['background', 'blur'] } },
 
@@ -4272,7 +4280,8 @@ class BaseWidget {
             if (typeof this.syncPageCoverageChrome === 'function') this.syncPageCoverageChrome(false);
         }
 
-        if (!warming && BaseWidget.isResponsiveMode() && typeof Dashboard !== 'undefined'
+        const isPreview = BaseWidget.isPreviewWidgetId(this.id);
+        if (!warming && !isPreview && BaseWidget.isResponsiveMode() && typeof Dashboard !== 'undefined'
             && typeof Dashboard._syncResponsiveWidgetScale === 'function') {
             Dashboard._syncResponsiveWidgetScale(this);
         }
@@ -4280,7 +4289,7 @@ class BaseWidget {
         // Content height may have changed (list items, text, bindings); recompute the
         // responsive masonry row span so the widget keeps packing tightly. rAF-debounced
         // and a no-op outside Responsive Columns; only this widget is re-measured.
-        if (!warming && BaseWidget.isResponsiveMode() && typeof Dashboard !== 'undefined'
+        if (!warming && !isPreview && BaseWidget.isResponsiveMode() && typeof Dashboard !== 'undefined'
             && typeof Dashboard._requestResponsiveReflow === 'function') {
             Dashboard._requestResponsiveReflow(this.id);
         }

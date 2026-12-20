@@ -30,11 +30,12 @@ TYPE_DIRS = {
     "widgetpresets": "presets",
     "widget-presets": "presets",
     "presets": "presets",
+    "smartsvgs": "smartsvgs",
 }
 
 
 def ensure_dirs(root: Path) -> None:
-    for name in ("dashboards", "snapshots", "images", "audio", "themes", "presets"):
+    for name in ("dashboards", "snapshots", "images", "audio", "themes", "presets", "smartsvgs"):
         (root / name).mkdir(parents=True, exist_ok=True)
 
 
@@ -63,6 +64,8 @@ def list_json_files(root: Path, storage_type: str, factory_root: Path | None = N
     found: dict[str, dict[str, Any]] = {}
     if kind == "presets":
         return _list_presets(root, factory_root)
+    if kind == "smartsvgs":
+        return _list_smartsvgs(root)
     user_dir = root / kind
     if user_dir.is_dir():
         for path in user_dir.glob("*.json"):
@@ -128,6 +131,44 @@ def _list_presets(root: Path, factory_root: Path | None) -> list[dict[str, Any]]
     return sorted(found.values(), key=lambda item: item["name"])
 
 
+def _list_smartsvgs(root: Path) -> list[dict[str, Any]]:
+    user_dir = root / "smartsvgs"
+    if not user_dir.is_dir():
+        return []
+    items: list[dict[str, Any]] = []
+    for path in user_dir.glob("*.json"):
+        stem = path.stem
+        if stem == "_creator_profile":
+            continue
+        display_name = stem
+        categories: list[str] = []
+        updated_at = ""
+        library = None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                if isinstance(data.get("name"), str) and data["name"].strip():
+                    display_name = data["name"].strip()
+                if isinstance(data.get("categories"), list):
+                    categories = data["categories"]
+                if isinstance(data.get("updatedAt"), str):
+                    updated_at = data["updatedAt"]
+                if isinstance(data.get("library"), dict):
+                    library = data["library"]
+        except Exception:
+            pass
+        items.append({
+            "name": stem,
+            "source": "user",
+            "displayName": display_name,
+            "categories": categories,
+            "updatedAt": updated_at,
+            "library": library,
+        })
+    items.sort(key=lambda item: (item.get("updatedAt") or "", item.get("displayName") or ""), reverse=True)
+    return items
+
+
 def _snapshot_count(root: Path, base: str) -> int:
     return len(list_snapshots(root, base))
 
@@ -147,6 +188,8 @@ def resolve_json_path(root: Path, storage_type: str, name: str, factory_root: Pa
                 return factory
         return None
     stem = sanitize_segment(name)
+    if kind == "smartsvgs" and stem.lower() == "_creator_profile":
+        raise PermissionError("Reserved profile")
     if not stem:
         return None
     user = root / kind / f"{stem}.json"
@@ -202,6 +245,8 @@ def save_json(
         _write_json(target, content)
         return f"{widget_type}/{preset}"
     stem = sanitize_segment(name)
+    if kind == "smartsvgs" and stem.lower() == "_creator_profile":
+        raise PermissionError("Reserved profile")
     if not stem:
         raise ValueError("Invalid file name")
     target = root / kind / f"{stem}.json"

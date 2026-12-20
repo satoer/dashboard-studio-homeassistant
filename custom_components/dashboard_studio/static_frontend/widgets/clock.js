@@ -69,7 +69,7 @@ class DsFlipDigitPiece {
 
 class ClockWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: 'Clock', label: 'Clock', icon: 'ph-clock', category: 'Time', color_dark: 'hsl(330, 80%, 65%)', color_light: 'hsl(330, 85%, 35%)', version: '2.4.0', date: '2026-11-15' };
+        return { shortName: 'Clock', label: 'Clock', icon: 'ph-clock', category: 'Time', color_dark: 'hsl(330, 80%, 65%)', color_light: 'hsl(330, 85%, 35%)', version: '3.0.0', date: '2026-12-20' };
     }
 
     static DISPLAY_MODE_OPTIONS() {
@@ -861,11 +861,6 @@ class ClockWidget extends BaseWidget {
         } else {
             run();
         }
-    }
-
-    _noteClockFaceBox(innerW, innerH) {
-        this._clockFaceW = Math.round(innerW);
-        this._clockFaceH = Math.round(innerH);
     }
 
     _applyClockTextScale(c, minDim) {
@@ -1936,12 +1931,14 @@ class ClockWidget extends BaseWidget {
         // so prefer the real modeWrap dimensions once the grid has laid out. modeWrap
         // already sits inside the container padding and below the label, so its
         // clientWidth/clientHeight are the true drawable face area.
-        if (this.modeWrap) {
-            const mwW = this.modeWrap.clientWidth;
-            const mwH = this.modeWrap.clientHeight;
-            if (mwW > 0) innerW = mwW;
-            if (mwH > 0) innerH = mwH;
-        }
+        const mwW = this.modeWrap.clientWidth;
+        const mwH = this.modeWrap.clientHeight;
+        // Cache only measured dimensions. A hidden page must rescale on first show,
+        // even when its visible size matches the configured fallback exactly.
+        this._clockFaceW = mwW;
+        this._clockFaceH = mwH;
+        if (mwW > 0) innerW = mwW;
+        if (mwH > 0) innerH = mwH;
 
         if (c.deactivated) {
             this._wasDeactivated = true;
@@ -1990,7 +1987,6 @@ class ClockWidget extends BaseWidget {
 
             this.onTick();
             this._syncClockTicker();
-            this._noteClockFaceBox(innerW, innerH);
             this._scheduleClockFaceMeasure();
             return;
         }
@@ -2033,7 +2029,6 @@ class ClockWidget extends BaseWidget {
         if (mode !== 'analog') this.onTick();
         this._syncClockTicker();
         if (mode === 'analog') this.onTick();
-        this._noteClockFaceBox(innerW, innerH);
         this._scheduleClockFaceMeasure();
     }
 }

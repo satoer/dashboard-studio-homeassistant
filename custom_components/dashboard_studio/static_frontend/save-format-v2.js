@@ -79,7 +79,15 @@
         warnWhenDriverOffline: ['connection', 'warnWhenDriverOffline'],
 
         editorMode: ['environment', 'editorMode'],
+        editorAppearance: ['environment', 'editorAppearance'],
         editorTooltips: ['environment', 'editorTooltips'],
+        editorBackground: ['environment', 'editorChrome', 'mode'],
+        editorBackgroundFlatColor: ['environment', 'editorChrome', 'flatColor'],
+        editorBackgroundTintBase: ['environment', 'editorChrome', 'tint', 'base'],
+        editorBackgroundTintAccent: ['environment', 'editorChrome', 'tint', 'accent'],
+        editorBackgroundImage: ['environment', 'editorChrome', 'image', 'url'],
+        editorBackgroundFit: ['environment', 'editorChrome', 'image', 'fit'],
+        editorBackgroundDim: ['environment', 'editorChrome', 'image', 'dim'],
         editorZoom: ['environment', 'editorZoom'],
         resetLookOnThemeApply: ['environment', 'resetLookOnThemeApply'],
         widgetLabelMode: ['environment', 'widgetLabelMode'],
@@ -187,6 +195,32 @@
     function addWD(type, key, path) {
         WD[key] = [type].concat(path);
     }
+
+    addWD('smartsvg', 'svgDesignPanelBg', ['design', 'panelBg']);
+    addWD('smartsvg', 'svgDesignPanelOpacity', ['design', 'panelOpacity']);
+    addWD('smartsvg', 'svgDesignPanelRadius', ['design', 'panelRadius']);
+    addWD('smartsvg', 'svgDesignPanelBorder', ['design', 'panelBorder']);
+    addWD('smartsvg', 'svgDesignPanelBorderWidth', ['design', 'panelBorderWidth']);
+    addWD('smartsvg', 'svgDesignPanelBorderOpacity', ['design', 'panelBorderOpacity']);
+    addWD('smartsvg', 'svgDesignInsetBg', ['design', 'insetBg']);
+    addWD('smartsvg', 'svgDesignInsetOpacity', ['design', 'insetOpacity']);
+    addWD('smartsvg', 'svgDesignInsetRadius', ['design', 'insetRadius']);
+    addWD('smartsvg', 'svgDesignDividerColor', ['design', 'dividerColor']);
+    addWD('smartsvg', 'svgDesignDividerWidth', ['design', 'dividerWidth']);
+    addWD('smartsvg', 'svgDesignDividerOpacity', ['design', 'dividerOpacity']);
+    addWD('smartsvg', 'svgDesignButtonRadius', ['design', 'buttonRadius']);
+    addWD('smartsvg', 'svgDesignButtonBg', ['design', 'buttonBg']);
+    addWD('smartsvg', 'svgDesignButtonActiveBg', ['design', 'buttonActiveBg']);
+    addWD('smartsvg', 'svgDesignButtonInactiveBg', ['design', 'buttonInactiveBg']);
+    addWD('smartsvg', 'svgDesignButtonText', ['design', 'buttonText']);
+    addWD('smartsvg', 'svgDesignButtonActiveText', ['design', 'buttonActiveText']);
+    addWD('smartsvg', 'svgDesignButtonBorder', ['design', 'buttonBorder']);
+    addWD('smartsvg', 'svgDesignButtonBorderWidth', ['design', 'buttonBorderWidth']);
+    addWD('smartsvg', 'svgDesignButtonBorderOpacity', ['design', 'buttonBorderOpacity']);
+    addWD('smartsvg', 'svgDesignButtonDisabledOpacity', ['design', 'buttonDisabledOpacity']);
+    addWD('smartsvg', 'svgDesignIconStrokeWidth', ['design', 'iconStrokeWidth']);
+    addWD('smartsvg', 'svgDesignIconLinecap', ['design', 'iconLinecap']);
+    addWD('smartsvg', 'svgDesignIconLinejoin', ['design', 'iconLinejoin']);
 
     function addTypo(type, prefix, rolePath) {
         Object.keys(TYPO_SUFFIX).forEach(function (suf) {

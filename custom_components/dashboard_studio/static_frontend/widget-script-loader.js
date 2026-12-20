@@ -10,6 +10,7 @@ const WidgetScriptLoader = {
     RUNTIME_CORE: [
         'save-format-v2.js',
         'master-layout.js',
+        'editor-background.js',
         'dashboard.js',
         'dashboard-audio.js',
         'dashboard-dialog.js'
@@ -35,6 +36,7 @@ const WidgetScriptLoader = {
         'editor-color-picker.js',
         'editor-tooltip-data.js',
         'editor-tooltip.js',
+        'editor-user-settings.js',
         'editor.js',
         'quick-toolbar.js',
         'guide-pointer.js'
@@ -99,6 +101,13 @@ const WidgetScriptLoader = {
     /** Widget types that need markdown-it / purify / markdown helpers at runtime. */
     MARKDOWN_WIDGET_TYPES: {
         text: true
+    },
+
+    PURIFY_SCRIPT: 'libraries/purify.min.js',
+
+    /** Widget types that only need DOMPurify (never markdown-it). */
+    PURIFY_WIDGET_TYPES: {
+        smartsvg: true
     },
 
     /**
@@ -364,6 +373,14 @@ const WidgetScriptLoader = {
         return need;
     },
 
+    typesNeedPurify: function (types) {
+        let need = false;
+        types.forEach((t) => {
+            if (this.PURIFY_WIDGET_TYPES[t] || this.MARKDOWN_WIDGET_TYPES[t]) need = true;
+        });
+        return need;
+    },
+
     resolveDriverTypeFromData: function (data) {
         let driverType = null;
         if (data && data.master && typeof data.master === 'object') {
@@ -461,6 +478,8 @@ const WidgetScriptLoader = {
         }
         if (this.typesNeedMarkdown(types)) {
             jobs.push(this.ensureMarkdownRuntime());
+        } else if (this.typesNeedPurify(types)) {
+            jobs.push(this.ensurePurify());
         }
         if (jobs.length > 0) await Promise.all(jobs);
     },
@@ -481,6 +500,36 @@ const WidgetScriptLoader = {
         if (this._migratorPromise) return this._migratorPromise;
         this._migratorPromise = this.loadScript('migrator.js');
         return this._migratorPromise;
+    },
+
+    ensurePurify: async function () {
+        if (typeof window.DOMPurify !== 'undefined') return;
+        if (this._purifyPromise) return this._purifyPromise;
+        const self = this;
+        this._purifyPromise = this.loadScript(this.PURIFY_SCRIPT).catch(function (err) {
+            delete self._purifyPromise;
+            throw err;
+        });
+        return this._purifyPromise;
+    },
+
+    loadStylesheet: function (href) {
+        if (!this._stylePromises) this._stylePromises = {};
+        if (this._stylePromises[href]) return this._stylePromises[href];
+        const self = this;
+        this._stylePromises[href] = new Promise(function (resolve, reject) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            link.onload = function () { resolve(); };
+            link.onerror = function () {
+                link.remove();
+                delete self._stylePromises[href];
+                reject(new Error('Failed to load stylesheet: ' + href));
+            };
+            document.head.appendChild(link);
+        });
+        return this._stylePromises[href];
     },
 
     ensureMarkdownRuntime: async function () {
@@ -544,6 +593,13 @@ const WidgetScriptLoader = {
         const res = (typeof ConfigLoader !== 'undefined' && typeof ConfigLoader.fetchWithRetry === 'function')
             ? await ConfigLoader.fetchWithRetry(url)
             : await fetch(url);
+        if (res.status === 401 || res.status === 403) {
+            const error = new Error(window.APP_CONFIG && window.APP_CONFIG.environment === 'homeassistant'
+                ? 'Sign in to Home Assistant, then reload this dashboard.'
+                : 'Open the dashboard with a valid access token.');
+            error.accessDenied = true;
+            throw error;
+        }
         if (!res.ok) throw new Error('Config not found');
         return res.json();
     },
@@ -570,6 +626,7 @@ const WidgetScriptLoader = {
                     const data = await tryLoad('factorydefault.json');
                     return { data: data, loadedName: 'factorydefault.json', meta: meta, missingExplicit: true };
                 } catch (e2) {
+                    if (e2 && e2.accessDenied) throw e2;
                     return {
                         data: { master: {}, globalBindings: {}, widgets: {} },
                         loadedName: 'empty_state',
@@ -584,10 +641,12 @@ const WidgetScriptLoader = {
                     const demoData = await tryLoad('demo.json');
                     return { data: demoData, loadedName: 'demo.json', meta: meta };
                 } catch (demoErr) {
+                    if (demoErr && demoErr.accessDenied) throw demoErr;
                     try {
                         const data = await tryLoad('factorydefault.json');
                         return { data: data, loadedName: 'factorydefault.json', meta: meta };
                     } catch (e3) {
+                        if (e3 && e3.accessDenied) throw e3;
                         return {
                             data: { master: {}, globalBindings: {}, widgets: {} },
                             loadedName: 'empty_state',
@@ -601,6 +660,7 @@ const WidgetScriptLoader = {
                 const data = await tryLoad('factorydefault.json');
                 return { data: data, loadedName: 'factorydefault.json', meta: meta };
             } catch (e4) {
+                if (e4 && e4.accessDenied) throw e4;
                 return {
                     data: { master: {}, globalBindings: {}, widgets: {} },
                     loadedName: 'empty_state',
@@ -626,11 +686,13 @@ const WidgetScriptLoader = {
     _resolveBootNeeds: function (data, manifest, experimentalOn) {
         const types = this.collectWidgetTypes(data);
         const allPaths = this.resolveWidgetPaths(manifest, experimentalOn);
+        const needsMarkdown = this.typesNeedMarkdown(types);
         return {
             types: types,
             allPaths: allPaths,
             typePathMap: this.buildTypePathMap(allPaths),
-            needsMarkdown: this.typesNeedMarkdown(types),
+            needsMarkdown: needsMarkdown,
+            needsPurify: !needsMarkdown && this.typesNeedPurify(types),
             needsMigrate: this.needsMigration(data),
             driverType: this.resolveDriverTypeFromData(data)
         };
@@ -739,7 +801,7 @@ const WidgetScriptLoader = {
         // 1) Core runtime (no widgets / migrator / markdown yet); parallel download, ordered execution
         await this.loadScriptsParallel(this.RUNTIME_CORE);
 
-        // 2) Config first (security token may live there), then dashboard JSON + manifest together
+        // 2) Resolve the hosting platform before fetching dashboard JSON and the manifest
         await ConfigLoader.load();
         const appConfig = window.APP_CONFIG;
 
@@ -755,6 +817,7 @@ const WidgetScriptLoader = {
         //    arrives is dropped from the canvas and the next save would delete it from the file.
         const critical = [this.loadWidgetsForTypes(needs.types, needs.typePathMap)];
         if (needs.needsMarkdown) critical.push(this.ensureMarkdownRuntime());
+        else if (needs.needsPurify) critical.push(this.ensurePurify());
         if (needs.needsMigrate) critical.push(this.ensureMigratorScript());
         critical.push(this.ensureDriverScript(needs.driverType));
         if ((startup.meta && startup.meta.templateOverride) ||
@@ -793,7 +856,7 @@ const WidgetScriptLoader = {
         // 1) Core runtime (no widgets / migrator / markdown yet); parallel download, ordered execution
         await this.loadScriptsParallel(this.RUNTIME_CORE);
 
-        // 2) Config first (security token may live there), then dashboard JSON + manifest together
+        // 2) Resolve the hosting platform before fetching dashboard JSON and the manifest
         await ConfigLoader.load();
         const appConfig = window.APP_CONFIG;
 
@@ -809,6 +872,7 @@ const WidgetScriptLoader = {
         // View-only boot: a widget the browser refuses must not cost the whole panel its dashboard.
         const parallel = [this.loadWidgetsForTypes(needs.types, needs.typePathMap, { tolerateFailures: true })];
         if (needs.needsMarkdown) parallel.push(this.ensureMarkdownRuntime());
+        else if (needs.needsPurify) parallel.push(this.ensurePurify());
         if (needs.needsMigrate) parallel.push(this.ensureMigratorScript());
         parallel.push(this.ensureDriverScript(needs.driverType));
         if ((startup.meta && startup.meta.templateOverride) ||
@@ -849,7 +913,7 @@ const WidgetScriptLoader = {
 
             // The editor stops here on purpose: widget types whose script is missing are dropped from the
             // canvas, so saving a half-loaded dashboard would delete them from the file.
-            const detail = 'Dashboard failed to load widgets: ' + msg
+            const detail = e && e.accessDenied ? msg : 'Dashboard failed to load widgets: ' + msg
                 + '\n\nThe browser can refuse a file after you return with the Back button. Reload to try again.';
 
             if (typeof CustomDialog !== 'undefined' && typeof CustomDialog.confirmWithLabels === 'function') {

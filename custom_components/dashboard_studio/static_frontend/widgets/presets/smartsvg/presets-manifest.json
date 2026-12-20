@@ -1,0 +1,388 @@
+[
+  {
+    "id": "animated-fan-control",
+    "name": "Animated Fan Control",
+    "categories": [
+      "Climate",
+      "Appliances",
+      "Controls"
+    ],
+    "description": "Animated 4-blade fan with circular speed slider, live percentage readout, and 20% step controls.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "fan",
+      "ventilation",
+      "speed",
+      "slider",
+      "animated"
+    ],
+    "file": "animated-fan-control.svg"
+  },
+  {
+    "id": "animated-weather-condition",
+    "name": "Animated Weather Condition",
+    "categories": [
+      "Weather"
+    ],
+    "description": "Transparent animated weather condition widget with 22 industry-standard meteorological states and smooth looping icon animations.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "weather",
+      "condition",
+      "forecast",
+      "animated",
+      "icons"
+    ],
+    "file": "animated-weather-condition.svg"
+  },
+  {
+    "id": "climate-trend-card",
+    "name": "Climate Trend Card",
+    "categories": [
+      "Climate",
+      "Sensors"
+    ],
+    "description": "Room climate card with live temperature & humidity readouts, smooth 24h area sparkline, and mini bar trend chart supporting CSV, JSON, and Homey Insights data.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "climate",
+      "temperature",
+      "humidity",
+      "graph",
+      "sparkline",
+      "insights"
+    ],
+    "file": "climate-trend-card.svg"
+  },
+  {
+    "id": "stock-portfolio",
+    "name": "Crypto & Stock Watchlist",
+    "categories": [
+      "Internet"
+    ],
+    "description": "Track crypto and international stocks and ETFs together with price charts, percentage changes and a shared currency.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "crypto",
+      "stocks",
+      "bitcoin",
+      "ethereum",
+      "watchlist",
+      "repeater",
+      "vertical"
+    ],
+    "file": "stock-portfolio.svg"
+  },
+  {
+    "id": "ev-charger-car-soc-monitor",
+    "name": "EV Charger & Car SOC Monitor",
+    "categories": [
+      "Energy",
+      "EV & Mobility"
+    ],
+    "description": "Wide minimalist EV silhouette paired with a wallbox charger, animated energy flow cable, live SOC bar with draggable charge-limit slider, EVSE operating state badge, live kW/range readouts, and +/- amperage step controls.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "ev",
+      "charger",
+      "wallbox",
+      "energy",
+      "soc",
+      "car"
+    ],
+    "file": "ev-charger-car-soc-monitor.svg"
+  },
+  {
+    "id": "front-load-washing-machine",
+    "name": "Front-Load Washing Machine",
+    "categories": [
+      "Appliances",
+      "Controls"
+    ],
+    "description": "Front-load washing machine with drum rotation speed driven by the Spin Speed (RPM) input, stage-aware water/motion layers (stationary empty Idle, moving soapy water in Washing, deeper moving water in Rinsing, waterless fast spin in Centrifuging), X min left countdown timer, cycle progress ring, and Start/Pause & Stop controls.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "washing machine",
+      "laundry",
+      "appliance",
+      "drum",
+      "centrifuging",
+      "countdown",
+      "rpm"
+    ],
+    "file": "front-load-washing-machine.svg"
+  },
+  {
+    "id": "room-status-card",
+    "name": "Interactive Room Card",
+    "categories": [
+      "Rooms",
+      "Lighting",
+      "Climate"
+    ],
+    "description": "Room status layout with dimmable light glow, clickable lamp toggle, temperature, humidity, and state badge.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "room",
+      "light",
+      "climate",
+      "status"
+    ],
+    "file": "room-status-card.svg"
+  },
+  {
+    "id": "liquid-tank",
+    "name": "Liquid Tank / Battery",
+    "categories": [
+      "Energy",
+      "Sensors"
+    ],
+    "description": "Vertical level gauge with rising liquid fill, color thresholds, and percentage readout.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "tank",
+      "battery",
+      "level",
+      "liquid"
+    ],
+    "file": "liquid-tank.svg"
+  },
+  {
+    "id": "living-bloom-monitor",
+    "name": "Living Bloom Monitor",
+    "categories": [
+      "Sensors",
+      "Climate",
+      "Rooms"
+    ],
+    "description": "Interactive potted flower that visibly thrives and shines when well-watered, or droops, browns, and sheds falling leaves when dry. Includes a Plant Only mode that hides controls and scales the plant to full size.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "plant",
+      "flower",
+      "moisture",
+      "animated",
+      "interactive"
+    ],
+    "file": "living-bloom-monitor.svg"
+  },
+  {
+    "id": "motorized-curtains-drapery",
+    "name": "Motorized Curtains & Drapery",
+    "categories": [
+      "Covers & Blinds"
+    ],
+    "description": "Window curtain widget with natural path-morphed Tableau Drape tieback curtains (top stays pinned while ropes cinch and loosen smoothly) or motorized Traverse Track pleats, editor-configurable Draw Configuration (Center Draw, Left Stack, Right Stack), position slider, motor state indicator, and Open/Stop/Close controls.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "curtains",
+      "drapery",
+      "tableau",
+      "traverse",
+      "shading",
+      "cover",
+      "window"
+    ],
+    "file": "motorized-curtains-drapery.svg"
+  },
+  {
+    "id": "roller-shutter-venetian-blind",
+    "name": "Roller Shutter & Venetian Blind",
+    "categories": [
+      "Covers & Blinds",
+      "Rooms"
+    ],
+    "description": "Vertical window cutaway where all horizontal slats and the weighted bottom rail lift and lower straight up and down in lockstep with the side slider, while individual slats independently tilt wide at 0°/90° and thin edge-on at 45°.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "shutter",
+      "blind",
+      "venetian",
+      "shading",
+      "cover",
+      "window"
+    ],
+    "file": "roller-shutter-venetian-blind.svg"
+  },
+  {
+    "id": "room-overview",
+    "name": "Room Overview",
+    "categories": [
+      "Climate",
+      "Lighting"
+    ],
+    "description": "A room grid with temperature, individual light controls and optional visibility.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "repeater",
+      "grid",
+      "rooms"
+    ],
+    "file": "room-overview.svg"
+  },
+  {
+    "id": "thermostat-dial",
+    "name": "Round Thermostat Dial",
+    "categories": [
+      "Thermostat"
+    ],
+    "description": "Round thermostat dial with 270-degree arc slider, 0.5-degree +/- step controls, HVAC operating state badge (Heating, Cooling, Idle), switchable °C/°F units with matching temperature ranges, and customizable colors.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "thermostat",
+      "climate",
+      "hvac",
+      "temperature",
+      "slider"
+    ],
+    "file": "thermostat-dial.svg"
+  },
+  {
+    "id": "security-lock",
+    "name": "Security Shield & Lock",
+    "categories": [
+      "Security",
+      "Controls"
+    ],
+    "description": "Interactive smart lock and alarm shield with snappy 2-second lock/unlock motion-graphic animations, shield shine sweep, and tap-to-toggle.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "security",
+      "lock",
+      "shield",
+      "door",
+      "animated"
+    ],
+    "file": "security-lock.svg"
+  },
+  {
+    "id": "simple-thermostat",
+    "name": "Simple Thermostat",
+    "categories": [
+      "Climate",
+      "Controls"
+    ],
+    "description": "Clean, minimal thermostat dial with current and target temperature, draggable setpoint knob, +/- step buttons, and a heating status badge.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "climate",
+      "thermostat",
+      "simple",
+      "dial",
+      "temperature"
+    ],
+    "file": "simple-thermostat.svg"
+  },
+  {
+    "id": "smart-blinds",
+    "name": "Smart Blinds Control",
+    "categories": [
+      "Covers & Blinds",
+      "Rooms"
+    ],
+    "description": "Window blind visual fill level with Up and Down step buttons and live closed percentage.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "blinds",
+      "shades",
+      "window",
+      "cover"
+    ],
+    "file": "smart-blinds.svg"
+  },
+  {
+    "id": "universal-analog-gauge",
+    "name": "Universal Analog Gauge",
+    "categories": [
+      "Sensors",
+      "Tools"
+    ],
+    "description": "Universal analog dial gauge with configurable min/max range, free-text units, color thresholds, spring-animated rotating needle, and a secondary readout pill.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "gauge",
+      "dial",
+      "meter",
+      "needle",
+      "analog",
+      "sensor"
+    ],
+    "file": "universal-analog-gauge.svg"
+  },
+  {
+    "id": "vertical-louver-blind",
+    "name": "Vertical Louver Blind",
+    "categories": [
+      "Covers & Blinds",
+      "Rooms"
+    ],
+    "description": "Wide panoramic window vertical blind with slim half-width louvers (24 vanes, no side handlebars), editor-configurable slide direction (Slide Left, Slide Right, or Split Center), independent louver tilt (wide at 0°/90°, thin edge-on at 45°), motor state indicator, and Open/Stop/Close controls.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "shutter",
+      "blind",
+      "vertical",
+      "lamellen",
+      "shading",
+      "cover",
+      "window"
+    ],
+    "file": "vertical-louver-blind.svg"
+  },
+  {
+    "id": "weather-station",
+    "name": "Weather & Wind Compass",
+    "categories": [
+      "Weather",
+      "Sensors"
+    ],
+    "description": "Multi-state weather display with 22 static weather conditions, outside temperature, selectable wind units, and rotating wind direction compass.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "weather",
+      "wind",
+      "compass",
+      "forecast",
+      "condition"
+    ],
+    "file": "weather-station.svg"
+  },
+  {
+    "id": "wind-speed-direction",
+    "name": "Weather & Wind Station",
+    "categories": [
+      "Weather",
+      "Sensors"
+    ],
+    "description": "Transparent weather and wind station widget with 22 static weather conditions, selectable speed units, and a rotating compass pointer.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "wind",
+      "weather",
+      "condition",
+      "compass",
+      "beaufort",
+      "speed",
+      "direction"
+    ],
+    "file": "wind-speed-direction.svg"
+  },
+  {
+    "id": "weather-forecast",
+    "name": "Weather Forecast",
+    "categories": [
+      "Weather",
+      "Climate"
+    ],
+    "description": "Automatic Open-Meteo forecast with weather icons, daily highs and lows, and a configurable number of days.",
+    "author": "Dashboard Studio",
+    "tags": [
+      "weather",
+      "forecast",
+      "repeater",
+      "horizontal",
+      "days"
+    ],
+    "file": "weather-forecast.svg"
+  }
+]
