@@ -1060,7 +1060,7 @@ body.edit-mode.ui-light .svg-studio-zoom-readout {
     left: 50%;
     transform: translateX(-50%);
     padding: 7px 14px;
-    border-radius: 999px;
+    border-radius: 12px;
     background: var(--glass-panel-bg-solid, rgba(15, 23, 42, 0.94));
     border: 1px solid var(--p-border, var(--accent, #3b82f6));
     color: var(--p-text-strong, #f8fafc);
@@ -1070,9 +1070,8 @@ body.edit-mode.ui-light .svg-studio-zoom-readout {
     pointer-events: none;
     z-index: 20;
     max-width: calc(100% - 32px);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* Breadcrumb Bar */
@@ -1519,6 +1518,16 @@ body.edit-mode.ui-light .svg-studio-test-item {
     flex-direction: column;
     gap: 0.6rem;
 }
+
+.svg-studio-issues {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    max-height: 28vh;
+    overflow: auto;
+    line-height: 1.5;
+}
+.svg-studio-issues > div { margin-top: .5rem; }
+.svg-studio-issues > button { white-space: normal; }
 
 .svg-studio-raw-textarea {
     flex: 1 1 auto;

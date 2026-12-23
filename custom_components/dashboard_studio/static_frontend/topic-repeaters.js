@@ -32,29 +32,29 @@ class TopicRepeaters {
         const valid = id => /^[A-Za-z][\w.-]*$/.test(id) && !(id in Object.prototype);
         const out = { prefix: typeof raw.prefix === 'string' ? raw.prefix : '' };
         function map(fields) {
-            if (!plain(fields)) throw Error('Expected a map of input IDs and topic suffixes');
+            if (!plain(fields)) throw Error('Use an object for connections. Each key must be an input ID, for example {"title":{"suffix":"title"}}.');
             const result = {};
             Object.keys(fields).forEach(id => {
                 const f = fields[id];
                 if (!valid(id) || !plain(f) || typeof f.suffix !== 'string' ||
-                    (f.formula !== undefined && typeof f.formula !== 'string')) throw Error('Invalid topic connection: ' + id);
+                    (f.formula !== undefined && typeof f.formula !== 'string')) throw Error('Check the connection for "' + id + '". Use an input ID starting with a letter, a text suffix and an optional text formula.');
                 result[id] = { suffix: f.suffix };
                 if (f.formula && f.formula.trim()) result[id].formula = f.formula;
             });
             return result;
         }
-        if (raw.batch !== undefined && typeof raw.batch !== 'boolean') throw Error('Invalid batch option');
+        if (raw.batch !== undefined && typeof raw.batch !== 'boolean') throw Error('Set setup.topics.batch to true or false without quotes, or omit it for independent updates.');
         if (raw.batch) out.batch = true;
         if (raw.connections !== undefined) {
             const fields = map(raw.connections);
             if (Object.keys(fields).length) out.connections = fields;
         }
         if (raw.repeaters !== undefined) {
-            if (!plain(raw.repeaters)) throw Error('Expected a map of repeaters');
+            if (!plain(raw.repeaters)) throw Error('Use an object for setup.topics.repeaters with one key per repeater ID.');
             Object.keys(raw.repeaters).forEach(id => {
                 const r = raw.repeaters[id];
                 if (!valid(id) || !plain(r) || typeof r.prefix !== 'string' || typeof r.autoFill !== 'boolean' ||
-                    typeof r.count !== 'boolean') throw Error('Invalid repeater connection: ' + id);
+                    typeof r.count !== 'boolean') throw Error('Check setup.topics.repeaters.' + id + '. Use a valid list ID, a text prefix, true or false for autoFill and count, and a connections object.');
                 if (!out.repeaters) out.repeaters = {};
                 out.repeaters[id] = { prefix: r.prefix, autoFill: r.autoFill, count: r.count, connections: map(r.connections) };
             });
@@ -63,9 +63,14 @@ class TopicRepeaters {
     }
 
     static validate(topics, lists, error) {
-        const paths = new Set(), prefixes = new Set();
+        const paths = new Set(), prefixes = new Set(), conflicts = new Set();
         const claim = (path, field) => {
-            if (paths.has(path)) error('Duplicate topic: ' + path, field);
+            if (paths.has(path) && !conflicts.has(field)) {
+                conflicts.add(field);
+                error('Two connections use "' + path + '". ' + (topics.batch && path === 'update'
+                    ? 'Coordinate Updates reserves update. Choose another suffix.'
+                    : 'Give each field a different suffix. Check generated list names and count topics too.'), field);
+            }
             paths.add(path);
         };
         if (topics.batch) claim('update');
@@ -74,14 +79,16 @@ class TopicRepeaters {
             const r = topics.repeaters[id];
             const list = lists.find(l => l.id === id);
             if (!list || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.prefix) || prefixes.has(r.prefix)) {
-                error('Check the repeater topic name for ' + id, 'list:' + id);
+                error(!list ? 'List "' + id + '" no longer exists. Restore its repeater or remove its setup.topics.repeaters entry.'
+                    : 'Give list "' + id + '" a unique Repeater Topic Name. Use lowercase letters or digits separated by single hyphens, such as room-sensor.', 'list:' + id);
             }
             prefixes.add(r.prefix);
-            if (topics.batch && r.autoFill && !r.count) error('A coordinated list needs an item count.', 'count:' + id);
+            if (topics.batch && r.autoFill && !r.count) error('List "' + id + '" needs an item count to finish coordinated updates. Enable count for this list or turn off Coordinate Updates.', 'count:' + id);
             if (r.count) claim(r.prefix + '-count', 'list:' + id);
             const keys = Object.keys(r.connections);
             if (!keys.length || (list && list.titleField && r.autoFill && !keys.includes(list.titleField))) {
-                error('Connect the title field and at least one input for ' + id, 'list:' + id);
+                error(!keys.length ? 'List "' + id + '" has no connections. Connect at least one item field or remove its topic mapping.'
+                    : 'Connect the title field "' + list.titleField + '" for list "' + id + '" so automatic items have a name.', 'list:' + id);
             }
             keys.forEach(key => {
                 for (let n = 1; n <= 100; n++) claim(this.suffix(r, n, r.connections[key]), 'suffix:' + JSON.stringify([id, key]));

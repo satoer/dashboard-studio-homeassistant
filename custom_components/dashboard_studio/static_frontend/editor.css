@@ -4510,6 +4510,22 @@ body.coarse-pointer .group:focus-within > [class*="group-hover:opacity-100"] {
     gap: 6px;
 }
 
+#widget-editor-actions:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#widget-editor-actions .btn-tool {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+#widget-editor-actions .primary {
+    flex-basis: 100%;
+    min-height: 36px;
+}
+
 #editor-tools #widget-toolbar {
     gap: 6px;
 }

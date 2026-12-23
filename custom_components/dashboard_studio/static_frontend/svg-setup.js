@@ -423,8 +423,9 @@
                 highlight(pre, source, block.format);
                 copy.disabled = !valid || /\[\[ds:/i.test(source) || (block.source.includes(token) && !prefix);
                 const hardcoded = rows.length && block.format !== 'ha-rest' && !block.source.includes(token);
-                warning.textContent = copy.disabled ? 'Check the topic prefix before copying.' :
-                    hardcoded ? 'This code has no prefix placeholder. Check the published topic names manually.' : '';
+                warning.textContent = !valid ? 'Enter an Instance Name with letters or numbers, or turn off Use a separate data source.' :
+                    copy.disabled ? 'A topic name could not be filled in. In Studio → Docs, set Default Topic Prefix and use exactly [[ds:prefix]] in the script.' :
+                    hardcoded ? 'This script uses fixed names. Changing the instance will leave those names unchanged. Open Studio → Docs → Companion Scripts to fix the prefix.' : '';
                 warning.hidden = !warning.textContent;
             }
             if (applyBtn) applyBtn.disabled = !valid;
@@ -449,6 +450,7 @@
     }
 
     function codeEditor(parent, block, save, expand) {
+        const counter = el(parent, 'small');
         const box = el(parent, 'div', '', 'ss-editor');
         const gutter = el(box, 'pre');
         const backdrop = el(box, 'pre');
@@ -460,7 +462,11 @@
             backdrop.scrollLeft = area.scrollLeft;
         }
         function paint() {
-            gutter.textContent = area.value.split('\n').map((_, i) => i + 1).join('\n') + '\n';
+            const lines = area.value.split('\n');
+            const count = lines.length - (lines[lines.length - 1] ? 0 : 1);
+            counter.textContent = count + (count === 1 ? ' line' : ' lines') + ' · ' +
+                area.value.length + (area.value.length === 1 ? ' character' : ' characters');
+            gutter.textContent = lines.map((_, i) => i + 1).join('\n') + '\n';
             highlight(backdrop, area.value + '\n', block.format);
             scroll();
         }
@@ -540,7 +546,39 @@
         const privacy = el(parent, 'div');
         const show = button(parent, 'Preview Instructions', () => open(bp), 'See the instructions and code as your users will see them');
         show.hidden = true;
-        let active = 0, lastField;
+        const firstIssue = W.reviewSetup(bp).issues[0];
+        const target = studio._setupIssueField || firstIssue?.field;
+        const initial = target?.startsWith('code:') ? Number(target.slice(5)) : 0;
+        let active = blocks[initial] ? initial : 0, lastField, repair;
+        const copyIssues = button(parent, 'Copy Errors for AI', () => studio._copyIssues(W.reviewSetup(bp).issues, bp),
+            'Copy the error messages and repair instructions without the drawing or scripts');
+        parent.prepend(copyIssues);
+        function offerRepair(review) {
+            if (!repair) return;
+            repair.hidden = true;
+            repair.replaceChildren();
+            if (!review.issues.some(i => i.field === 'code:' + active && i.kind === 'missing-prefix')) return;
+            const candidate = W.homeyPrefixFix(blocks[active], '');
+            if (!candidate) return;
+            const { name, line, value } = candidate;
+            repair.hidden = false;
+            if (prefix.value && prefix.value !== value) {
+                el(repair, 'div', 'Line ' + line + ' uses “' + value + '”, but Default Topic Prefix is “' + prefix.value +
+                    '”. If the script is correct, set Default Topic Prefix to “' + value + '” in Topic Connections to enable the fix. Otherwise replace the value of ' + name + " with '[[ds:prefix]]' to use the widget’s name.");
+                return;
+            }
+            el(repair, 'div', 'Line ' + line + ' · Replace the value of ' + name + ' with ' + token +
+                ' and keep “' + value + '” as the default. The script copied for Homey will still use “' + value + '” unless you add an instance name.');
+            button(repair, 'Fix Topic Prefix', () => {
+                const fix = W.homeyPrefixFix(blocks[active], prefix.value);
+                if (!fix) return;
+                prefix.value = fix.value;
+                blocks[active].source = fix.source;
+                drawScripts();
+                save();
+                studio._showToast('Topic prefix updated. Use Undo to restore the previous script.');
+            }, 'Fix Topic Prefix', true);
+        }
         const samples = [];
         function validate() {
             const review = W.reviewSetup(bp);
@@ -548,11 +586,16 @@
             privacy.replaceChildren();
             if (!privacy.hidden) privacy.appendChild(W.setupWarningPanel(review.warnings));
             const issues = review.issues.map(i => i.text);
+            copyIssues.hidden = !issues.length;
+            offerRepair(review);
             const placed = new Set();
             for (const slot of parent.querySelectorAll('[data-setup-issue]')) {
                 const key = slot.dataset.setupIssue;
                 placed.add(key);
-                slot.textContent = review.issues.filter(i => i.field === key).map(i => i.text).join('\n');
+                const local = review.issues.filter(i => i.field === key);
+                slot.textContent = local.map(i => i.kind === 'missing-prefix' && repair && !repair.hidden
+                    ? 'This script uses a fixed topic name. Two copies of the widget could overwrite each other’s readings.'
+                    : i.text).join('\n');
                 slot.hidden = !slot.textContent;
             }
             const picker = scripts.querySelector('select');
@@ -625,6 +668,7 @@
 
         function drawScripts() {
             scripts.replaceChildren();
+            repair = null;
             const available = Object.keys(formats).filter(k => !blocks.some(b => b.format === k));
             if (blocks.length) {
                 const top = row(scripts);
@@ -645,6 +689,8 @@
                 }, true);
                 const message = issueSlot(scripts, 'code:' + active);
                 scripts.querySelector('.ss-editor').after(message);
+                repair = el(scripts, 'div', '', 'ss-prefix-fix');
+                message.after(repair);
             }
             if (available.length) {
                 const bottom = row(scripts);
@@ -757,6 +803,13 @@
         drawScripts();
         drawRows();
         validate();
+        if (firstIssue) {
+            const slot = Array.from(parent.querySelectorAll('[data-setup-issue]')).find(s => s.dataset.setupIssue === target);
+            for (let node = slot; node && node !== parent; node = node.parentElement) {
+                if (node.tagName === 'DETAILS') node.open = true;
+            }
+            if (slot) studio._focusBox = slot;
+        }
     }
 
     function updated(previous, bp, widget) {

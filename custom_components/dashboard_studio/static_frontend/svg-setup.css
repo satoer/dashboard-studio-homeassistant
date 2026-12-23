@@ -61,7 +61,7 @@ body:not(.ui-light) .ss-setup :is(a,code) { color: #87c6ff; }
     box-shadow: var(--p-group-shadow, none);
     margin: 8px 0;
 }
-.ss-setup :is(button,select,input:not([type=checkbox]),textarea):not(.btn-tool,.ds-dialog-close,.control-input,.text-full-editor-tb,.text-full-editor-ta) {
+.ss-setup :is(button,select,input:not([type=checkbox]),textarea):not(:where(.ss-editor textarea)):not(.btn-tool,.ds-dialog-close,.control-input,.text-full-editor-tb,.text-full-editor-ta) {
     background: var(--ui-input-bg, #1d2b40);
     color: inherit;
     border: 1px solid var(--ss-line);
@@ -152,12 +152,18 @@ body:not(.ui-light) .ss-setup button.ss-primary { background: #65bbff; }
 .ss-setup.ss-author { font-size: .8rem; width: 100%; }
 .ss-author details:first-child { margin-top: 0; border: 0; }
 .ss-author summary { margin: .5rem 0; font-size: .84rem; }
-.ss-editor { display: grid; grid-template-columns: 3.6em minmax(0,1fr); height: 15rem; }
-.ss-setup .ss-editor :is(pre,textarea) { grid-area: 1/2; height: 100%; min-height: 0; width: 100%; border: 0; resize: none; }
+.ss-editor { display: grid; grid-template-rows: minmax(0,1fr); grid-template-columns: 3.6em minmax(0,1fr); height: 15rem; }
+.ss-setup .ss-editor :is(pre,textarea) { grid-area: 1/2; box-sizing: border-box; min-width: 0; height: 100%; min-height: 0; width: 100%; border: 0; resize: none; }
 .ss-setup .ss-editor pre { overflow: hidden; pointer-events: none; scrollbar-gutter: stable; }
 .ss-setup .ss-editor textarea { scrollbar-gutter: stable; }
 .ss-setup .ss-editor pre:first-child { grid-column: 1; text-align: right; color: #7d94ae; background: #101e30; scrollbar-gutter: auto; }
 .ss-setup .ss-editor textarea { color: transparent; -webkit-text-fill-color: transparent; background: transparent; caret-color: white; z-index: 1; }
+/* Leave room for the textarea's horizontal scrollbar at the end of long lines. */
+.ss-setup .ss-editor pre::after { content: ""; display: block; height: 1.55em; }
+.ss-setup .ss-editor pre span { font: inherit; }
+.ss-setup .ss-prefix-fix { padding: .65rem; border: 1px solid var(--ss-line); border-radius: 8px; overflow-wrap: anywhere; }
+.ss-setup .ss-prefix-fix button { margin-top: .5rem; }
+.ss-setup [data-setup-issue] { white-space: pre-line; overflow-wrap: anywhere; }
 .ss-editor textarea::selection { background: #2781cd69; }
 .ss-dialog.ss-wide { width: min(1100px,96vw); }
 .ss-wide .ss-editor { height: 60vh; }

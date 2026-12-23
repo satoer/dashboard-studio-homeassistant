@@ -42,6 +42,43 @@
   },
   "releases": [
     {
+      "version": "3.0.5",
+      "date": "2026-12-23",
+      "changes": [
+        {
+          "title": "New: One-click fixes and AI help in SmartSVG Studio",
+          "description": "Studio can fix some script settings with one click. You can also copy error details to a chatbot for help without copying the whole script.",
+          "tags": [
+            42,
+            46
+          ]
+        },
+        {
+          "title": "Improved: Easier access to SmartSVG Studio and the Markdown editor",
+          "description": "Select a SmartSVG or Text widget to open its editor from the sidebar, or double-click the widget to open it directly. If a SmartSVG widget includes instructions, you’ll find them just below the Studio button.",
+          "tags": [
+            16,
+            42
+          ]
+        },
+        {
+          "title": "Improved: Clearer SmartSVG error messages",
+          "description": "Messages now explain what went wrong, where to look and how to fix it.",
+          "tags": [
+            42,
+            46
+          ]
+        },
+        {
+          "title": "Fixed: Long scripts in SmartSVG Studio",
+          "description": "You can now scroll all the way to the last line of a long script.",
+          "tags": [
+            42
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.4",
       "date": "2026-12-20",
       "changes": [

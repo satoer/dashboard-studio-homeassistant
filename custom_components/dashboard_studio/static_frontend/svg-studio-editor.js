@@ -910,6 +910,7 @@
             this._behaviorPickerFor = null;
             this._stageCollapsed = false;
             this._docsUserPreview = false;
+            this._setupIssueField = null;
             this._librarySession = null;
             this._exportHandle = null;
             this._pendingFocus = opts.focus || (opts.tab === 'library' ? 'browse' : 'current');
@@ -973,7 +974,7 @@
             this._buildShell();
             this._renderAll();
             if (parsed.error && this._rawStatusEl) {
-                this._rawStatusEl.textContent = 'This drawing could not be read. Fix it here on Raw SVG. ' + parsed.error;
+                this._reportIssues(this._rawStatusEl, [{ text: parsed.error }]);
             }
 
             void this._checkCommunityUpdate();
@@ -1169,13 +1170,16 @@
             const issues = this._checkConnections();
             if (issues.length) {
                 if (this._activeTab === 'raw') {
-                    this._rawStatusEl.textContent = issues[0].text;
+                    this._reportIssues(this._rawStatusEl, issues);
                     this._rawTextarea.focus();
                 } else {
-                    if (issues[0].setup) this._fieldFocus = 'widget-setup';
+                    if (issues[0].setup) {
+                        this._fieldFocus = 'widget-setup';
+                        this._setupIssueField = issues[0].field;
+                    }
                     this._activeTab = issues[0].setup ? 'docs' : 'export';
                     this._renderAll();
-                    this._showToast('Review the issues on ' + (issues[0].setup ? 'Docs' : 'Export') + ' before saving.');
+                    this._showToast('Not saved. ' + issues.length + (issues.length === 1 ? ' error.' : ' errors.') + ' Start in ' + (issues[0].setup ? 'Docs' : 'Export') + ' and try again.');
                 }
                 return false;
             }
@@ -1185,7 +1189,10 @@
         _commitToWidget: async function (closeAfter) {
             if (!this._prepareSave()) return;
             const fullSvg = SmartSvgWidget.serializeSvgWithBlueprint(this._cleanMarkup, this._blueprint);
-            if (!fullSvg) return;
+            if (!fullSvg) {
+                this._showToast('Nothing saved. Check that Raw SVG contains a complete <svg>…</svg> drawing.');
+                return;
+            }
 
             const defaultsPatch = {};
             const init = this._initialDefaults || { inputs: {}, colors: {}, actions: {} };
@@ -2074,7 +2081,37 @@
             if (this._toastTimer) clearTimeout(this._toastTimer);
             this._toastTimer = setTimeout(() => {
                 if (this._toastEl) this._toastEl.hidden = true;
-            }, 2400);
+            }, Math.min(12000, Math.max(2400, String(msg).length * 55)));
+        },
+
+        _copyIssues: function (issues, bp) {
+            const lines = issues.map((issue, i) => {
+                const code = /^code:(\d+)$/.exec(issue.field || '');
+                let path = code ? 'setup.code[' + code[1] + ']' : issue.setup ? 'setup.topics' : 'SVG / ds-svg-config';
+                const mapping = /^(suffix|formula):(.+)$/.exec(issue.field || '');
+                if (mapping) {
+                    const [list, input] = JSON.parse(mapping[2]);
+                    if (list) path += '.repeaters[' + JSON.stringify(list) + ']';
+                    path += '.connections[' + JSON.stringify(input) + '].' + mapping[1];
+                } else if (issue.field === 'prefix') path += '.prefix';
+                if (code && bp && issue.kind === 'missing-prefix') {
+                    const fix = SmartSvgWidget.homeyPrefixFix(bp.setup.code[Number(code[1])], '');
+                    if (fix) path += '.source, line ' + fix.line + ' (' + fix.name + ')';
+                }
+                return (i + 1) + '. ' + path + ' — ' + issue.text;
+            });
+            this._copyText(['Help me repair these Dashboard Studio SmartSVG validation errors.',
+                ...lines, 'Ask for the smallest relevant excerpt if needed. Keep unrelated SVG, field IDs, behavior and code unchanged. Return an exact replacement and explain where to apply it. Do not request private credentials.'].join('\n'), 'Error details copied. No drawing or script attached.');
+        },
+
+        _reportIssues: function (host, issues) {
+            host.replaceChildren();
+            host.hidden = !issues.length;
+            if (!issues.length) return;
+            host.setAttribute('role', 'status');
+            host.classList.add('svg-studio-issues');
+            host.appendChild(this._button('Copy Errors for AI', 'review', () => this._copyIssues(issues), 'ph-copy'));
+            for (const issue of issues) host.appendChild(el('div', '', issue.text));
         },
 
         _copyText: function (text, successMsg) {
@@ -2099,7 +2136,7 @@
                 }
             };
             const done = () => this._showToast(successMsg || 'Copied to clipboard');
-            const fail = () => this._showToast('Clipboard blocked by browser');
+            const fail = () => this._showToast('Copy failed. Allow clipboard access for this site and try again.');
             if (legacyCopy()) {
                 done();
                 return;
@@ -2165,7 +2202,9 @@
                 badge.textContent = text || '';
             };
             setBadge('design', colors.length ? String(colors.length) : '');
-            setBadge('settings', review.issues.length ? String(review.issues.length) : '');
+            const setupCount = review.issues.filter(i => i.setup).length;
+            setBadge('docs', setupCount ? String(setupCount) : '');
+            setBadge('settings', review.issues.length > setupCount ? String(review.issues.length - setupCount) : '');
             const errors = review.issues.length;
             const warnings = review.warnings.length + review.notes.length;
             const count = errors || warnings;
@@ -3035,7 +3074,7 @@
                 if (this._pickerTarget) {
                     const { behavior, scope } = this._pickerTarget;
                     if (origId === behavior.target || scope !== this._partScope(origId)) {
-                        this._showToast('Choose another layer in the same item.');
+                        this._showToast('The selected layer belongs to a different list item. Choose a layer inside the same template group.');
                         return;
                     }
                     this._pickerTarget = null;
@@ -4335,7 +4374,7 @@
                 bounds = await this._measureDesignBounds();
             } catch (error) {
                 console.warn('SmartSVG Auto Size', error);
-                if (this._runtimeCtx === ctx) this._showToast('Unable to measure this drawing. The frame is unchanged.');
+                if (this._runtimeCtx === ctx) this._showToast('Auto Size could not measure the artwork. Check the viewBox and distant layers, or set the frame manually.');
                 return;
             } finally {
                 if (button) {
@@ -4346,7 +4385,7 @@
             }
             if (this._runtimeCtx !== ctx || !ctx.svgEl.isConnected || !this._isBackgroundSelected() || (button && !button.isConnected)) return;
             if (!bounds) {
-                this._showToast('No visible drawing parts were found to fit.');
+                this._showToast('Auto Size needs visible artwork. Show a layer or add a shape first.');
                 return;
             }
             const margin = Math.max(0, Number(this._frameMargin) || 0);
@@ -4552,7 +4591,7 @@
             const target = doc?.doc.getElementById(id), mask = doc?.doc.getElementById(maskId);
             if (!target || !mask || target.parentNode !== mask.parentNode) return;
             if (this._blueprint.behaviors.some(b => b.target === maskId || b.knob === maskId)) {
-                this._showToast('Choose a static shape for the clipping area.');
+                this._showToast('The clipping area needs a fixed outline. Select a shape without a changing geometry or animation.');
                 return;
             }
             this._pushUndo();
@@ -6056,7 +6095,7 @@
             const node = doc.doc.getElementById(id);
             if (!node) return;
             const ids = new Set([id, ...Array.from(node.querySelectorAll('[id]'), n => n.id)]);
-            if ((bp.repeaters || []).some(r => ids.has(r.templateId))) return this._showToast('Nested repeaters are unavailable.');
+            if ((bp.repeaters || []).some(r => ids.has(r.templateId))) return this._showToast('This group already contains a repeater. Select a separate group outside existing lists.');
             let step = 50;
             try { step = Math.ceil(this._runtimeCtx.idMap[id].getBBox().height) + 8; } catch (_) {}
             const r = { id: 'list' + SvgRows.id(), templateId: id, section: 'Items', itemLabel: 'Item', addLabel: 'Add Item',
@@ -8874,7 +8913,7 @@
             const host = el('div', 'svg-studio-stack');
             const change = (choices, next) => {
                 if (choices.some(o => !String(o.value).trim()) || new Set(choices.map(o => String(o.value))).size !== choices.length) {
-                    this._showToast('Give each choice a different value.');
+                    this._showToast('Two choices have the same value. Change one value so the widget can tell them apart.');
                     render();
                     return;
                 }
@@ -9010,7 +9049,7 @@
                     const invalid = uses.find(u => u.refs.some(k => !this._fieldTypes(k === 'input' ? u.b.type :
                         k === 'targetInput' ? u.act.actionType : /fixInput$/.test(k) ? 'affix' : 'number').includes(type)));
                     if (invalid) {
-                        this._showToast('Change the connection on ' + this._partLabel(invalid.b.target) + ' first.');
+                        this._showToast('The new field type is incompatible with ' + invalid.b.type + ' on ' + this._partLabel(invalid.b.target) + '. Reconnect that behavior to a compatible field first.');
                         focus();
                         return;
                     }
@@ -9195,9 +9234,13 @@
 
         _acceptImportedSvg: function (raw, label, skipReview, presetId) {
             const text = String(raw || '').trim();
-            if (!text || text.toLowerCase().indexOf('<svg') === -1) return 'Paste valid SVG code starting with <svg>.';
+            if (!text || text.toLowerCase().indexOf('<svg') === -1) return 'Paste the full drawing from <svg> through </svg>. If you have JavaScript only, put it in Docs → Companion Scripts.';
             const parsed = SmartSvgWidget.parseSvgBlueprint(text);
-            const problem = parsed.error || (!skipReview && SmartSvgWidget.reviewSvgSave(parsed.cleanSvgMarkup, parsed.blueprint).issues[0]?.text);
+            const issues = parsed.error || skipReview ? [] : SmartSvgWidget.reviewSvgSave(parsed.cleanSvgMarkup, parsed.blueprint).issues;
+            // A missing placeholder is editable in Docs. Keep all other import checks intact.
+            const repair = issues.some(i => i.kind === 'missing-prefix') &&
+                issues.every(i => i.kind === 'missing-prefix' || i.field === 'prefix');
+            const problem = parsed.error || (!repair && issues.map(i => i.text).join('\n'));
             if (problem) return problem;
             if (this._activeTab === 'raw' && this._rawDirty && !this._applyRawTextarea()) return 'Apply or fix Raw SVG before replacing the drawing.';
             this._pushUndo();
@@ -9215,9 +9258,13 @@
             this._resetPreviewValues(false);
             this._previewMountSig = '';
             if (this._paneLibrary) delete this._paneLibrary.dataset.ready;
-            this._activeTab = 'design';
+            this._activeTab = repair ? 'docs' : 'design';
+            if (repair) {
+                this._fieldFocus = 'widget-setup';
+                this._setupIssueField = issues.find(i => i.kind === 'missing-prefix').field;
+            }
             this._renderAll();
-            this._showToast(label || 'SVG imported');
+            this._showToast(repair ? 'Imported. Check the topic prefix in Docs before saving.' : label || 'SVG imported');
             return '';
         },
 
@@ -9274,8 +9321,8 @@
             status.hidden = true;
             const load = (raw) => {
                 const problem = this._acceptImportedSvg(raw, 'SVG imported');
-                status.hidden = !problem;
-                status.textContent = problem || '';
+                this._reportIssues(status, problem ? [{ text: problem }] : []);
+                ta.oninput = () => this._reportIssues(status, []);
             };
             const readFile = (file) => {
                 if (!file) return;
@@ -9323,7 +9370,7 @@
             const copyBtn = this._button('Copy Prompt', 'ai', async () => {
                 const prompt = await loadAiPrompt();
                 if (!prompt) {
-                    this._showToast('Could not load the AI instructions. Try Copy Prompt again.');
+                    this._showToast('Could not read smartsvg-ai-boarding-prompt.txt. Check your connection. Try Copy Prompt again.');
                     return;
                 }
                 const drawing = include && include.checked
@@ -9348,8 +9395,8 @@
             ai.appendChild(resultStatus);
             ai.appendChild(this._button('Load into Studio', 'ai', () => {
                 const problem = this._acceptImportedSvg(result.value, 'AI result loaded');
-                resultStatus.hidden = !problem;
-                resultStatus.textContent = problem || '';
+                this._reportIssues(resultStatus, problem ? [{ text: problem }] : []);
+                result.oninput = () => this._reportIssues(resultStatus, []);
             }, 'ph-check', true));
             const galleryHost = el('div', 'svg-studio-gallery-host');
             browse.appendChild(galleryHost);
@@ -9403,6 +9450,7 @@
                 }, 'ph-arrow-up-right'));
             }
             const lines = [];
+            if (review.issues.length) group.content.appendChild(this._button('Copy Errors for AI', 'review', () => this._copyIssues(review.issues, bp), 'ph-copy'));
             review.issues.forEach((issue) => lines.push({ kind: 'issue', issue: issue }));
             if (review.category) lines.push({ kind: 'note', text: review.category });
             review.notes.forEach((text) => lines.push({ kind: 'note', text: text }));
@@ -9410,8 +9458,11 @@
             if (!lines.length && !review.warnings.length) group.content.appendChild(el('p', 'svg-studio-note', 'Ready to save. No connection or layout issues were found.'));
             lines.forEach((line) => {
                 if (line.kind === 'issue') {
-                    group.content.appendChild(this._button('Error · ' + line.issue.text, 'review', () => {
+                    group.content.appendChild(el('p', 'svg-studio-note svg-studio-issues', line.issue.text));
+                    const jump = line.issue.setup ? 'Review in Docs' : line.issue.b && this._runtimeCtx?.idMap[line.issue.b.target] ? 'Review in Design' : 'Review Raw SVG';
+                    group.content.appendChild(this._button(jump, 'review', () => {
                         if (line.issue.setup) {
+                            this._setupIssueField = line.issue.field;
                             this._fieldFocus = 'widget-setup';
                             this._activeTab = 'docs';
                         } else if (line.issue.b && this._runtimeCtx && this._runtimeCtx.idMap[line.issue.b.target]) {
@@ -9516,7 +9567,7 @@
                     this._exportHandle = { signature, destroy: () => handle.destroy() };
                 }
             }).catch((err) => {
-                host.appendChild(el('p', 'svg-studio-note', 'Export tools failed to load. ' + (err && err.message ? err.message : '')));
+                host.appendChild(el('p', 'svg-studio-note', 'Export tools could not load. Check the connection and reopen Export. ' + (err && err.message ? err.message : '')));
             });
         },
 
@@ -9559,6 +9610,7 @@
             if (this._fieldFocus === 'gallery-categories' || this._fieldFocus === 'widget-info') this._focusBox = categories;
             pane.appendChild(info.group);
 
+            if (this._fieldFocus === 'widget-setup') this._docsUserPreview = false;
             const previewBtn = this._button(this._docsUserPreview ? 'Edit Instructions' : 'Instructions as users will see them', 'docs', () => {
                 this._docsUserPreview = !this._docsUserPreview;
                 this._renderDescribeTab();
@@ -9573,7 +9625,8 @@
             } else {
                 setup.appendChild(el('p', 'svg-studio-note', 'Instructions are still loading.'));
             }
-            if (this._fieldFocus === 'widget-setup') this._focusBox = setup.querySelector('.ss-error:not([hidden])') || setup;
+            this._setupIssueField = null;
+            if (this._fieldFocus === 'widget-setup' && !this._focusBox) this._focusBox = setup.querySelector('.ss-error:not([hidden])') || setup;
             pane.appendChild(setup);
             if (this._focusBox) this._focusBox.scrollIntoView({ block: 'nearest' });
             else pane.scrollTop = 0;
@@ -9703,7 +9756,8 @@
             const status = el('div', 'text-xs opacity-75', '');
             status.setAttribute('role', 'status');
             const review = SmartSvgWidget.reviewSvgSave(this._cleanMarkup, this._blueprint);
-            status.textContent = review.issues[0]?.text || [review.category, ...review.notes].filter(Boolean).join(' ');
+            if (review.issues.length) this._reportIssues(status, review.issues);
+            else status.textContent = [review.category, ...review.notes].filter(Boolean).join(' ');
             this._rawStatusEl = status;
             this._paneRaw.appendChild(status);
 
@@ -9724,17 +9778,17 @@
             const raw = ta.value.trim();
             if (!raw) return this._installBlankDrawing(false);
             if (raw.toLowerCase().indexOf('<svg') === -1) {
-                if (status) status.textContent = 'Invalid SVG: missing <svg> root tag.';
+                if (status) this._reportIssues(status, [{ text: 'Raw SVG needs a complete <svg>…</svg> drawing. Restore the opening tag or use Revert Edits.' }]);
                 return false;
             }
             const parsed = SmartSvgWidget.parseSvgBlueprint(raw);
             if (parsed.error) {
-                if (status) status.textContent = 'Metadata JSON error: ' + parsed.error;
+                if (status) this._reportIssues(status, [{ text: parsed.error }]);
                 return false;
             }
             const review = SmartSvgWidget.reviewSvgSave(parsed.cleanSvgMarkup, parsed.blueprint);
             if (review.issues.length) {
-                if (status) status.textContent = review.issues[0].text;
+                if (status) this._reportIssues(status, review.issues);
                 return false;
             }
             if (!this._rawRecovery) this._pushUndo();
@@ -9965,7 +10019,7 @@
                 if (setupChanged) parts.push('Setup changed. Save to review the update.');
                 this._showToast(parts.join(' '));
             } catch (err) {
-                this._showToast('Update failed: ' + (err && err.message ? err.message : String(err)));
+                this._showToast('Could not apply the library update. Check the current drawing before retrying. ' + (err?.message || String(err)));
             } finally {
                 if (btnEl) {
                     btnEl.disabled = false;

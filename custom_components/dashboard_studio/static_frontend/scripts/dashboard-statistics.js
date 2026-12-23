@@ -876,6 +876,7 @@
     }
     .ds-stats-leaderboard-row .ds-stats-topic-name {
         flex: 1 1 auto;
+        min-width: 0;
         font-family: monospace;
         color: var(--ds-text);
         overflow: hidden;
@@ -883,51 +884,62 @@
         white-space: nowrap;
     }
     .ds-stats-topic-count {
+        flex-shrink: 0;
         font-weight: 700;
         color: var(--ds-accent-emerald);
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     /* Live Stream Inspector */
     .ds-stats-feed {
-        max-height: 220px;
-        overflow-y: auto;
         display: flex;
         flex-direction: column;
         gap: 0.35rem;
         font-family: monospace;
         font-size: 0.74rem;
-        padding-right: 0.25rem;
+        min-width: 0;
     }
     .ds-stats-feed-item {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "time topic btn"
+            "time payload btn";
         align-items: center;
-        gap: 0.5rem;
+        column-gap: 0.5rem;
+        row-gap: 0.08rem;
+        min-width: 0;
         padding: 0.35rem 0.55rem;
         background: var(--ds-card-bg);
         border: 1px solid var(--ds-card-border);
         border-radius: var(--radius-control, 0.35rem);
     }
     .ds-stats-feed-time {
+        grid-area: time;
         color: var(--ds-text-dim);
-        flex-shrink: 0;
+        align-self: start;
+        padding-top: 0.08rem;
     }
     .ds-stats-feed-topic {
+        grid-area: topic;
         color: var(--ds-accent-cyan);
         font-weight: 600;
-        flex: 0 1 200px;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
     .ds-stats-feed-payload {
-        flex: 1 1 auto;
+        grid-area: payload;
+        min-width: 0;
         color: var(--ds-val-chip-color);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
     .ds-stats-feed-btn {
+        grid-area: btn;
         background: transparent;
         border: none;
         color: var(--ds-text-dim);

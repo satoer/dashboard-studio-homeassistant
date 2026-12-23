@@ -110,9 +110,24 @@
             opts.signal = controller.signal;
             timer = setTimeout(() => controller.abort(), ms);
         }
-        return fetch(url, opts).finally(() => {
+        return fetch(url, opts).catch(error => {
+            throw new Error(error.name === 'AbortError'
+                ? 'SmartSVG Community did not respond within ' + Math.round(ms / 1000) + ' seconds. Refresh the library to check the result before retrying.'
+                : 'Could not reach SmartSVG Community. Check your connection and site permissions, then refresh the library.');
+        }).finally(() => {
             if (timer) clearTimeout(timer);
         });
+    }
+
+    async function communityResponse(response) {
+        try {
+            return await response.json();
+        } catch (_) {
+            const hint = response.status === 413 ? 'Reduce the complete SVG file size before uploading.'
+                : response.status === 429 ? 'Wait a few minutes before retrying.'
+                : 'Check the connection and refresh the library before retrying.';
+            throw new Error('SmartSVG Community returned an unreadable response (HTTP ' + response.status + '). ' + hint);
+        }
     }
 
     function getServerStorageProvider() {
@@ -219,7 +234,7 @@
 
         generateCreatorKey: function () {
             if (typeof global.crypto === 'undefined' || typeof global.crypto.getRandomValues !== 'function') {
-                throw new Error('Secure random generator (crypto.getRandomValues) is required to create a Creator Key.');
+                throw new Error('This browser cannot generate a Creator Key. Open Studio in a current browser with crypto.getRandomValues or restore your saved key.');
             }
             const bytes = new Uint8Array(16);
             global.crypto.getRandomValues(bytes);
@@ -340,7 +355,7 @@
             if ((contactHomey || contactHomeAssistant) && !this.isValidForumUsername(displayName)) {
                 throw new Error('To enable forum contact links, use your exact forum username (letters, numbers, _, ., or - with no spaces).');
             }
-            if (key && !isValidCreatorKey(key)) throw new Error('Invalid Creator Key.');
+            if (key && !isValidCreatorKey(key)) throw new Error('Check the full Creator Key against your backup. Use 24–128 letters, digits or hyphens. Keep the key private.');
             const platform = await DataDriverRegistry.getPlatform();
             if (platform.supportsSecureStorage) {
                 const saved = await platform.saveCredential('creatorKey', key, displayName, {
@@ -387,13 +402,13 @@
             if (!key && platform.supportsSecureStorage && activeProfile && activeProfile.hasCreatorKey) {
                 return platform.creatorRequest(action, payload);
             }
-            if (!key && action !== 'check_name') throw new Error('Creator Key required.');
+            if (!key && action !== 'check_name') throw new Error('Restore or generate a Creator Key in SmartSVG Community before continuing.');
             const headers = { 'Content-Type': 'application/json' };
             if (isValidCreatorKey(key)) headers['X-DS-Creator-Key'] = key;
             const response = await fetchWithTimeout(DEFAULT_API_URL + '?action=' + action, {
                 method: 'POST', headers, redirect: 'error', body: JSON.stringify(payload)
             }, 20000);
-            return response.json();
+            return communityResponse(response);
         },
 
         formatBackupText: function (profile) {
@@ -579,8 +594,8 @@
             const url = this.getApiUrl() + '?action=manifest' + this._buildTelemetryQuery();
             _manifestPromise = fetchWithTimeout(url, { method: 'GET' })
                 .then((res) => {
-                    if (!res.ok) throw new Error('HTTP ' + res.status);
-                    return res.json();
+                    if (!res.ok) throw new Error('Library request failed (HTTP ' + res.status + '). Try Refresh later.');
+                    return communityResponse(res);
                 })
                 .then((data) => {
                     const out = {
@@ -610,9 +625,9 @@
         fetchCommunitySvg: async function (id, track) {
             const url = this.getApiUrl() + '?action=svg&id=' + encodeURIComponent(id) + (track ? '&track=1' : '') + this._buildTelemetryQuery();
             const res = await fetchWithTimeout(url, { method: 'GET' });
-            const data = await res.json();
+            const data = await communityResponse(res);
             if (!res.ok || !data || !data.success) {
-                throw new Error((data && data.message) || ('HTTP ' + res.status));
+                throw new Error((data && data.message) || ('The library could not load this widget (HTTP ' + res.status + '). Refresh the list and choose an available version.'));
             }
             return data;
         },
@@ -657,7 +672,7 @@
                     await new Promise((resolve) => setTimeout(resolve, 0));
                 }
             }
-            throw new Error('Could not solve upload handshake challenge.');
+            throw new Error('Upload verification could not finish. Refresh the community library and try sharing again.');
         },
 
         uploadToCommunity: async function (opts) {
@@ -667,13 +682,13 @@
             }
             const profile = opts.profile || await this.loadProfile();
             if (!profile || !profile.displayName || !profile.hasCreatorKey) {
-                throw new Error('Creator profile with Display Name and Creator Key is required.');
+                throw new Error('Open SmartSVG Community and set your Display Name. Generate a Creator Key or restore the original key from your backup.');
             }
 
             const tMeta = this._getTelemetryMeta();
             const chData = await this._creatorAction('challenge', { platform: tMeta.platform, appVersion: tMeta.appVersion });
             if (!chData || !chData.success || !chData.challenge) {
-                throw new Error((chData && chData.message) || 'Failed to obtain upload challenge.');
+                throw new Error((chData && chData.message) || 'The server did not start upload verification. Check your connection and retry sharing.');
             }
             const nonce = await this._solveProofOfWork(chData.challenge.salt, chData.challenge.difficulty);
 
@@ -700,7 +715,7 @@
             };
 
             const upData = await this._creatorAction('upload', payload);
-            if (!upData || !upData.success) throw new Error((upData && upData.message) || 'Upload failed.');
+            if (!upData || !upData.success) throw new Error((upData && upData.message) || 'The server did not confirm the upload. Refresh the library to check whether the widget appeared before trying again.');
 
             _manifestCache = null;
             _manifestFetchedAt = 0;
@@ -721,7 +736,7 @@
                 include_svg: !!includeSvg, platform: tMeta.platform, appVersion: tMeta.appVersion
             });
             if (!data || !data.success) {
-                throw new Error((data && data.message) || 'Unable to load creator widgets from server.');
+                throw new Error((data && data.message) || 'The server could not list your widgets. Check the connection and restore the original Creator Key if you changed devices.');
             }
             const items = Array.isArray(data.items) ? data.items : [];
             if (!includeSvg) {
@@ -793,14 +808,14 @@
         deleteFromCommunity: async function (widgetId, overrideProfile) {
             const profile = overrideProfile || await this.loadProfile();
             if (!profile || !profile.hasCreatorKey) {
-                throw new Error('Creator Key is required.');
+                throw new Error('Restore your original Creator Key in SmartSVG Community to delete this widget.');
             }
             const tMeta = this._getTelemetryMeta();
             const data = await this._creatorAction('creator_delete', {
                 widgetId: widgetId, platform: tMeta.platform, appVersion: tMeta.appVersion
             });
             if (!data || !data.success) {
-                throw new Error((data && data.message) || 'Delete failed.');
+                throw new Error((data && data.message) || 'The server did not confirm deletion. Refresh the library and check that you are using the original creator profile.');
             }
             _manifestCache = null;
             _myOnlineCache = null;

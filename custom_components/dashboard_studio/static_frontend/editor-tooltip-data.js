@@ -2665,6 +2665,14 @@
             "widgetSub": "switch"
         }
     },
+    "openMarkdownEditor": {
+        "title": "Open Markdown Editor",
+        "description": "Write and preview formatted text, tables and live values. You can also double-click the Text widget on the canvas in edit mode.",
+        "help": {
+            "topic": "Data Types & Formats",
+            "widgetSub": "markdown-formatting"
+        }
+    },
     "text.text": {
         "title": "Markdown & Text Content",
         "description": "Supports full Markdown formatting, tables, headings, checklists, and dynamic {{topic}} tokens. Tip: Embed live sensors and formulas directly inside rich prose like 'Living room is {{temp}}°C and {{countdown(dinner)}} left until dinner'.",
@@ -16422,7 +16430,7 @@
     },
     "smartsvg.openSvgStudio": {
         "title": "Open SmartSVG Studio",
-        "description": "Opens SmartSVG Studio on Design. Use Library to replace the drawing, Colors to match the theme, Settings for sidebar fields, Docs for instructions, and Export to share.",
+        "description": "Open the selected drawing in SmartSVG Studio. You can also double-click the widget on the canvas in edit mode. Choose a drawing from the library or edit the current one.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "smartsvg"

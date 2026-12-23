@@ -306,36 +306,42 @@ class SvgRows {
 
     static normalize(raw, bp) {
         if (raw.repeaters == null) return;
-        if (!Array.isArray(raw.repeaters)) throw Error('Repeaters must be a list');
+        if (!Array.isArray(raw.repeaters)) throw Error('Put repeaters in a JSON array, with one object per list. Omit repeaters for a single item.');
         if (!raw.repeaters.length) return;
         const seen = new Set();
         let budget = 200;
         const valid = function (id) {
             return typeof id === 'string' && /^[a-zA-Z][\w.-]{0,79}$/.test(id) && !(id in Object.prototype);
         };
-        raw.repeaters.forEach(function (r) {
-            if (!r || !valid(r.id) || !valid(r.templateId) || seen.has(r.id) || r.repeaters) throw Error('Invalid, duplicate or nested repeater');
+        raw.repeaters.forEach(function (r, index) {
+            const where = 'repeaters[' + index + ']';
+            if (!r || !valid(r.id) || !valid(r.templateId)) throw Error(where + ' needs id and templateId. Start each with a letter and use up to 80 letters, digits, dots, underscores or hyphens.');
+            if (seen.has(r.id)) throw Error(where + ' has a duplicate ID "' + r.id + '". Give each list a unique id and update its topic mapping.');
+            if (r.repeaters) throw Error('List "' + r.id + '" contains nested repeaters. Move each list to the top-level repeaters array with its own group.');
             seen.add(r.id);
             const layout = r.layout || 'vertical';
-            if (r.sizing != null && ['fixed', 'grow', 'fit'].indexOf(r.sizing) < 0) throw Error('Invalid sizing for ' + r.id);
+            if (r.sizing != null && ['fixed', 'grow', 'fit'].indexOf(r.sizing) < 0) throw Error('Invalid sizing for ' + r.id + '. Choose fixed, grow or fit, or omit sizing.');
             const cols = layout === 'vertical' ? 1 : layout === 'horizontal' ? r.max : r.columns;
             const min = r.min == null ? 1 : r.min;
             const count = r.defaultCount == null ? min : r.defaultCount;
             const x = r.stepX == null ? 0 : r.stepX;
             const y = r.stepY == null ? 0 : r.stepY;
             budget -= r.max;
-            if (['vertical', 'horizontal', 'grid'].indexOf(layout) < 0 ||
-                ![min, r.max, count, cols].every(Number.isInteger) || min < 0 || count < min ||
-                count > r.max || r.max < 1 || r.max > 100 || budget < 0 || cols < 1 ||
-                !Number.isFinite(x) || !Number.isFinite(y) || (layout !== 'vertical' && x <= 0) ||
-                (layout !== 'horizontal' && y <= 0)) throw Error('Invalid spacing or count for ' + r.id);
+            const problem = reason => { throw Error('Invalid spacing or count for ' + r.id + '. ' + reason); };
+            if (['vertical', 'horizontal', 'grid'].indexOf(layout) < 0) problem('Set layout to vertical, horizontal or grid.');
+            if (![min, r.max, count].every(Number.isInteger) || min < 0 || count < min ||
+                count > r.max || r.max < 1 || r.max > 100) problem('Use whole numbers with 0 ≤ min ≤ defaultCount ≤ max and max between 1 and 100.');
+            if (budget < 0) problem('The combined max is ' + (200 - budget) + ' so far. Reduce list sizes to 200 items in total.');
+            if (!Number.isInteger(cols) || cols < 1) problem('Set columns to a whole number of at least 1 for a grid.');
+            if (!Number.isFinite(x) || !Number.isFinite(y) || (layout !== 'vertical' && x <= 0) ||
+                (layout !== 'horizontal' && y <= 0)) problem('Use numeric spacing. Set stepY above zero for vertical lists, stepX for horizontal lists and both for grids.');
             ['inputs', 'colors', 'actions', 'behaviors', 'previewItems'].forEach(function (part) {
                 if (r[part] == null) return;
                 if (!Array.isArray(r[part]) || r[part].some(function (d) {
                     if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
                     if (part === 'previewItems') return false;
                     return part === 'behaviors' ? !d.type || !d.target : !d.id;
-                })) throw Error('Invalid ' + part + ' in ' + r.id);
+                })) throw Error('Check ' + r.id + '.' + part + '. Supply an array of objects' + (part === 'previewItems' ? '.' : part === 'behaviors' ? ' with type and target.' : ' with an id each.'));
             });
             const local = SmartSvgWidget.normalizeBlueprint({ inputs: r.inputs, actions: r.actions, colors: r.colors, behaviors: r.behaviors });
             const item = Object.assign({}, r, { inputs: local.inputs, actions: local.actions, colors: local.colors,
@@ -345,22 +351,22 @@ class SvgRows {
                 previewItems: Array.isArray(r.previewItems) ? SmartSvgWidget._cloneJson(r.previewItems.slice(0, r.max)) : [] });
             const ids = new Set();
             local.inputs.concat(local.colors, local.actions).forEach(function (d) {
-                if (!valid(d.id) || ids.has(d.id)) throw Error('Invalid or duplicate field in ' + r.id);
+                if (!valid(d.id) || ids.has(d.id)) throw Error('Check field "' + d.id + '" in ' + r.id + '. Give inputs, colors and actions distinct IDs starting with a letter. Use up to 80 letters, digits, dots, underscores or hyphens.');
                 ids.add(d.id);
             });
             if (r.visibilityField && !local.inputs.some(function (i) { return i.id === r.visibilityField && i.type === 'boolean'; })) {
-                throw Error('Visibility requires a boolean item field in ' + r.id);
+                throw Error('Set visibilityField in ' + r.id + ' to a boolean item input. Add "' + r.visibilityField + '" as a boolean or remove visibilityField.');
             }
-            if (r.titleField && !local.inputs.some(function (i) { return i.id === r.titleField; })) throw Error('Unknown title field in ' + r.id);
+            if (r.titleField && !local.inputs.some(function (i) { return i.id === r.titleField; })) throw Error('List ' + r.id + ' has no input named "' + r.titleField + '". Set titleField to an item input ID or remove it.');
             const checkInput = function (id) {
                 if (!id) return;
                 const name = String(id).replace(/^global\./, '');
                 const defs = name === id ? local.inputs.concat(bp.inputs) : bp.inputs;
-                if (!defs.some(function (i) { return i.id === name; })) throw Error('Unknown input ' + id + ' in ' + r.id);
+                if (!defs.some(function (i) { return i.id === name; })) throw Error('Unknown input "' + id + '" in list ' + r.id + '. Use an existing item input ID or global.<id> for a shared input.');
             };
             local.behaviors.forEach(function (b) {
                 ['input', 'prefixInput', 'suffixInput', 'minInput', 'maxInput'].forEach(function (k) { checkInput(b[k]); });
-                if (b.type === 'action' && !local.actions.some(function (a) { return a.id === b.action; })) throw Error('Unknown item action in ' + r.id);
+                if (b.type === 'action' && !local.actions.some(function (a) { return a.id === b.action; })) throw Error('List ' + r.id + ' has no action "' + b.action + '". Define it in the list actions or change the action on layer ' + b.target + '.');
             });
             local.actions.forEach(function (a) { checkInput(a.targetInput); });
             bp.repeaters.push(item);
@@ -375,7 +381,7 @@ class SvgRows {
         const nodes = new Map();
         root.querySelectorAll('[id]').forEach(function (el) {
             const id = el.getAttribute('id');
-            if (nodes.has(id)) throw Error('Duplicate SVG ID ' + id);
+            if (nodes.has(id)) throw Error('Duplicate SVG ID "' + id + '". Rename one layer and update the behavior and template references to it.');
             nodes.set(id, el);
         });
         const groups = [];
@@ -384,19 +390,19 @@ class SvgRows {
             const g = nodes.get(r.templateId);
             if (!g || g.localName !== 'g' || g.closest('defs, symbol') ||
                 groups.some(function (other) { return other.contains(g) || g.contains(other); })) {
-                throw Error('Missing, nested or reused group ' + r.templateId);
+                throw Error('List ' + r.id + ' needs its own <g id="' + r.templateId + '">. Match templateId exactly and keep this group outside defs, symbol and other list templates.');
             }
             groups.push(g);
             Object.defineProperty(r, '_elementCount', { value: 1 + g.querySelectorAll('*').length, configurable: true });
             size += r._elementCount * r.max;
-            if (size > 12000) throw Error('Too many generated SVG elements');
+            if (size > 12000) throw Error('Lists would generate at least ' + size + ' SVG elements. Lower max or simplify the group for ' + r.id + ' to stay within 12,000 elements.');
             r.behaviors.forEach(function (b) {
                 if (!g.contains(nodes.get(b.target) || null) || (b.knob && !g.contains(nodes.get(b.knob) || null))) {
-                    throw Error('Behavior target outside ' + r.templateId + ': ' + b.target);
+                    throw Error('Check layer "' + b.target + '" in list ' + r.id + '. Put the target and any slider knob inside group "' + r.templateId + '" or change their IDs in the behavior.');
                 }
             });
             if (bp.behaviors.some(function (b) { return g.contains(nodes.get(b.target) || null) || (b.knob && g.contains(nodes.get(b.knob) || null)); })) {
-                throw Error('Move template behaviors into ' + r.id);
+                throw Error('A top-level behavior uses a layer in "' + r.templateId + '". Move that behavior into the behaviors array for list ' + r.id + '.');
             }
         });
     }
@@ -796,8 +802,8 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.4",
-            date: "2026-12-20"
+            version: "3.0.5",
+            date: "2026-12-23"
         };
     }
 
@@ -1230,6 +1236,27 @@ class SmartSvgWidget extends BaseWidget {
         return Object.keys(out).length ? out : undefined;
     }
 
+    // Match only a simple settings declaration followed by the Homey event-name pattern.
+    // Never evaluate pasted code or replace matching strings throughout a script.
+    static homeyPrefixFix(block, base) {
+        if (!block || block.format !== 'homey-homeyscript' || /\[\[ds:/i.test(block.source)) return null;
+        const source = block.source;
+        const declaration = /^[ \t]*const[ \t]+(TOPIC_PREFIX|PREFIX|topicPrefix|prefix)[ \t]*=[ \t]*(['"])([a-z0-9]+(?:-[a-z0-9]+)*)\2[ \t]*;?[ \t]*(?:\/\/.*)?$/gm;
+        const match = declaration.exec(source);
+        if (!match || declaration.exec(source)) return null;
+        const name = match[1], value = match[3];
+        if (base && value !== base) return null;
+        const before = source.slice(0, match.index);
+        // Reject declarations inside multi-line strings, blocks or commented examples.
+        const setting = /^const\s+\w+\s*=\s*(?:'[^'\\]*'|"[^"\\]*"|\w+)(?:\s*\+\s*(?:'[^'\\]*'|"[^"\\]*"|\w+))*\s*;?\s*(?:\/\/.*)?$/;
+        if (!before.split(/\r?\n/).every(line => !line.trim() || line.trim().startsWith('//') || setting.test(line.trim()))) return null;
+        const publisher = new RegExp('^\\s*(?:args\\s*:\\s*\\{\\s*)?name\\s*:\\s*' + name + '\\s*\\+\\s*["\']-["\']\\s*\\+', 'm');
+        if (!publisher.test(source.slice(match.index + match[0].length))) return null;
+        const start = match.index + match[0].indexOf(match[2]) + 1;
+        return { name, value, line: before.split('\n').length,
+            source: source.slice(0, start) + '[[ds:prefix]]' + source.slice(start + value.length) };
+    }
+
     static reviewSetup(bp, instance) {
         const issues = [], notes = [];
         let setup;
@@ -1237,7 +1264,11 @@ class SmartSvgWidget extends BaseWidget {
         catch (e) { return { issues: [{ text: e.message, setup: true }], notes }; }
         if (!setup) return { issues, notes };
         let location = '';
-        const error = (text, field) => issues.push({ text: text, setup: true, field: field || location });
+        const error = (text, field, kind) => {
+            const issue = { text: text, setup: true, field: field || location };
+            if (kind) issue.kind = kind;
+            issues.push(issue);
+        };
         const topics = setup.topics || {};
         const rows = TopicRepeaters.fields(topics);
         TopicRepeaters.validate(topics, bp.repeaters || [], error);
@@ -1248,21 +1279,32 @@ class SmartSvgWidget extends BaseWidget {
         const unresolved = text => /\[\[ds:/i.test(SmartSvgWidget.resolveSetupText(text, topics.prefix || ''));
         const code = setup.code || [];
         if ((setup.topics || code.some(c => c.source.includes(token))) && !slug.test(topics.prefix || '')) {
-            error('Enter a topic prefix using lowercase words and hyphens.', 'prefix');
+            error('Set Default Topic Prefix (setup.topics.prefix) to the shared start of your topic names, such as room-audio. Use lowercase letters or digits with single hyphens between words.', 'prefix');
         }
         for (const [index, block] of code.entries()) {
             location = 'code:' + index;
+            const label = 'Script ' + (index + 1) + ' (' + (block.format || 'no format') + ')';
             if (!Object.prototype.hasOwnProperty.call(SmartSvgWidget.setupFormats, block.format) || formats.has(block.format)) {
-                error('Choose a different supported format for each code block.');
+                error(label + (formats.has(block.format)
+                    ? ' repeats a format. Combine the two blocks into one or remove the extra block.'
+                    : ' has an unsupported format. In setup.code use one of ' + Object.keys(SmartSvgWidget.setupFormats).join(', ') + '.'));
+                continue;
             }
             formats.add(block.format);
             if (!block.source.trim()) {
-                error('Enter code or remove the empty block.');
+                error(label + ' is empty. Paste the complete code into Companion Scripts or remove this block with ×.');
                 continue;
             }
-            if (unresolved(block.source)) error('Unknown placeholder in companion code. Use ' + token + '.');
+            if (unresolved(block.source)) {
+                error(label + ' contains an unknown placeholder. Replace the unrecognized [[ds:…]] text with exactly ' + token + ' or remove it.');
+                continue;
+            }
             if (rows.length && block.format !== 'ha-rest' && !block.source.includes(token)) {
-                error('Use ' + token + ' in ' + block.format + ' to support separate instances.');
+                const example = block.format === 'homey-homeyscript'
+                    ? "Replace the fixed value in the existing prefix setting with '[[ds:prefix]]'. For example, use const TOPIC_PREFIX = '[[ds:prefix]]'; and send name: TOPIC_PREFIX + '-' + suffix."
+                    : 'Use "homeassistant/event/[[ds:prefix]]-title" for data.topic, replacing title with your suffix.';
+                error(label + ' needs a replaceable topic name so two copies of the widget can receive different values. ' +
+                    'Keep the base name in Default Topic Prefix. ' + example + ' Copy Code fills in the name for each widget.', location, 'missing-prefix');
             }
         }
         for (const row of rows) {
@@ -1270,25 +1312,25 @@ class SmartSvgWidget extends BaseWidget {
             const id = JSON.stringify([row.repeater || '', row.input]);
             location = 'suffix:' + id;
             if (row.repeater ? !list || !list.inputs.some(i => i.id === row.input) : !available.has(row.input)) {
-                error('Missing setup input: ' + (row.repeater ? row.repeater + ' / ' : '') + row.input);
+                error('The connection "' + (row.repeater ? row.repeater + ' / ' : '') + row.input + '" points to a missing input. Restore its ID in inputs or remove the connection and add the correct field.');
             }
-            if (/_bind_|^dsr[a-z0-9]+_/i.test(row.input)) error('Choose a top-level input for ' + row.input);
-            if (inputs.has(id)) error('Duplicate connection for ' + row.input);
+            if (/_bind_|^dsr[a-z0-9]+_/i.test(row.input)) error('The connection "' + row.input + '" uses an internal binding ID. Use the original input ID from inputs or the list definition.');
+            if (inputs.has(id)) error('Duplicate connection for ' + row.input + '. Keep one suffix per input and remove the extra mapping.');
             inputs.add(id);
-            if (!slug.test(row.suffix)) error('Check the topic suffix for ' + row.input);
+            if (!slug.test(row.suffix)) error('Set Topic Suffix for "' + row.input + '" to the part after the prefix, such as track-title. Use lowercase letters or digits with single hyphens between words.');
             if (!row.formula) continue;
             location = 'formula:' + id;
-            if (unresolved(row.formula)) error('Unknown formula placeholder for ' + row.input);
+            if (unresolved(row.formula)) error('The formula for "' + row.input + '" contains an unknown [[ds:…]] placeholder. Use exactly [[ds:prefix]] for the topic name.');
             const formula = SmartSvgWidget.resolveSetupText(row.formula, SmartSvgWidget.setupPrefix(setup, instance));
             if (typeof FormulaEngine !== 'undefined' && FormulaEngine.validate) {
                 if (FormulaEngine.formulaLimit && formula.length > FormulaEngine.formulaLimit(formula)) {
-                    error('Formula too long for ' + row.input + '. Shorten the prefix or formula.');
+                    error('The formula for "' + row.input + '" uses ' + formula.length + ' characters after inserting the topic name. The limit is ' + FormulaEngine.formulaLimit(formula) + '. Shorten the formula, prefix or instance name.');
                 }
                 const check = FormulaEngine.validate(formula);
-                if (!check.ok) error('Formula for ' + row.input + ': ' + check.error);
+                if (!check.ok) error('Check the formula for "' + row.input + '". ' + check.error + ' Use value for the incoming reading, for example round(value, 1), or clear the formula to pass it through.');
             }
             if (/\{\{[^}]+\}\}/.test(row.formula.replace(/\{\{(?:homey|homeassistant)?\/event\/\[\[ds:prefix\]\]-[a-z0-9-]+\}\}/g, ''))) {
-                error('Use {{/event/[[ds:prefix]]-suffix}} for shared formula topics in ' + row.input);
+                error('The formula for "' + row.input + '" references a fixed or malformed topic. Use {{/event/[[ds:prefix]]-suffix}} and replace suffix with the connected field’s suffix.');
             }
         }
         const warnings = SmartSvgWidget.setupWarnings(setup);
@@ -1305,6 +1347,8 @@ class SmartSvgWidget extends BaseWidget {
             text.split(/\r\n?|\n/).forEach((line, index) => {
                 const reasons = new Set();
                 const snippet = line.replace(credential, (match, key, value) => {
+                    // A YAML secret reference contains a lookup name, not the credential.
+                    if (value === '!secret' && /!secret\s+[\w.-]+\s*$/.test(line)) return match;
                     if (/^(['"])\{\{\s*[\w.]+\s*\}\}\1$/.test(value)) return match;
                     if (/^(['"])YOUR_(?:[A-Z0-9]+_)*API_KEY\1$/.test(value)) {
                         reasons.add('API key placeholder');
@@ -1474,6 +1518,15 @@ class SmartSvgWidget extends BaseWidget {
         }
     }
 
+    static _configError(e) {
+        if (!(e instanceof SyntaxError)) return 'SmartSVG configuration in ds-svg-config. ' + e.message;
+        // Some engines echo private source fragments in JSON parser errors.
+        const position = /(?:position \d+|line \d+ column \d+)/gi;
+        const at = (e.message.match(position) || []).join(', ');
+        return 'SmartSVG configuration contains invalid JSON' + (at ? ' at ' + at : '') +
+            '. In Raw SVG, check the JSON inside ds-svg-config for missing quotes, trailing commas and unmatched brackets. Escape quotes, backslashes and line breaks inside setup.code source strings.';
+    }
+
     static parseSvgBlueprint(rawSvg) {
         const src = typeof rawSvg === 'string' ? rawSvg : '';
         if (!SmartSvgWidget._bpCacheMap) SmartSvgWidget._bpCacheMap = new Map();
@@ -1496,7 +1549,7 @@ class SmartSvgWidget extends BaseWidget {
                     const parsed = SmartSvgWidget._parseBlueprintJson(jsonText);
                     blueprint = SmartSvgWidget.normalizeBlueprint(parsed);
                 } catch (e) {
-                    error = e && e.message ? e.message : 'Invalid SVG metadata JSON';
+                    error = SmartSvgWidget._configError(e);
                 }
             }
             // Remove the indentation emitted with our metadata as well as the
@@ -1519,7 +1572,7 @@ class SmartSvgWidget extends BaseWidget {
                 return true;
             } catch (e) {
                 if (parsed || (/"version"\s*:/.test(text) && /"(?:setup|repeaters|behaviors|inputs)"\s*:/.test(text))) {
-                    error = 'SmartSVG configuration: ' + e.message;
+                    error = SmartSvgWidget._configError(e);
                 }
                 return false;
             }
@@ -1742,27 +1795,31 @@ class SmartSvgWidget extends BaseWidget {
         const result = { issues, notes, warnings, category: SmartSvgWidget.categoryAdvice(bp.meta && bp.meta.categories) };
         const parts = SmartSvgWidget._saveRoot(markup);
         if (!parts) {
-            issues.push({ text: 'Start the drawing with an SVG root element.' });
+            issues.push({ text: 'The drawing needs one complete SVG root element, <svg>…</svg>. Remove Markdown fences and any explanation outside the SVG.' });
             return result;
         }
         if (typeof DOMParser === 'undefined') return result;
         const doc = new DOMParser().parseFromString(parts.open + parts.rest, 'image/svg+xml');
         const root = doc.documentElement;
         if (doc.querySelector('parsererror') || root.localName !== 'svg' || root.namespaceURI !== 'http://www.w3.org/2000/svg') {
-            issues.push({ text: 'Check the XML tags and SVG namespace in Raw SVG.' });
+            const parserError = doc.querySelector('parsererror');
+            const at = parserError && parserError.textContent.match(/line \d+.*?column \d+/i);
+            issues.push({ text: parserError ? 'The drawing XML is malformed' + (at ? ' near ' + at[0] + ' (excluding widget metadata)' : '') +
+                '. In Raw SVG, close each tag, quote attributes and write &amp; for a literal ampersand.'
+                : 'Use <svg xmlns="http://www.w3.org/2000/svg"> as the root in Raw SVG. Keep the existing size and viewBox.' });
             return result;
         }
         const ids = new Set();
         let unsafe = false, hidden = false, missingFallback = false;
         for (const node of doc.querySelectorAll('*')) {
             if (node.id) {
-                if (ids.has(node.id) || node.id === 'ds-svg-config') issues.push({ text: 'Give each layer a unique ID. Check ' + node.id + '.' });
+                if (ids.has(node.id) || node.id === 'ds-svg-config') issues.push({ text: 'The ID "' + node.id + '" is ' + (node.id === 'ds-svg-config' ? 'reserved for widget metadata' : 'used more than once') + '. Rename the layer and update references to its ID in Raw SVG.' });
                 ids.add(node.id);
             }
             if (/^(script|foreignObject)$/i.test(node.localName) || node.getAttributeNames().some(k => /^on/i.test(k))) unsafe = true;
             if (!missingFallback && ['fill','stroke','stop-color'].some(k => /var\(\s*--(?:ds|svg)-[\w-]+\s*\)/.test(node.getAttribute(k)))) missingFallback = true;
         }
-        if (unsafe) issues.push({ text: 'Remove scripts, foreign objects and inline event handlers in Raw SVG.' });
+        if (unsafe) issues.push({ text: 'Raw SVG contains a script, foreignObject or on… event attribute. Remove these from the drawing and use behaviors for interaction. Keep external scripts in Docs → Companion Scripts.' });
         if (!root.viewBox || !root.viewBox.baseVal || !root.viewBox.baseVal.width || !root.viewBox.baseVal.height) notes.push('Set a viewBox with a positive width and height so the drawing scales correctly.');
         if (root.querySelector('clipPath') && (root.style.overflow || root.getAttribute('overflow')) !== 'hidden') {
             notes.push('Use overflow="hidden" on the SVG to keep clipped artwork inside the drawing.');
@@ -1775,16 +1832,16 @@ class SmartSvgWidget extends BaseWidget {
             const has = ref => scope.inputs.some(i => i.id === ref) ||
                 (scope !== bp && bp.inputs.some(i => i.id === String(ref).replace(/^global\./, '')));
             for (const b of scope.behaviors) {
-                const error = text => issues.push({ scope, b, text: b.target + ' · ' + text });
-                if (!ids.has(b.target)) error('Missing layer');
-                if (b.knob && !ids.has(b.knob)) error('Missing slider knob');
+                const error = text => issues.push({ scope, b, text: (scope === bp ? '' : 'List ' + scope.id + ' · ') + b.type + ' on "' + b.target + '" · ' + text });
+                if (!ids.has(b.target)) error('The target layer is missing. Restore its SVG id or point target to an existing layer.');
+                if (b.knob && !ids.has(b.knob)) error('Slider knob "' + b.knob + '" is missing. Select a knob layer or correct the knob ID in Raw SVG.');
                 if (b.type === 'action') {
                     const act = scope.actions.find(a => a.id === b.action);
-                    if (!act) error('Missing tap action');
-                    else if (act.targetInput && !has(act.targetInput)) error('Missing action field ' + act.targetInput);
-                } else if (!b.input && /^(text|color|progress|rotate|spin|flow|visibility|opacity|state|animation|slider|graph|image)$/.test(b.type)) error('Choose a field');
+                    if (!act) error('Choose an existing tap action or add "' + (b.action || 'an action') + '" to actions and reference its ID.');
+                    else if (act.targetInput && !has(act.targetInput)) error('Action "' + act.id + '" points to a missing field "' + act.targetInput + '". Set targetInput to an existing input ID.');
+                } else if (!b.input && /^(text|color|progress|rotate|spin|flow|visibility|opacity|state|animation|slider|graph|image)$/.test(b.type)) error('Choose a field in Design or set input to an existing input ID in Raw SVG.');
                 for (const k of ['input','minInput','maxInput','prefixInput','suffixInput']) {
-                    if (b[k] && !has(b[k])) error('Missing field ' + b[k]);
+                    if (b[k] && !has(b[k])) error(k + ' references missing field "' + b[k] + '". Reconnect it to an existing input or restore the original input ID.');
                 }
                 if (b.type === 'visibility' || b.type === 'state') {
                     const node = doc.getElementById(b.target);
@@ -2615,7 +2672,8 @@ class SmartSvgWidget extends BaseWidget {
         const issue = SmartSvgWidget.reviewSvgSave(parsed.cleanSvgMarkup, bp).issues[0];
         const problem = parsed.error || (issue && issue.text);
         if (problem) {
-            if (typeof CustomDialog !== 'undefined') CustomDialog.alert(problem, 'Invalid SmartSVG');
+            if (typeof CustomDialog !== 'undefined') CustomDialog.alert(problem + (issue && issue.kind === 'missing-prefix'
+                ? ' Import the file inside SmartSVG Studio to repair it in Docs before applying it.' : ''), 'Invalid SmartSVG');
             return false;
         }
         const validInputs = {};
@@ -2797,7 +2855,7 @@ class SmartSvgWidget extends BaseWidget {
             .catch(function (err) {
                 console.error('[SmartSvgWidget] Failed to open SmartSVG Studio:', err);
                 if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                    CustomDialog.alert('Could not load SmartSVG Studio: ' + (err && err.message ? err.message : String(err)), 'SmartSVG Studio');
+                    CustomDialog.alert('SmartSVG Studio could not open. Save your work, check the connection and reload the editor. ' + (err && err.message ? err.message : String(err)), 'SmartSVG Studio');
                 }
             });
     }
@@ -2817,7 +2875,7 @@ class SmartSvgWidget extends BaseWidget {
                 const text = typeof reader.result === 'string' ? reader.result : '';
                 if (!text || text.toLowerCase().indexOf('<svg') === -1) {
                     if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                        CustomDialog.alert('The selected file does not appear to be a valid SVG.', 'Import Failed');
+                        CustomDialog.alert('This file has no SVG drawing. Choose a text .svg file containing <svg>…</svg> or paste the complete drawing into Studio.', 'Import Failed');
                     }
                     return;
                 }
@@ -2825,6 +2883,9 @@ class SmartSvgWidget extends BaseWidget {
                     presetId: '',
                     preserveBindings: true
                 });
+            };
+            reader.onerror = function () {
+                if (typeof CustomDialog !== 'undefined') CustomDialog.alert('The file could not be read. Choose a local copy or paste the SVG into Studio.', 'Import Failed');
             };
             reader.readAsText(file);
         };
@@ -2884,7 +2945,7 @@ class SmartSvgWidget extends BaseWidget {
             .catch(function (err) {
                 console.error('[SmartSvgWidget] Failed to open SmartSVG Gallery:', err);
                 if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                    CustomDialog.alert('Could not load SmartSVG Gallery: ' + (err && err.message ? err.message : String(err)), 'SmartSVG Gallery');
+                    CustomDialog.alert('The SmartSVG library could not open. Check the connection and reload the editor. ' + (err && err.message ? err.message : String(err)), 'SmartSVG Gallery');
                 }
             });
     }

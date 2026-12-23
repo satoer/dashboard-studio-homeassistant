@@ -4341,6 +4341,7 @@ const Editor = {
     init: function (widgetsMap) {
         this.container = document.getElementById('editor-content');
         this.selectWrap = document.getElementById('editor-select-widget-wrap');
+        document.addEventListener('dblclick', this._onWidgetDoubleClick);
 
         // Note: The custom dropdown is fully built inside refreshDropdown()
 
@@ -5859,6 +5860,46 @@ const Editor = {
         else el.removeAttribute('aria-disabled');
     },
 
+    _onWidgetDoubleClick: function (event) {
+        if (!Dashboard.isEditMode || Dashboard._holdLivePreviewActive || event.defaultPrevented ||
+            event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey ||
+            Dashboard.selectedGroupId || Dashboard.selectedIds.length !== 1) return;
+        const widget = Dashboard.widgets[Editor.currentId];
+        if (!widget || Dashboard.selectedIds[0] !== Editor.currentId ||
+            event.target.closest('.widget-wrapper') !== widget.elements?.wrapper ||
+            event.target.closest('.resize-handle, .widget-edit-label, button, a, input, textarea, select, [contenteditable]')) return;
+        const primary = document.querySelector('#widget-editor-actions:not([hidden]) .primary:enabled');
+        if (primary) {
+            event.preventDefault();
+            primary.click();
+        }
+    },
+
+    // Use the rendered controls so both entry points share draft values and setup callbacks.
+    _renderWidgetActions: function () {
+        const host = document.getElementById('widget-editor-actions');
+        if (!host) return;
+        const fields = this.fieldRegistry;
+        const primary = fields.openSvgStudio || fields.text;
+        if (!primary?.actionButton) return;
+        const add = (field, isPrimary) => {
+            const source = field?.actionButton;
+            if (!source) return;
+            const button = source.cloneNode(true);
+            button.className = 'btn-tool' + (isPrimary ? ' primary' : '');
+            if (field === fields.openSvgStudio) button.dataset.editorTooltip = 'smartsvg.openSvgStudio';
+            if (field !== fields.svgInstructions) button.classList.add('requires-unlocked');
+            button.onclick = () => source.click();
+            host.appendChild(button);
+        };
+        add(primary, true);
+        if (fields.openSvgStudio) {
+            add(fields.svgInstructions, false);
+            add(fields.svgConnectTopics, false);
+        }
+        host.hidden = false;
+    },
+
     updateToolbarState: function () {
         const buttons = document.querySelectorAll('.requires-selection');
         const unlockedButtons = document.querySelectorAll('.requires-unlocked');
@@ -5884,6 +5925,14 @@ const Editor = {
         unlockedButtons.forEach(btn => {
             this._setChromeDisabled(btn, !(hasSelection && !hasLocked));
         });
+
+        const actions = document.getElementById('widget-editor-actions');
+        if (actions && actions.childElementCount) {
+            actions.hidden = !hasSelection || this.currentId === 'MULTIPLE' || !!Dashboard.selectedGroupId;
+            for (const button of actions.children) {
+                button.disabled = hasLocked && button.classList.contains('requires-unlocked');
+            }
+        }
 
         if (lockBtn) {
             if (hasLocked) {
@@ -5949,7 +5998,13 @@ const Editor = {
 
         this.currentId = id;
         this.syncDropdownSelection(id);
-        this.updateToolbarState();
+        const actions = document.getElementById('widget-editor-actions');
+        if (actions) {
+            actions.replaceChildren();
+            actions.hidden = true;
+        }
+        const widget = Dashboard.widgets[id];
+        if (!widget) this.updateToolbarState();
 
         this._runDropdownCleanups();
         if (!this.container) {
@@ -5973,7 +6028,6 @@ const Editor = {
             return;
         }
 
-        const widget = Dashboard.widgets[id];
         if (!widget) {
             this.syncSectionToggleButtons();
             return;
@@ -5985,10 +6039,11 @@ const Editor = {
             const mergedValues = this._buildMergedStaticValues(widget);
             this._prepareReactiveContext(schema, mergedValues, false);
             this.renderSchema(schema, mergedValues, widget.overrides, widget.bindings);
+            this._renderWidgetActions();
         } catch (err) {
             console.error('[Editor] Failed to render widget settings:', err);
         } finally {
-            this.syncSectionToggleButtons();
+            this.updateToolbarState();
         }
     },
 
@@ -9845,6 +9900,7 @@ const Editor = {
                     } else {
                         btn.textContent = f.label || 'Action';
                     }
+                    this.fieldRegistry[fKey].actionButton = btn;
                     if (f.title) btn.title = f.title;
                     if (f.key) btn.setAttribute('data-editor-tooltip', f.key);
                     btn.onclick = () => {
@@ -11760,7 +11816,11 @@ const Editor = {
                             const feBtn = document.createElement('button');
                             feBtn.type = 'button';
                             feBtn.className = 'btn-tool primary text-xs';
-                            feBtn.textContent = 'Full editor';
+                            const icon = document.createElement('i');
+                            icon.className = 'ph-bold ph-pencil-simple';
+                            feBtn.append(icon, ' Open Markdown Editor');
+                            feBtn.dataset.editorTooltip = 'openMarkdownEditor';
+                            this.fieldRegistry[fKey].actionButton = feBtn;
                             const self = this;
                             const sv = saveValue;
                             feBtn.onclick = function () {

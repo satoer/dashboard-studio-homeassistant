@@ -137,7 +137,7 @@
         if (!mounted || !mounted.svgEl) {
             const empty = document.createElement('div');
             empty.className = 'svg-gallery-stage-empty';
-            empty.textContent = 'Invalid SVG';
+            empty.textContent = 'Preview unavailable. Check the drawing in Raw SVG.';
             hostEl.appendChild(empty);
             return null;
         }
@@ -294,7 +294,7 @@
             const embedded = !!(options.embedHost);
             if (!embedded && (typeof DialogHost === 'undefined' || typeof DialogHost.openFloating !== 'function')) {
                 if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                    await CustomDialog.alert('SmartSVG Gallery dialog host is unavailable.', 'SmartSVG Gallery');
+                    await CustomDialog.alert('The gallery dialog did not load. Save your work and reload Dashboard Studio to load the editor tools.', 'SmartSVG Gallery');
                 }
                 return;
             }
@@ -738,7 +738,7 @@
                 }
             } catch (err) {
                 if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                    await CustomDialog.alert('Restore failed: ' + (err && err.message ? err.message : String(err)), 'Restore Failed');
+                    await CustomDialog.alert('Restore could not finish. Check your original creator profile and connection. ' + (err && err.message ? err.message : String(err)), 'Restore Failed');
                 }
             } finally {
                 if (session.refs.restoreBtn) session.refs.restoreBtn.disabled = false;
@@ -1194,7 +1194,7 @@
             }
             if (!bp) return;
             const review = SmartSvgWidget.reviewSvgSave(markup, bp);
-            const problem = parseError || review.issues[0]?.text;
+            const problem = parseError || review.issues.map(i => i.text).join('\n');
             const showError = (message, title = 'Cannot Share Widget') => {
                 const content = document.createElement('div');
                 content.className = 'svg-share-error';
@@ -1212,7 +1212,7 @@
                 ? SmartSvgWidget.normalizeCategories(meta.categories, meta.category)
                 : [];
             const client = window.SvgCommunityClient || null;
-            const uploadStatus = client ? client.getUploadStatus() : { allowed: false, reason: 'Community client unavailable.' };
+            const uploadStatus = client ? client.getUploadStatus() : { allowed: false, reason: 'Community tools did not load. Save your work and reload the editor.' };
             let profile = null;
             if (client) {
                 try { profile = await client.loadProfile(); }
@@ -1455,7 +1455,7 @@
                                         nameStatus.textContent = 'Display Name is available.';
                                         nameStatus.className = 'svg-export-name-status is-ok';
                                     } else {
-                                        nameStatus.textContent = chk.message || 'This Display Name is already taken.';
+                                        nameStatus.textContent = chk.message || 'This Display Name is already taken. Choose a different name or restore your original Creator Key.';
                                         nameStatus.className = 'svg-export-name-status is-taken';
                                     }
                                 }, 450);
@@ -1603,7 +1603,7 @@
                             }
                         } catch (err) {
                             if (typeof CustomDialog !== 'undefined' && CustomDialog.alert) {
-                                await CustomDialog.alert('Could not save SVG: ' + (err && err.message ? err.message : String(err)), 'Save Failed');
+                                await CustomDialog.alert('Could not save to My SmartSVGs. Download a local copy and check available storage. ' + (err && err.message ? err.message : String(err)), 'Save Failed');
                             }
                         } finally {
                             saveMineBtn.disabled = false;
@@ -1758,7 +1758,7 @@
                             if (!uploaded && reason.includes('Remove private addresses and credentials before sharing')) {
                                 return showError('The community server uses an older privacy check that rejects even example API keys. The server needs an update to accept your confirmation. Nothing was published.', 'Community Server Update Required');
                             }
-                            await showError(uploaded ? 'The widget was shared, but the local copy could not be updated. ' + reason : reason,
+                            await showError(uploaded ? 'The online upload succeeded. Refresh the library and restore the shared version before editing again. ' + reason : reason,
                                 uploaded ? 'Shared Online' : 'Cannot Share Widget');
                         } finally {
                             shareBtn.disabled = false;
