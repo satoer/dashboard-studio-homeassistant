@@ -813,6 +813,9 @@ const WidgetScriptLoader = {
         const data = startup.data || { master: {}, globalBindings: {}, widgets: {} };
         const needs = this._resolveBootNeeds(data, manifest, experimentalOn);
 
+        // Export the installed guidance, never instructions supplied by an imported dashboard.
+        Dashboard.aiAuthoring = manifest.aiAuthoring;
+
         // 3) Only what has to be on screen. These stay intolerant of failures: a type that never
         //    arrives is dropped from the canvas and the next save would delete it from the file.
         const critical = [this.loadWidgetsForTypes(needs.types, needs.typePathMap)];

@@ -1,0 +1,74 @@
+{
+  "id": "Vertical_-_No_Icon_-_Value_Bottom",
+  "name": "Vertical - No Icon - Value Bottom",
+  "widgetType": "gauge",
+  "version": "3.0.7",
+  "variants": [
+    {
+      "id": "default",
+      "name": "default",
+      "settings": {
+        "width": 140,
+        "height": 300,
+        "barType": "vertical",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
+        "gapRound": -25,
+        "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
+        "gaugeSizeOffset": 0,
+        "showLabels": false,
+        "showTickMarks": false,
+        "rotateLabels": false,
+        "labelCount": 5,
+        "labelOffset": 0,
+        "showIcon": false,
+        "iconSize": 52,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
+        "typography": {
+          "value": {
+            "fontSize": 34,
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "caption": {
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        },
+        "icons": {
+          "on": {
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      }
+    }
+  ]
+}

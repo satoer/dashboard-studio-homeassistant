@@ -1,5 +1,15 @@
 {
-  "version": "2.4.0",
+  "version": "3.0.7",
+  "aiAuthoring": {
+    "instructions": "/llms.txt",
+    "widgetPriority": [
+      "built-in presets",
+      "standard widgets",
+      "smartsvg"
+    ],
+    "smartSvgSpecification": "/smartsvg-ai-boarding-prompt.txt",
+    "homeyScriptSvgGeneration": "last-resort-explicit-user-approval"
+  },
   "master": {
     "connection": {
       "dataDriver": "simulation",
@@ -109,7 +119,7 @@
         "snap": true
       },
       "paging": {
-        "currentPage": 19,
+        "currentPage": 1,
         "currentPageOutputTopic": "local/curentPage",
         "inactivityPageEnabled": true,
         "inactivityReturnPage": 1,
@@ -159,6 +169,12 @@
       },
       "audio": {
         "topicMap": []
+      },
+      "editorChrome": {
+        "flatColor": "#0e5a75",
+        "image": {
+          "dim": 35
+        }
       },
       "dialogBox": {
         "message": "Are you sure?",
@@ -296,81 +312,155 @@
       }
     },
     "widgetDefaults": {
-      "switch": {
-        "mode": "toggle",
-        "style": "switch",
-        "buttonAlignment": "center",
-        "buttonLabelPosition": "top",
-        "labelHint": "truncated",
-        "bevel": false,
-        "scale": 1,
-        "buttonRadius": 12,
-        "buttonContentInset": 10,
+      "menu": {
+        "itemSpacing": 4,
+        "itemCornerRadius": 8,
         "icons": {
           "on": {
-            "size": 24,
-            "offsetX": 0,
-            "offsetY": 0,
-            "builtin": "ph-check-fat",
             "color": "@onAccent",
-            "hoverColor": "@text"
+            "accentColor": "@iconAccent",
+            "size": 24
           },
           "off": {
-            "color": "@icon"
+            "color": "@icon",
+            "accentColor": "@iconAccent"
           }
         },
-        "showIcon": true,
-        "backgroundColorOn": "@glow",
-        "backgroundColorOff": "@accentOff",
-        "backgroundColorHover": "@accent",
-        "thumbColor": "@thumb",
-        "labelColor": "@textMuted",
+        "itemBackgroundOn": "@glow",
+        "itemBackgroundOnOpacity": 100,
+        "itemBackgroundOff": "@accentOff",
+        "itemBackgroundOffOpacity": 100,
+        "itemBackgroundHover": "@accent",
+        "itemBackgroundHoverOpacity": 100,
+        "itemOutlineWidth": 0,
+        "itemOutlineColor": "@borderAccent",
+        "itemOutlineOpacity": 100,
+        "itemBlur": 0,
+        "itemInnerGlow": 0,
+        "itemInnerGlowColor": "@borderAccent",
+        "itemInnerGlowOpacity": 0,
+        "spacerStyle": "empty",
+        "spacerAmount": 5,
+        "spacerColor": "@border",
+        "itemColorOff": "@textMuted",
         "typography": {
-          "buttonLabelOutside": {
+          "item": {
             "fontSize": 12,
-            "textAlign": "center",
-            "textTransform": "uppercase",
+            "textAlign": "left",
+            "textTransform": "none",
             "bold": false,
             "italic": false,
-            "color": "@text",
+            "color": "@surfaceAlt",
             "colorOff": "@textMuted",
             "opacity": 100,
             "offsetX": 0,
             "offsetY": 0
-          },
-          "buttonLabelInside": {
-            "fontSize": 12,
-            "textAlign": "center",
-            "textTransform": "capitalize",
-            "bold": false,
-            "italic": false,
-            "color": "@onAccent",
-            "colorOff": "@thumb",
-            "opacity": 100,
-            "offsetX": 0,
-            "offsetY": 0
           }
         },
-        "enableGlow": true,
-        "glowColor": "@glow",
-        "glowRadius": 40,
-        "outlineWidth": 0,
-        "outlineColor": "@borderAccent",
-        "backgroundOpacity": 100,
-        "outlineOpacity": 100,
-        "buttonBlur": 0,
-        "buttonInnerGlow": 0,
-        "buttonInnerGlowColor": "@borderAccent",
-        "buttonInnerGlowOpacity": 0,
-        "thumbOutlineWidth": 0,
-        "thumbOutlineColor": "@accent",
-        "thumbOutlineOpacity": 100,
-        "thumbInnerGlow": 0,
-        "thumbInnerGlowColor": "@accent",
-        "thumbInnerGlowOpacity": 0
+        "labelHint": "truncated"
       },
-      "defaultSwitchIconOnFilled": true,
-      "defaultSwitchIconOffFilled": true,
+      "clock": {
+        "tickColor": "@controlOff",
+        "numberColor": "@textMuted",
+        "hourColor": "@text",
+        "minuteColor": "@onSurface",
+        "secondColor": "@glow",
+        "showTicks": true,
+        "showNumbers": true,
+        "sweep": "smooth",
+        "capSize": 12,
+        "backCapSize": 18,
+        "offset": 0,
+        "numberDistance": 70,
+        "handWidthHour": 8,
+        "handLengthHour": 55,
+        "handWidthMinute": 5,
+        "handLengthMinute": 85,
+        "handWidthSecond": 2,
+        "handLengthSecond": 90,
+        "useSystemTime": true,
+        "timezone": "UTC",
+        "displayMode": "analog",
+        "use12Hour": false,
+        "flipUpperColor": "@accentSoft",
+        "flipLowerColor": "@accent",
+        "flipCardRadius": 12,
+        "flipSeparator": 6,
+        "flipShowLabels": true,
+        "flipShowSeconds": true,
+        "textShowDate": true,
+        "textDateSeg0": "weekday",
+        "textDateSeg1": "day",
+        "textDateSeg2": "monthName",
+        "textDateSeg3": "yearLong",
+        "textDateSeg4": "none",
+        "textDateSeparator": "",
+        "textDateLinebreak": true,
+        "textShowTime": true,
+        "textShowHour": true,
+        "textShowMinute": true,
+        "textShowSecond": true,
+        "textSeparator": ":",
+        "textBlinkSeparator": false,
+        "typography": {
+          "analogNumbers": {
+            "fontSize": 20,
+            "fontFamily": "'Inter', sans-serif",
+            "color": "@textMuted",
+            "textTransform": "none",
+            "bold": true,
+            "italic": false
+          },
+          "flipNumbers": {
+            "fontSize": 28,
+            "fontFamily": "",
+            "color": "@onAccent",
+            "bold": true,
+            "italic": false
+          },
+          "flipLabel": {
+            "fontSize": 10,
+            "fontFamily": "",
+            "color": "@textMuted",
+            "textTransform": "none",
+            "bold": false,
+            "italic": false,
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "flipAmPm": {
+            "fontSize": 12,
+            "fontFamily": "",
+            "color": "@onAccent",
+            "textAlign": "center",
+            "textTransform": "none",
+            "bold": true,
+            "italic": false,
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "timeDate": {
+            "color": "@textMuted"
+          }
+        }
+      },
+      "defaultClockTimeDateFs": 16,
+      "defaultClockTimeDateFont": "",
+      "defaultClockTimeDateAlign": "center",
+      "defaultClockTimeDateCase": "none",
+      "defaultClockTimeDateBold": false,
+      "defaultClockTimeDateItalic": false,
+      "defaultClockTextWeekPrefix": "",
+      "defaultClockFlipLabelHour": "",
+      "defaultClockFlipLabelMinute": "",
+      "defaultClockFlipLabelSecond": "",
+      "image": {
+        "fitContainer": true,
+        "proportional": true,
+        "scale": 100,
+        "opacity": 100,
+        "fallbackUrl": "images/brokenlink.png"
+      },
       "text": {
         "textWrap": true,
         "linkTarget": "markdown",
@@ -508,200 +598,72 @@
       "textMdCodeOpacity": 100,
       "textMdCodeOffX": 0,
       "textMdCodeOffY": 0,
-      "menu": {
-        "itemSpacing": 4,
-        "itemCornerRadius": 8,
+      "switch": {
+        "mode": "toggle",
+        "style": "switch",
+        "buttonAlignment": "center",
+        "buttonLabelPosition": "top",
+        "labelHint": "truncated",
+        "bevel": false,
+        "scale": 1,
+        "buttonRadius": 12,
+        "buttonContentInset": 10,
         "icons": {
           "on": {
+            "size": 24,
+            "offsetX": 0,
+            "offsetY": 0,
+            "builtin": "ph-check-fat",
             "color": "@onAccent",
-            "accentColor": "@iconAccent",
-            "size": 24
+            "hoverColor": "@text"
           },
           "off": {
-            "color": "@icon",
-            "accentColor": "@iconAccent"
+            "color": "@icon"
           }
         },
-        "itemBackgroundOn": "@glow",
-        "itemBackgroundOnOpacity": 100,
-        "itemBackgroundOff": "@accentOff",
-        "itemBackgroundOffOpacity": 100,
-        "itemBackgroundHover": "@accent",
-        "itemBackgroundHoverOpacity": 100,
-        "itemOutlineWidth": 0,
-        "itemOutlineColor": "@borderAccent",
-        "itemOutlineOpacity": 100,
-        "itemBlur": 0,
-        "itemInnerGlow": 0,
-        "itemInnerGlowColor": "@borderAccent",
-        "itemInnerGlowOpacity": 0,
-        "spacerStyle": "empty",
-        "spacerAmount": 5,
-        "spacerColor": "@border",
-        "itemColorOff": "@textMuted",
+        "showIcon": true,
+        "backgroundColorOn": "@glow",
+        "backgroundColorOff": "@accentOff",
+        "backgroundColorHover": "@accent",
+        "thumbColor": "@thumb",
+        "labelColor": "@textMuted",
         "typography": {
-          "item": {
+          "buttonLabelOutside": {
             "fontSize": 12,
-            "textAlign": "left",
-            "textTransform": "none",
+            "textAlign": "center",
+            "textTransform": "uppercase",
             "bold": false,
             "italic": false,
-            "color": "@surfaceAlt",
+            "color": "@text",
             "colorOff": "@textMuted",
             "opacity": 100,
             "offsetX": 0,
             "offsetY": 0
-          }
-        },
-        "labelHint": "truncated"
-      },
-      "gauge": {
-        "startColor": "@accent",
-        "endColor": "@accentSecondary",
-        "trackColor": "@border",
-        "valueColor": "@text",
-        "unitColor": "@textMuted",
-        "icons": {
-          "on": {
-            "color": "@icon",
-            "source": "phosphor",
-            "builtin": "ph-thermometer-simple",
-            "weight": "fill",
-            "customUrl": "",
-            "tintImage": false,
-            "size": 80,
-            "offsetX": 0,
-            "offsetY": 0
-          }
-        },
-        "barGlow": true,
-        "barThickness": 12,
-        "trackThickness": 16,
-        "barType": "round",
-        "layoutRound": "bottom",
-        "layoutHorizontal": "right",
-        "abbreviateLargeValues": false,
-        "keepTrailingZeros": false,
-        "customDisplayRange": false,
-        "displayMin": 0,
-        "displayMax": 100,
-        "displayDecimalPlaces": 1,
-        "displayKeepTrailingZeros": false,
-        "solidBarColor": false,
-        "roundGap": -25,
-        "horizontalGap": 16,
-        "trackOutlineWidth": 0,
-        "trackOutlineColor": "@accent",
-        "trackOpacity": 100,
-        "trackOutlineOpacity": 100,
-        "trackBlur": 0,
-        "trackInnerGlow": 0,
-        "trackInnerGlowColor": "@accent",
-        "trackInnerGlowOpacity": 0,
-        "barOpacity": 100,
-        "barOutlineWidth": 0,
-        "barOutlineColor": "@thumb",
-        "barOutlineOpacity": 100,
-        "barInnerGlow": 0,
-        "barInnerGlowColor": "@thumb",
-        "barInnerGlowOpacity": 0,
-        "sizeOffset": 0,
-        "showIcon": true,
-        "typography": {
-          "caption": {
+          },
+          "buttonLabelInside": {
             "fontSize": 12,
-            "color": "@textMuted",
-            "textTransform": "uppercase",
-            "bold": false,
-            "italic": false,
-            "opacity": 100,
-            "offsetX": 0,
-            "offsetY": 0
-          },
-          "value": {
-            "fontFamily": "",
-            "fontSize": 48,
-            "color": "@text",
-            "bold": true,
-            "italic": false,
-            "opacity": 100,
-            "offsetX": 0,
-            "offsetY": 0
-          },
-          "unit": {
-            "fontSize": 20,
-            "color": "@textMuted",
-            "bold": false,
-            "italic": false,
-            "opacity": 100
-          },
-          "axis": {
-            "fontSize": 11,
-            "color": "@textMuted",
-            "bold": false,
-            "italic": false,
-            "opacity": 100
-          }
-        },
-        "captionAlignRound": "center",
-        "captionAlignHorizontal": "left"
-      },
-      "slider": {
-        "trackColor": "@border",
-        "fillColor": "@accent",
-        "thumbColor": "@thumb",
-        "valueColor": "@text",
-        "trackThickness": 36,
-        "fillThickness": 24,
-        "thumbSize": 29,
-        "thumbShadow": true,
-        "showValue": true,
-        "valueLocation": "middle",
-        "labelLocation": "top",
-        "typography": {
-          "value": {
-            "offsetX": 0,
-            "offsetY": 0,
-            "fontSize": 10,
             "textAlign": "center",
-            "fontFamily": "'Inter', sans-serif",
-            "bold": false
-          },
-          "caption": {
-            "offsetX": 0,
-            "offsetY": 0
-          },
-          "unit": {
-            "fontSize": 20,
-            "color": "@textMuted",
+            "textTransform": "capitalize",
             "bold": false,
             "italic": false,
-            "opacity": 100
+            "color": "@onAccent",
+            "colorOff": "@thumb",
+            "opacity": 100,
+            "offsetX": 0,
+            "offsetY": 0
           }
         },
-        "vertical": false,
-        "allowDecimals": false,
-        "stepSize": 0.1,
-        "customDisplayRange": false,
-        "displayMin": 0,
-        "displayMax": 100,
-        "displayDecimalPlaces": 1,
-        "displayKeepTrailingZeros": false,
-        "trackOutlineWidth": 0,
-        "trackOutlineColor": "@accent",
-        "trackOpacity": 100,
-        "trackOutlineOpacity": 100,
-        "trackBlur": 0,
-        "trackInnerGlow": 0,
-        "trackInnerGlowColor": "@accent",
-        "trackInnerGlowOpacity": 0,
-        "fillOpacity": 100,
-        "fillOutlineWidth": 0,
-        "fillOutlineColor": "@thumb",
-        "fillOutlineOpacity": 100,
-        "fillInnerGlow": 0,
-        "fillInnerGlowColor": "@thumb",
-        "fillInnerGlowOpacity": 0,
+        "enableGlow": true,
+        "glowColor": "@glow",
+        "glowRadius": 40,
+        "outlineWidth": 0,
+        "outlineColor": "@borderAccent",
+        "backgroundOpacity": 100,
+        "outlineOpacity": 100,
+        "buttonBlur": 0,
+        "buttonInnerGlow": 0,
+        "buttonInnerGlowColor": "@borderAccent",
+        "buttonInnerGlowOpacity": 0,
         "thumbOutlineWidth": 0,
         "thumbOutlineColor": "@accent",
         "thumbOutlineOpacity": 100,
@@ -709,200 +671,8 @@
         "thumbInnerGlowColor": "@accent",
         "thumbInnerGlowOpacity": 0
       },
-      "icon": {
-        "icons": {
-          "on": {
-            "color": "@danger",
-            "source": "phosphor",
-            "builtin": "",
-            "weight": "fill",
-            "customUrl": "",
-            "tintImage": false,
-            "accentColor": "@iconAccent"
-          },
-          "off": {
-            "color": "@icon",
-            "source": "phosphor",
-            "builtin": "ph-warning",
-            "weight": "fill",
-            "customUrl": "",
-            "tintImage": false,
-            "accentColor": "@iconAccent"
-          }
-        },
-        "filled": true,
-        "animSpeed": 1,
-        "blink": false,
-        "glowOnActive": true,
-        "size": 80,
-        "typography": {
-          "caption": {
-            "fontFamily": null,
-            "fontSize": null,
-            "textAlign": null,
-            "textTransform": null,
-            "bold": null,
-            "color": null,
-            "offsetX": null,
-            "offsetY": null
-          }
-        }
-      },
-      "battery": {
-        "goodColor": "@success",
-        "lowColor": "@danger",
-        "borderColor": "@controlOff",
-        "emptyColor": "@borderAccent",
-        "vertical": false,
-        "segments": 0,
-        "lowThreshold": 20,
-        "outlineWidth": 4,
-        "innerPadding": 4,
-        "terminalSize": 10
-      },
-      "arrow": {
-        "mainColor": "@accentSecondary",
-        "flowColor": "@success",
-        "reverseFlowColor": "@danger",
-        "glowColor": "@accentSoft",
-        "thickness": 10,
-        "headSize": 30,
-        "lineRadius": 5,
-        "headRound": 4,
-        "bendRadius": 15,
-        "customPoints": [],
-        "animationEnabled": true,
-        "animationSpeed": 2,
-        "animationReverse": false,
-        "flowWidth": 0,
-        "gradientWidth": 100,
-        "glowWidth": 15,
-        "glowOpacity": 50
-      },
-      "list": {
-        "showIcons": true,
-        "showTimestamp": false,
-        "maxLines": 10,
-        "rawMode": false,
-        "iconSize": 20,
-        "iconColor": "@icon",
-        "iconGap": 12,
-        "textColor": "@onSurface",
-        "fontSize": 14,
-        "gap": 4,
-        "textWrap": false,
-        "lineHeight": 1.5,
-        "textTransform": "none",
-        "fontFamily": "'Inter', sans-serif",
-        "bold": false,
-        "timeSize": 12,
-        "timeColor": "@warning",
-        "timeFormat": "HH:mm",
-        "time24h": true,
-        "dateFormat": "none"
-      },
-      "image": {
-        "fitContainer": true,
-        "proportional": true,
-        "scale": 100,
-        "opacity": 100,
-        "fallbackUrl": "images/brokenlink.png"
-      },
-      "clock": {
-        "tickColor": "@controlOff",
-        "numberColor": "@textMuted",
-        "hourColor": "@text",
-        "minuteColor": "@onSurface",
-        "secondColor": "@glow",
-        "showTicks": true,
-        "showNumbers": true,
-        "sweep": "smooth",
-        "capSize": 12,
-        "backCapSize": 18,
-        "offset": 0,
-        "numberDistance": 70,
-        "handWidthHour": 8,
-        "handLengthHour": 55,
-        "handWidthMinute": 5,
-        "handLengthMinute": 85,
-        "handWidthSecond": 2,
-        "handLengthSecond": 90,
-        "useSystemTime": true,
-        "timezone": "UTC",
-        "displayMode": "analog",
-        "use12Hour": false,
-        "flipUpperColor": "@accentSoft",
-        "flipLowerColor": "@accent",
-        "flipCardRadius": 12,
-        "flipSeparator": 6,
-        "flipShowLabels": true,
-        "flipShowSeconds": true,
-        "textShowDate": true,
-        "textDateSeg0": "weekday",
-        "textDateSeg1": "day",
-        "textDateSeg2": "monthName",
-        "textDateSeg3": "yearLong",
-        "textDateSeg4": "none",
-        "textDateSeparator": "",
-        "textDateLinebreak": true,
-        "textShowTime": true,
-        "textShowHour": true,
-        "textShowMinute": true,
-        "textShowSecond": true,
-        "textSeparator": ":",
-        "textBlinkSeparator": false,
-        "typography": {
-          "analogNumbers": {
-            "fontSize": 20,
-            "fontFamily": "'Inter', sans-serif",
-            "color": "@textMuted",
-            "textTransform": "none",
-            "bold": true,
-            "italic": false
-          },
-          "flipNumbers": {
-            "fontSize": 28,
-            "fontFamily": "",
-            "color": "@onAccent",
-            "bold": true,
-            "italic": false
-          },
-          "flipLabel": {
-            "fontSize": 10,
-            "fontFamily": "",
-            "color": "@textMuted",
-            "textTransform": "none",
-            "bold": false,
-            "italic": false,
-            "offsetX": 0,
-            "offsetY": 0
-          },
-          "flipAmPm": {
-            "fontSize": 12,
-            "fontFamily": "",
-            "color": "@onAccent",
-            "textAlign": "center",
-            "textTransform": "none",
-            "bold": true,
-            "italic": false,
-            "offsetX": 0,
-            "offsetY": 0
-          },
-          "timeDate": {
-            "color": "@textMuted"
-          }
-        }
-      },
-      "defaultClockTimeDateFs": 16,
-      "defaultClockTimeDateFont": "",
-      "defaultClockTimeDateAlign": "center",
-      "defaultClockTimeDateCase": "none",
-      "defaultClockTimeDateBold": false,
-      "defaultClockTimeDateItalic": false,
-      "defaultClockTextWeekPrefix": "",
-      "defaultClockFlipLabelHour": "",
-      "defaultClockFlipLabelMinute": "",
-      "defaultClockFlipLabelSecond": "",
+      "defaultSwitchIconOnFilled": true,
+      "defaultSwitchIconOffFilled": true,
       "graph": {
         "chartType": "line",
         "smoothingAmount": 0,
@@ -1094,6 +864,261 @@
         "tickYThickness": 2,
         "tickYColor": "@accentSoft",
         "tickYOffset": 0
+      },
+      "editbox": {
+        "backgroundColor": "@surface",
+        "backgroundOpacity": 100,
+        "borderColor": "@accentSecondary",
+        "borderWidth": 1,
+        "borderRadius": 8,
+        "enableFocusGlow": true,
+        "focusColor": "@link",
+        "typography": {
+          "inputText": {
+            "color": "@text",
+            "fontSize": 14,
+            "bold": false,
+            "textAlign": "left"
+          }
+        },
+        "placeholderColor": "@placeholder",
+        "textPadding": 8
+      },
+      "slider": {
+        "trackColor": "@border",
+        "fillColor": "@accent",
+        "thumbColor": "@thumb",
+        "valueColor": "@text",
+        "trackThickness": 36,
+        "fillThickness": 24,
+        "thumbSize": 29,
+        "thumbShadow": true,
+        "showValue": true,
+        "valueLocation": "middle",
+        "labelLocation": "top",
+        "typography": {
+          "value": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "fontSize": 10,
+            "textAlign": "center",
+            "fontFamily": "'Inter', sans-serif",
+            "bold": false
+          },
+          "caption": {
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "unit": {
+            "fontSize": 20,
+            "color": "@textMuted",
+            "bold": false,
+            "italic": false,
+            "opacity": 100
+          }
+        },
+        "vertical": false,
+        "allowDecimals": false,
+        "stepSize": 0.1,
+        "customDisplayRange": false,
+        "displayMin": 0,
+        "displayMax": 100,
+        "displayDecimalPlaces": 1,
+        "displayKeepTrailingZeros": false,
+        "trackOutlineWidth": 0,
+        "trackOutlineColor": "@accent",
+        "trackOpacity": 100,
+        "trackOutlineOpacity": 100,
+        "trackBlur": 0,
+        "trackInnerGlow": 0,
+        "trackInnerGlowColor": "@accent",
+        "trackInnerGlowOpacity": 0,
+        "fillOpacity": 100,
+        "fillOutlineWidth": 0,
+        "fillOutlineColor": "@thumb",
+        "fillOutlineOpacity": 100,
+        "fillInnerGlow": 0,
+        "fillInnerGlowColor": "@thumb",
+        "fillInnerGlowOpacity": 0,
+        "thumbOutlineWidth": 0,
+        "thumbOutlineColor": "@accent",
+        "thumbOutlineOpacity": 100,
+        "thumbInnerGlow": 0,
+        "thumbInnerGlowColor": "@accent",
+        "thumbInnerGlowOpacity": 0
+      },
+      "label": {
+        "widthAuto": true,
+        "heightAuto": true,
+        "typography": {
+          "widgetLabel": {
+            "fontFamily": "",
+            "fontSize": 12,
+            "textAlign": "left",
+            "textTransform": "none",
+            "bold": false,
+            "italic": false,
+            "color": "@onSurface",
+            "opacity": 100,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        }
+      },
+      "gauge": {
+        "startColor": "@accent",
+        "endColor": "@accentSecondary",
+        "trackColor": "@border",
+        "valueColor": "@text",
+        "unitColor": "@textMuted",
+        "icons": {
+          "on": {
+            "color": "@icon",
+            "source": "phosphor",
+            "builtin": "ph-thermometer-simple",
+            "weight": "fill",
+            "customUrl": "",
+            "tintImage": false,
+            "size": 80,
+            "offsetX": 0,
+            "offsetY": 0
+          }
+        },
+        "barGlow": true,
+        "barThickness": 12,
+        "trackThickness": 16,
+        "barType": "round",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalGap": 8,
+        "verticalCaptionAlign": "center",
+        "abbreviateLargeValues": false,
+        "keepTrailingZeros": false,
+        "customDisplayRange": false,
+        "displayMin": 0,
+        "displayMax": 100,
+        "displayDecimalPlaces": 1,
+        "displayKeepTrailingZeros": false,
+        "solidBarColor": false,
+        "roundGap": -25,
+        "horizontalGap": 16,
+        "trackOutlineWidth": 0,
+        "trackOutlineColor": "@accent",
+        "trackOpacity": 100,
+        "trackOutlineOpacity": 100,
+        "trackBlur": 0,
+        "trackInnerGlow": 0,
+        "trackInnerGlowColor": "@accent",
+        "trackInnerGlowOpacity": 0,
+        "barOpacity": 100,
+        "barOutlineWidth": 0,
+        "barOutlineColor": "@thumb",
+        "barOutlineOpacity": 100,
+        "barInnerGlow": 0,
+        "barInnerGlowColor": "@thumb",
+        "barInnerGlowOpacity": 0,
+        "sizeOffset": 0,
+        "showIcon": true,
+        "typography": {
+          "caption": {
+            "fontSize": 12,
+            "color": "@textMuted",
+            "textTransform": "uppercase",
+            "bold": false,
+            "italic": false,
+            "opacity": 100,
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "value": {
+            "fontFamily": "",
+            "fontSize": 48,
+            "color": "@text",
+            "bold": true,
+            "italic": false,
+            "opacity": 100,
+            "offsetX": 0,
+            "offsetY": 0
+          },
+          "unit": {
+            "fontSize": 20,
+            "color": "@textMuted",
+            "bold": false,
+            "italic": false,
+            "opacity": 100
+          },
+          "axis": {
+            "fontSize": 11,
+            "color": "@textMuted",
+            "bold": false,
+            "italic": false,
+            "opacity": 100
+          }
+        },
+        "captionAlignRound": "center",
+        "captionAlignHorizontal": "left"
+      },
+      "battery": {
+        "goodColor": "@success",
+        "lowColor": "@danger",
+        "borderColor": "@controlOff",
+        "emptyColor": "@borderAccent",
+        "vertical": false,
+        "segments": 0,
+        "lowThreshold": 20,
+        "outlineWidth": 4,
+        "innerPadding": 4,
+        "terminalSize": 10
+      },
+      "arrow": {
+        "mainColor": "@accentSecondary",
+        "flowColor": "@success",
+        "reverseFlowColor": "@danger",
+        "glowColor": "@accentSoft",
+        "thickness": 10,
+        "headSize": 30,
+        "lineRadius": 5,
+        "headRound": 4,
+        "bendRadius": 15,
+        "customPoints": [],
+        "animationEnabled": true,
+        "animationSpeed": 2,
+        "animationReverse": false,
+        "flowWidth": 0,
+        "gradientWidth": 100,
+        "glowWidth": 15,
+        "glowOpacity": 50
+      },
+      "list": {
+        "showIcons": true,
+        "showTimestamp": false,
+        "maxLines": 10,
+        "rawMode": false,
+        "iconSize": 20,
+        "iconColor": "@icon",
+        "iconGap": 12,
+        "textColor": "@onSurface",
+        "fontSize": 14,
+        "gap": 4,
+        "textWrap": false,
+        "lineHeight": 1.5,
+        "textTransform": "none",
+        "fontFamily": "'Inter', sans-serif",
+        "bold": false,
+        "timeSize": 12,
+        "timeColor": "@warning",
+        "timeFormat": "HH:mm",
+        "time24h": true,
+        "dateFormat": "none"
       },
       "lightgrid": {
         "presets": [
@@ -1293,41 +1318,72 @@
           }
         }
       },
-      "editbox": {
-        "backgroundColor": "@surface",
-        "backgroundOpacity": 100,
-        "borderColor": "@accentSecondary",
-        "borderWidth": 1,
-        "borderRadius": 8,
-        "enableFocusGlow": true,
-        "focusColor": "@link",
-        "typography": {
-          "inputText": {
-            "color": "@text",
-            "fontSize": 14,
-            "bold": false,
-            "textAlign": "left"
+      "icon": {
+        "icons": {
+          "on": {
+            "color": "@danger",
+            "source": "phosphor",
+            "builtin": "",
+            "weight": "fill",
+            "customUrl": "",
+            "tintImage": false,
+            "accentColor": "@iconAccent"
+          },
+          "off": {
+            "color": "@icon",
+            "source": "phosphor",
+            "builtin": "ph-warning",
+            "weight": "fill",
+            "customUrl": "",
+            "tintImage": false,
+            "accentColor": "@iconAccent"
           }
         },
-        "placeholderColor": "@placeholder",
-        "textPadding": 8
-      },
-      "label": {
-        "widthAuto": true,
-        "heightAuto": true,
+        "filled": true,
+        "animSpeed": 1,
+        "blink": false,
+        "glowOnActive": true,
+        "size": 80,
         "typography": {
-          "widgetLabel": {
-            "fontFamily": "",
-            "fontSize": 12,
-            "textAlign": "left",
-            "textTransform": "none",
-            "bold": false,
-            "italic": false,
-            "color": "@onSurface",
-            "opacity": 100,
-            "offsetX": 0,
-            "offsetY": 0
+          "caption": {
+            "fontFamily": null,
+            "fontSize": null,
+            "textAlign": null,
+            "textTransform": null,
+            "bold": null,
+            "color": null,
+            "offsetX": null,
+            "offsetY": null
           }
+        }
+      },
+      "smartsvg": {
+        "design": {
+          "panelBg": "@surface",
+          "panelOpacity": 100,
+          "panelRadius": null,
+          "panelBorder": null,
+          "panelBorderWidth": null,
+          "panelBorderOpacity": null,
+          "insetBg": "@surfaceAlt",
+          "insetOpacity": 100,
+          "insetRadius": null,
+          "dividerColor": "@border",
+          "dividerWidth": 1,
+          "dividerOpacity": 60,
+          "buttonRadius": null,
+          "buttonBg": "@surfaceHover",
+          "buttonActiveBg": "@accent",
+          "buttonInactiveBg": "@controlOff",
+          "buttonText": "@text",
+          "buttonActiveText": "@onAccent",
+          "buttonBorder": null,
+          "buttonBorderWidth": null,
+          "buttonBorderOpacity": null,
+          "buttonDisabledOpacity": 40,
+          "iconStrokeWidth": 2,
+          "iconLinecap": "round",
+          "iconLinejoin": "round"
         }
       },
       "defaultDeactivatedColor": "@controlOff",
@@ -1335,27 +1391,6 @@
     }
   },
   "globalBindings": {},
-  "pages": {
-    "1": { "name": "Reactor" },
-    "2": { "name": "Camera" },
-    "3": { "name": "Dialogs" },
-    "4": { "name": "Showcase" },
-    "5": { "name": "Switches & Buttons" },
-    "6": { "name": "Smart Gauges" },
-    "7": { "name": "Live Graphs" },
-    "8": { "name": "Precision Sliders" },
-    "9": { "name": "Energy Flow" },
-    "10": { "name": "Logs & Lists" },
-    "11": { "name": "Rich Typography" },
-    "12": { "name": "Calendars" },
-    "13": { "name": "Icons & Images" },
-    "14": { "name": "Timekeeping" },
-    "15": { "name": "Battery Monitoring" },
-    "16": { "name": "Advanced Layouts" },
-    "17": { "name": "Menus" },
-    "18": { "name": "Text Formulas" },
-    "19": { "name": "Mission Control" }
-  },
   "widgets": {
     "start_btn": {
       "type": "switch",
@@ -2386,7 +2421,8 @@
             "tintImage": false,
             "offsetY": 0
           }
-        }
+        },
+        "gaugeValueTransition": "count"
       },
       "bindings": {
         "value": "sim/rod1"
@@ -2430,7 +2466,8 @@
             "tintImage": false,
             "offsetY": 0
           }
-        }
+        },
+        "gaugeValueTransition": "count"
       },
       "bindings": {
         "value": "sim/voltage"
@@ -4284,7 +4321,8 @@
             "radius": 20
           }
         },
-        "buttonLabelPosition": "inside_bottom"
+        "buttonLabelPosition": "inside_bottom",
+        "state": false
       },
       "bindings": {}
     },
@@ -4325,7 +4363,8 @@
             "radius": 20
           }
         },
-        "buttonLabelPosition": "inside_bottom"
+        "buttonLabelPosition": "inside_bottom",
+        "state": false
       },
       "bindings": {}
     },
@@ -4485,7 +4524,8 @@
             "tintImage": false,
             "offsetY": 69
           }
-        }
+        },
+        "gaugeValueTransition": "count"
       },
       "bindings": {
         "value": "sim/rod1"
@@ -4527,7 +4567,8 @@
           "on": {
             "offsetY": 0
           }
-        }
+        },
+        "gaugeValueTransition": "count"
       },
       "bindings": {
         "value": "sim/humidity"
@@ -7813,10 +7854,10 @@
     "text_0838": {
       "type": "text",
       "overrides": {
-        "x": 550,
-        "y": 405,
-        "width": 605,
-        "height": 400,
+        "x": 840,
+        "y": 400,
+        "width": 320,
+        "height": 390,
         "page": 6,
         "text": "# :ph-gauge: Configurable Gauges\n*Advanced visualizations with smart formatting.*\n\n* :ph-chart-bar: **Axis & Baselines:** Display smart labels, tick marks, and custom starting values.\n* :ph-arrows-in: **Shorten Values:** Automatically compress large numbers (e.g., 1720 to 1.72k).\n* :ph-palette: **Dynamic Gradients:** Transition smoothly across Start, Middle, and End colors.\n* :ph-layout: **Flexible Layouts:** Position gauges relative to text with independent offsets.\n* :ph-activity: **Simulation:** Driven entirely by the internal simulation driver.\n\n> :ph-lightbulb: **Tip:** Experiment with Size Adjustment under Appearance or Offsets to position everything perfectly.\n",
         "metaName": "Text - Smart Gauges 0838",
@@ -9808,6 +9849,233 @@
         "text": "### :ph-sparkle|22|@success: Halley's Comet Perihelion\n[color @textMuted]July 28, 2061 · Closest approach to the Sun[/color]\n**Remaining:** {{countdown(\"2061-07-28\",\"compact\")}} ({{countdown(\"2061-07-28\",\"years\")}} years)"
       },
       "bindings": {}
+    },
+    "gauge_5039839": {
+      "type": "gauge",
+      "overrides": {
+        "x": 550,
+        "y": 400,
+        "width": 130,
+        "height": 390,
+        "page": 6,
+        "value": 120,
+        "label": "UV Index",
+        "unit": "mW/m²",
+        "typography": {
+          "value": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "fontSize": 29
+          },
+          "unit": {
+            "fontSize": 15
+          }
+        },
+        "barType": "vertical",
+        "iconSize": 52,
+        "trackOutlineWidth": 2,
+        "barThickness": 12,
+        "trackThickness": 24,
+        "metaName": "Gauge - Radiation (Copy)",
+        "gapRound": -25,
+        "icons": {
+          "on": {
+            "builtin": "ph-sun",
+            "source": "phosphor",
+            "weight": "fill",
+            "customUrl": "",
+            "tintImage": false,
+            "offsetY": 0,
+            "offsetX": 0
+          }
+        },
+        "gaugeValueTransition": "count",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
+        "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "bottom",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
+        "gaugeSizeOffset": 0,
+        "showLabels": false,
+        "showTickMarks": false,
+        "rotateLabels": false,
+        "labelCount": 5,
+        "labelOffset": 0,
+        "showIcon": true,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
+        "decimalPlaces": 0
+      },
+      "bindings": {
+        "value": "sim/rod1"
+      }
+    },
+    "gauge_8676936": {
+      "type": "gauge",
+      "overrides": {
+        "x": 690,
+        "y": 400,
+        "width": 140,
+        "height": 390,
+        "page": 6,
+        "value": 120,
+        "label": "Social Score",
+        "unit": "%",
+        "typography": {
+          "value": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "fontSize": 34
+          },
+          "unit": {
+            "fontSize": 15
+          }
+        },
+        "barType": "vertical",
+        "iconSize": 52,
+        "trackOutlineWidth": 2,
+        "barThickness": 12,
+        "trackThickness": 24,
+        "metaName": "Gauge - Radiation (Copy) (Copy)",
+        "gapRound": -25,
+        "icons": {
+          "on": {
+            "builtin": "ph-wechat-logo",
+            "source": "phosphor",
+            "weight": "fill",
+            "customUrl": "",
+            "tintImage": false,
+            "offsetY": 0,
+            "offsetX": 0
+          }
+        },
+        "gaugeValueTransition": "count",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
+        "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "top",
+        "verticalAxisPosition": "left",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
+        "gaugeSizeOffset": 0,
+        "showLabels": true,
+        "showTickMarks": true,
+        "rotateLabels": false,
+        "labelCount": 5,
+        "labelOffset": 0,
+        "showIcon": true,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
+        "decimalPlaces": 0
+      },
+      "bindings": {
+        "value": "sim/cpu_load"
+      }
+    }
+  },
+  "pages": {
+    "1": {
+      "name": "Reactor"
+    },
+    "2": {
+      "name": "Camera"
+    },
+    "3": {
+      "name": "Dialogs"
+    },
+    "4": {
+      "name": "Showcase"
+    },
+    "5": {
+      "name": "Switches & Buttons"
+    },
+    "6": {
+      "name": "Smart Gauges"
+    },
+    "7": {
+      "name": "Live Graphs"
+    },
+    "8": {
+      "name": "Precision Sliders"
+    },
+    "9": {
+      "name": "Energy Flow"
+    },
+    "10": {
+      "name": "Logs & Lists"
+    },
+    "11": {
+      "name": "Rich Typography"
+    },
+    "12": {
+      "name": "Calendars"
+    },
+    "13": {
+      "name": "Icons & Images"
+    },
+    "14": {
+      "name": "Timekeeping"
+    },
+    "15": {
+      "name": "Battery Monitoring"
+    },
+    "16": {
+      "name": "Advanced Layouts"
+    },
+    "17": {
+      "name": "Menus"
+    },
+    "18": {
+      "name": "Text Formulas"
+    },
+    "19": {
+      "name": "Mission Control"
     }
   },
   "groups": {

@@ -5868,7 +5868,16 @@ const Editor = {
         if (!widget || Dashboard.selectedIds[0] !== Editor.currentId ||
             event.target.closest('.widget-wrapper') !== widget.elements?.wrapper ||
             event.target.closest('.resize-handle, .widget-edit-label, button, a, input, textarea, select, [contenteditable]')) return;
-        const primary = document.querySelector('#widget-editor-actions:not([hidden]) .primary:enabled');
+        const host = document.querySelector('#widget-editor-actions:not([hidden])');
+        if (!host) return;
+        const label = host.querySelector('textarea:enabled');
+        if (label) {
+            event.preventDefault();
+            label.focus();
+            label.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        const primary = host.querySelector('button.primary:enabled, button.widget-image-picker:enabled');
         if (primary) {
             event.preventDefault();
             primary.click();
@@ -5880,7 +5889,112 @@ const Editor = {
         const host = document.getElementById('widget-editor-actions');
         if (!host) return;
         const fields = this.fieldRegistry;
-        const primary = fields.openSvgStudio || fields.text;
+        const widget = Dashboard.widgets[this.currentId];
+        const type = this._tooltipWidgetTypeFromInstance(widget);
+        if (type === 'image' && fields.url?.inputEl && !fields.url.isBound) {
+            const source = fields.url.inputEl;
+            const url = document.createElement('input');
+            url.type = 'text';
+            url.className = 'control-input requires-unlocked';
+            url.setAttribute('aria-label', 'Image URL');
+            url.placeholder = 'Image URL';
+            url.dataset.editorTooltip = 'image.url';
+            url.value = source.value;
+            url.addEventListener('change', () => {
+                if (!url.isConnected || Dashboard.widgets[this.currentId] !== widget) return;
+                source.value = url.value;
+                source.dispatchEvent(new Event('change'));
+            });
+            source.addEventListener('change', () => { url.value = source.value; });
+            host.appendChild(url);
+            if (this.isImageGalleryAvailable()) {
+                const picker = this.createImageGalleryPickerButton(url);
+                picker.classList.add('widget-image-picker', 'requires-unlocked');
+                picker.setAttribute('aria-label', 'Open Image Gallery');
+                picker.dataset.editorTooltip = 'widgetImageGallery';
+                host.appendChild(picker);
+            }
+            const syncSource = () => {
+                host.hidden = this.currentValuesSnapshot.sourceType === 'svg' || !!Dashboard.selectedGroupId;
+            };
+            fields.sourceType?.inputEl?.addEventListener('change', syncSource);
+            syncSource();
+            return;
+        }
+        if (type === 'clock' && fields.displayMode?.inputEl && !fields.displayMode.isBound) {
+            const field = fields.displayMode;
+            const source = field.inputEl;
+            const select = this.createCustomSelect(field.fieldDef.options, source.value);
+            select.classList.add('requires-unlocked');
+            select.dataset.editorTooltip = 'clock.displayMode';
+            const title = document.createElement('span');
+            title.className = 'control-label';
+            title.textContent = 'Type';
+            title.id = 'widget-clock-type';
+            select.querySelector('button').setAttribute('aria-labelledby', title.id);
+            select.addEventListener('change', () => {
+                source.value = select.value;
+                source.dispatchEvent(new Event('change'));
+            });
+            source.addEventListener('change', () => { select.value = source.value; });
+            host.append(title, select);
+            host.hidden = false;
+            return;
+        }
+        if (type === 'icon' && fields.iconOff?.actionButton &&
+            widget.bindings?.icons?.off?.source === undefined) {
+            const field = fields.iconOff;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-tool primary requires-unlocked';
+            button.dataset.editorTooltip = 'chooseWidgetIcon';
+            const glyph = document.createElement('i');
+            button.append(glyph, ' Choose Icon');
+            const syncIcon = () => {
+                glyph.className = this.currentValuesSnapshot.iconSourceOff === 'custom'
+                    ? 'ph-bold ph-image' : field.actionButton.querySelector('i').className;
+            };
+            field.syncQuickIcon = syncIcon;
+            fields.iconSourceOff?.inputEl?.addEventListener('change', syncIcon);
+            syncIcon();
+            button.onclick = () => {
+                if (this.currentValuesSnapshot.iconSourceOff !== 'custom') {
+                    field.actionButton.click();
+                    return;
+                }
+                // Switch from an image only after a choice. Keep the active icon and custom URL.
+                Dashboard.openIconBrowser(field.inputEl.value || 'ph-star', icon => {
+                    if (Dashboard.widgets[this.currentId] !== widget || !button.isConnected || button.disabled) return;
+                    const patch = this.buildWidgetIconsNestedPatch(widget, field.fieldDef.iconsNested, icon);
+                    patch.icons.off.source = 'phosphor';
+                    Dashboard.updateWidget(widget.id, patch);
+                    this.loadWidget(widget.id);
+                });
+            };
+            host.appendChild(button);
+            host.hidden = false;
+            return;
+        }
+        const source = fields.text?.inputEl;
+        if (source?.tagName === 'TEXTAREA' && type === 'label') {
+            const label = document.createElement('textarea');
+            label.className = 'control-input requires-unlocked';
+            label.rows = 1;
+            label.setAttribute('aria-label', 'Label text');
+            label.dataset.editorTooltip = 'label.text';
+            label.value = source.value;
+            label.addEventListener('input', () => {
+                source.value = label.value;
+                source.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            source.addEventListener('input', () => {
+                if (label.value !== source.value) label.value = source.value;
+            });
+            host.appendChild(label);
+            host.hidden = false;
+            return;
+        }
+        const primary = fields.openSvgStudio || fields.menuItems || fields.lightsData || fields.series || fields.text;
         if (!primary?.actionButton) return;
         const add = (field, isPrimary) => {
             const source = field?.actionButton;
@@ -5889,7 +6003,7 @@ const Editor = {
             button.className = 'btn-tool' + (isPrimary ? ' primary' : '');
             if (field === fields.openSvgStudio) button.dataset.editorTooltip = 'smartsvg.openSvgStudio';
             if (field !== fields.svgInstructions) button.classList.add('requires-unlocked');
-            button.onclick = () => source.click();
+            button.onclick = () => field.actionButton.click();
             host.appendChild(button);
         };
         add(primary, true);
@@ -5928,7 +6042,8 @@ const Editor = {
 
         const actions = document.getElementById('widget-editor-actions');
         if (actions && actions.childElementCount) {
-            actions.hidden = !hasSelection || this.currentId === 'MULTIPLE' || !!Dashboard.selectedGroupId;
+            actions.hidden = !hasSelection || this.currentId === 'MULTIPLE' || !!Dashboard.selectedGroupId ||
+                (this.fieldRegistry?.url?.fieldDef.imagePicker && this.currentValuesSnapshot?.sourceType === 'svg');
             for (const button of actions.children) {
                 button.disabled = hasLocked && button.classList.contains('requires-unlocked');
             }
@@ -10778,6 +10893,7 @@ const Editor = {
                         : (currentBindings && currentBindings[f.key] !== undefined)
                 );
 
+                if (isBound) this.fieldRegistry[fKey].isBound = true;
                 if (isSet && !isBound) w.classList.add('field-is-set');
 
                 const headerRow = document.createElement('div');
@@ -11727,6 +11843,7 @@ const Editor = {
                         const syncBtnIcon = (vals) => {
                             const nextClass = iconPhClassFromValues(inp.value, vals);
                             if (btnIcon.className !== nextClass) btnIcon.className = nextClass;
+                            this.fieldRegistry[fKey]?.syncQuickIcon?.();
                         };
 
                         inp.addEventListener('change', (e) => {
@@ -11740,6 +11857,7 @@ const Editor = {
                         });
                         btn.onclick = () => {
                             Dashboard.openIconBrowser(inp.value || 'ph-star', (newIcon) => {
+                                if (!inp.isConnected) return;
                                 inp.value = newIcon;
                                 syncBtnIcon();
                                 inp.dispatchEvent(new Event('change'));
@@ -11752,6 +11870,7 @@ const Editor = {
                         const iconInputReg = f.key ? this.fieldRegistry[f.key] : null;
                         if (iconInputReg) {
                             iconInputReg.inputEl = inp;
+                            if (f.key === 'iconOff') iconInputReg.actionButton = btn;
                             // The preview glyph renders in the weight selected by the sibling Style field.
                             if (weightKey) iconInputReg.syncDynamicContent = (vals) => syncBtnIcon(vals);
                         }
@@ -12433,12 +12552,18 @@ const Editor = {
                             pickBtn.type = 'button';
                             pickBtn.className = 'btn-tool w-full justify-center py-2';
                             pickBtn.innerHTML = '<i class="ph-bold ph-lightbulb"></i> Pick Live Lights';
+                            pickBtn.dataset.editorTooltip = 'pickWidgetLights';
+                            this.fieldRegistry[fKey].actionButton = pickBtn;
                             pickBtn.onclick = () => {
+                                const targetId = this.currentId;
                                 ensureLightGridPicker().then(() => {
+                                    if (!pickBtn.isConnected || this.currentId !== targetId) return;
                                     if (typeof LightGridPicker === 'undefined' || typeof LightGridPicker.open !== 'function') return;
                                     LightGridPicker.open({
                                         devices: arr,
-                                        onApply: (arrBefore) => commitLightList(arrBefore)
+                                        onApply: (arrBefore) => {
+                                            if (this.currentId === targetId) commitLightList(arrBefore);
+                                        }
                                     });
                                 }).catch((err) => {
                                     console.error('[Editor] Live Lights picker failed to open:', err);
@@ -13127,13 +13252,18 @@ const Editor = {
                             pickBtn.type = 'button';
                             pickBtn.className = 'btn-tool w-full justify-center py-2';
                             pickBtn.innerHTML = '<i class="ph-bold ph-chart-line"></i> Pick Live Values';
+                            pickBtn.dataset.editorTooltip = 'pickWidgetGraphs';
+                            this.fieldRegistry[fKey].actionButton = pickBtn;
                             pickBtn.onclick = () => {
+                                const targetId = this.currentId;
                                 ensureGraphDataPicker().then(() => {
+                                    if (!pickBtn.isConnected || this.currentId !== targetId) return;
                                     if (typeof GraphDataPicker === 'undefined' || typeof GraphDataPicker.open !== 'function') return;
                                     GraphDataPicker.open({
-                                        widgetId: this.currentId,
+                                        widgetId: targetId,
                                         series: arr,
                                         onApply: () => {
+                                            if (this.currentId !== targetId) return;
                                             const wdg = Dashboard.widgets[this.currentId];
                                             if (wdg && wdg.overrides && Array.isArray(wdg.overrides.series)) {
                                                 arr = wdg.overrides.series;
@@ -13328,6 +13458,8 @@ const Editor = {
                             batchBtn.type = 'button';
                             batchBtn.className = 'btn-tool w-full justify-center py-2';
                             batchBtn.innerHTML = '<i class="ph-bold ph-link"></i> Batch Add Weblinks';
+                            batchBtn.dataset.editorTooltip = 'batchAddWeblinks';
+                            this.fieldRegistry[fKey].actionButton = batchBtn;
                             batchBtn.onclick = () => {
                                 this.openBatchWeblinksDialog(arr, saveValue, renderList, f);
                             };

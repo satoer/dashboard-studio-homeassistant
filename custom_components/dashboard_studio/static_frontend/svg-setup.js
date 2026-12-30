@@ -186,7 +186,32 @@
         });
     }
 
-    function apply(bp, widget, name, replace, only) {
+    // Only the confirmation dialog can opt into writes. Imports, list setup and
+    // programmatic input updates never enable a new output on their own.
+    function commandPlan(bp, widget, name, rows, replace) {
+        const o = widget.overrides;
+        const current = String(o.svgSharedTopic || '').trim();
+        const base = typeof bp.commandEvent === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(bp.commandEvent)
+            ? bp.commandEvent : '';
+        const suggested = base ? eventPath([base, slug(name)].filter(Boolean).join('-')) : '';
+        const managed = !!current && current === state(widget).commandTopic;
+        const topic = current && !managed ? current : suggested || current;
+        const prefix = String(o.svgSharedPrefix ?? bp.commandPrefix ?? '');
+        const timers = SvgTimers.slots(bp, o).flatMap(({ p, key, d, input }) => {
+            const row = rows.find(r => r.key === key);
+            if (!input || !row || (row.custom && !replace) || !FormulaEngine.hasCountdown(row.formula) ||
+                o[p + 'shared'] === false || o[p + 'topic']) return [];
+            const command = o[p + 'command'] ?? d.sharedCommand ?? d.id;
+            if (typeof command !== 'string' || !command.trim()) return [];
+            const enabled = o[p + 'enabled'];
+            return [{ key: p + 'enabled', label: d.label || d.id, value: prefix + command,
+                checked: enabled === true || (enabled == null && !!suggested && !o.svgSetup && !current) }];
+        });
+        if (!base && !timers.length && !bp.commandPrefix) return null;
+        return { topic, suggested, current, prefix, timers };
+    }
+
+    function apply(bp, widget, name, replace, only, selection) {
         const problem = W.reviewSetup(bp, name).issues[0];
         if (problem) throw Error(problem.text);
         const planRows = plan(bp, widget, name);
@@ -211,6 +236,14 @@
         }
         overrides.svgSetup = { instance: name.trim(), applied };
         if (automatic.size) overrides.svgSetup.automatic = [...automatic];
+        if (selection && !only) {
+            if (selection.invalid) throw Error('Review the shared output topic.');
+            overrides.svgSharedTopic = selection.topic;
+            for (const [key, checked] of selection.timers) overrides[key] = checked;
+            if (selection.managed && selection.topic) overrides.svgSetup.commandTopic = selection.topic;
+        } else if (state(widget).commandTopic) {
+            overrides.svgSetup.commandTopic = state(widget).commandTopic;
+        }
         Dashboard.beginHistoryAction('Connect SmartSVG Topics');
         try {
             Dashboard.updateWidget(widget.id, overrides, true);
@@ -289,7 +322,7 @@
         issueText.setAttribute('role', 'status');
         button(d.footer, 'Cancel', () => d.close());
         const commit = button(d.footer, 'Connect Topics', () => {
-            apply(bp, widget, instance, replace.checked, only);
+            apply(bp, widget, instance, replace.checked, only, selection);
             d.close();
             if (done) done();
         }, 'Apply the reviewed connections', true);
@@ -322,6 +355,55 @@
             topicReadout(paths, display(r.topic));
             formulaPreview(paths, r.formula, r.custom && !replacing ? 'Proposed Binding Formula' : undefined);
         }
+        const timerChoices = new Map();
+        let selection, editedTopic;
+        function reviewCommands(rows) {
+            selection = null;
+            if (only) return;
+            const plan = commandPlan(bp, widget, instance, rows, replace.checked);
+            if (!plan) return;
+            const block = section(plan.timers.length ? 'Shared Output & Timers' : 'Shared Output', 'ph-lightning');
+            const line = el(block, 'div', '', 'ss-review-row');
+            el(line, 'span', 'Shared Output Topic', 'ss-review-field');
+            const input = field(line, 'input', 'Shared Output Topic', editedTopic ?? plan.topic);
+            input.className = 'control-input';
+            input.placeholder = '/event/your-command';
+            const hint = el(block, 'small', '', 'ss-command-hint');
+            const options = plan.timers.map(timer => {
+                const label = el(block, 'label', '', 'ss-review-row ss-timer-row');
+                const toggle = el(label, 'span', '', 'ss-check-row ds-checkbox-row');
+                const box = field(toggle, 'input', 'Enable ' + timer.label);
+                box.type = 'checkbox';
+                box.className = 'ds-checkbox';
+                box.checked = timerChoices.get(timer.key) ?? timer.checked;
+                toggle.append(' Enable ' + timer.label);
+                el(label, 'code', timer.value);
+                box.onchange = () => { timerChoices.set(timer.key, box.checked); update(); };
+                return { box, timer };
+            });
+            function update() {
+                const topic = input.value.trim();
+                const event = topic.replace(/^(?:homey|homeassistant)?\/event\//, '');
+                const root = HomeyTopicAlias.eventRoot();
+                const invalid = !!topic && (/[+#\0]/.test(topic) || (root && (!event || event.startsWith('timer/') ||
+                    (topic.includes('/') && topic === event))) || rows.some(r => display(r.topic) === display(root && !topic.includes('/') ? eventPath(topic) : topic)));
+                const missing = !topic && options.some(({ box }) => box.checked);
+                hint.classList.toggle('ss-error', !!invalid || missing);
+                const flow = root === HomeyTopicAlias.EVENTS && bp.setup.code?.some(c => c.format === 'homey-homeyscript');
+                hint.textContent = invalid ? 'Choose a separate command topic, such as /event/player.' :
+                    missing ? 'Enter a shared output topic or uncheck the timers.' :
+                    !topic ? 'Leave blank for incoming data only.' :
+                    (plan.prefix ? 'Command prefix ' + plan.prefix + '. ' : '') +
+                    (flow ? 'Homey Flow · Dashboard Studio event triggered → Event Name “' + event +
+                        '”. Pass Value (String) to the HomeyScript Argument field.' :
+                        'Shared controls send commands here. Individual outputs stay unchanged.');
+                selection = { topic, managed: topic === plan.suggested && (!plan.current || plan.current === state(widget).commandTopic),
+                    timers: options.map(({ timer, box }) => [timer.key, box.checked]), invalid: invalid || missing };
+                commit.disabled = !valid || !!issueText.textContent || !!selection.invalid;
+            }
+            input.oninput = () => { editedTopic = input.value; update(); };
+            update();
+        }
         function refresh() {
             const rows = plan(bp, widget, instance).filter(c => !only || !c.repeater || c.repeater === only);
             const shared = rows.filter(r => !r.generated);
@@ -334,6 +416,7 @@
             label.hidden = !custom;
             editor?._cleanupSubtreeDropdowns(list);
             list.replaceChildren();
+            reviewCommands(shared);
             if (shared.length) {
                 const block = section('Shared Connections', 'ph-link');
                 for (const r of shared) connection(block, r, r.label);
@@ -352,8 +435,8 @@
                 const block = section('Update Status', 'ph-arrows-clockwise');
                 connection(block, marker, 'Topic');
             }
-            commit.textContent = lists.size ? 'Connect Topics' : count ? 'Connect ' + count + (count === 1 ? ' Topic' : ' Topics') : 'Save Prefix';
-            commit.disabled = !valid || !!issue || (!lists.size && !count && instance === (state(widget).instance || ''));
+            commit.textContent = selection || lists.size ? 'Connect Topics' : count ? 'Connect ' + count + (count === 1 ? ' Topic' : ' Topics') : 'Save Prefix';
+            commit.disabled = !valid || !!issue || !!selection?.invalid || (!selection && !lists.size && !count && instance === (state(widget).instance || ''));
         }
         replace.onchange = refresh;
         prefixControl(host, bp, widget, initial, (name, prefix, ok) => { instance = name; valid = ok; refresh(); });
@@ -508,7 +591,7 @@
         }
         const chapter = (title, open) => el(details(parent, title, open), 'div', '', 'ss-author-body');
         function issueSlot(host, key) {
-            const message = el(host, 'small', '', 'ss-error');
+            const message = el(host, 'div', '', 'ss-error');
             message.dataset.setupIssue = key;
             message.hidden = true;
             return message;
@@ -542,6 +625,7 @@
         batch.onchange = () => save();
         const table = el(topics, 'div');
         const controls = row(topics);
+        const otherErrors = el(parent, 'div', '', 'ss-error');
         const status = el(parent, 'small');
         const privacy = el(parent, 'div');
         const show = button(parent, 'Preview Instructions', () => open(bp), 'See the instructions and code as your users will see them');
@@ -593,10 +677,12 @@
                 const key = slot.dataset.setupIssue;
                 placed.add(key);
                 const local = review.issues.filter(i => i.field === key);
-                slot.textContent = local.map(i => i.kind === 'missing-prefix' && repair && !repair.hidden
-                    ? 'This script uses a fixed topic name. Two copies of the widget could overwrite each other’s readings.'
-                    : i.text).join('\n');
-                slot.hidden = !slot.textContent;
+                slot.hidden = !local.length;
+                slot.replaceChildren();
+                if (local.length) slot.appendChild(studio._issuePanel(local.map(i =>
+                    i.kind === 'missing-prefix' && repair && !repair.hidden
+                        ? { ...i, text: 'This script uses a fixed topic name. Two copies of the widget could overwrite each other’s readings.' }
+                        : i), 'docs'));
             }
             const picker = scripts.querySelector('select');
             if (blocks.length && picker) {
@@ -607,10 +693,14 @@
                     placed.add(key);
                 });
             }
-            const text = [...review.issues.filter(i => !placed.has(i.field)).map(i => i.text), ...review.notes];
+            const rest = review.issues.filter(i => !placed.has(i.field));
+            otherErrors.hidden = !rest.length;
+            otherErrors.replaceChildren();
+            if (rest.length) otherErrors.appendChild(studio._issuePanel(rest, 'docs'));
+            const text = [...review.notes];
             if (!issues.length && rows.length) text.unshift(rows.length + ' valid connection' + (rows.length === 1 ? '' : 's'));
             status.textContent = text.join('\n');
-            status.classList.toggle('ss-error', review.issues.some(i => !placed.has(i.field)));
+            status.hidden = !text.length;
             show.disabled = !bp.setup || !!issues.length;
             samples.forEach(({sample, c}) => {
                 const group = groups[c.repeater];
@@ -827,5 +917,5 @@
         button(d.footer, 'Close', () => d.close());
     }
 
-    global.SvgSetup = { open, render, connect, author, plan, apply, updated };
+    global.SvgSetup = { open, render, connect, author, plan, commandPlan, apply, updated };
 })(window);

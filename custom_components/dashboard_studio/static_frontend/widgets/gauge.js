@@ -1,6 +1,6 @@
 class GaugeWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
+        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "3.0.7", date: "2026-12-27" };
     }
 
     static _firstColor() {
@@ -94,10 +94,13 @@ class GaugeWidget extends BaseWidget {
     }
 
     /**
-     * Horizontal bar fill. Baseline maps middle → start/end across the full track,
+     * Linear bar fill. Baseline maps middle → start/end across the full track,
      * not only across the drawn segment.
      */
     static _barFillCss(c, spec) {
+        const vertical = c && c.barType === 'vertical';
+        const forward = vertical ? '0deg' : '90deg';
+        const backward = vertical ? '180deg' : '270deg';
         const op = c && c.barOpacity;
         const paint = function (raw) {
             const hex = GaugeWidget._paintColor(raw);
@@ -113,13 +116,13 @@ class GaugeWidget extends BaseWidget {
             if (spec.goingForward) {
                 const fullRange = Math.max(0.001, 1 - spec.baselinePct);
                 const stop = (fullRange / Math.max(0.001, spec.valuePct - spec.baselinePct) * 100).toFixed(2);
-                return 'linear-gradient(90deg, ' + midR + ' 0%, ' + endR + ' ' + stop + '%)';
+                return 'linear-gradient(' + forward + ', ' + midR + ' 0%, ' + endR + ' ' + stop + '%)';
             }
             const fullRangeBack = Math.max(0.001, spec.baselinePct);
             const stopBack = (fullRangeBack / Math.max(0.001, spec.baselinePct - spec.valuePct) * 100).toFixed(2);
-            return 'linear-gradient(270deg, ' + midR + ' 0%, ' + endR + ' ' + stopBack + '%)';
+            return 'linear-gradient(' + backward + ', ' + midR + ' 0%, ' + endR + ' ' + stopBack + '%)';
         }
-        return 'linear-gradient(90deg, ' + paint(c.col0) + ', '
+        return 'linear-gradient(' + forward + ', ' + paint(c.col0) + ', '
             + paint(c.colMid) + ' 50%, ' + paint(c.col100) + ')';
     }
 
@@ -438,7 +441,15 @@ class GaugeWidget extends BaseWidget {
      * the measured content height. Never shorter than Min Widget Height.
      */
     measureResponsiveIntrinsicHeight() {
-        const barType = GaugeWidget.gaugeBarType(this.config || {});
+        const c = this.config || {};
+        const barType = GaugeWidget.gaugeBarType(c);
+        if (barType === 'vertical') {
+            const icon = c.showIcon ? c.iconSize + c.gap : 0;
+            const label = c.label ? c.gaugeCaptionFs * 1.3 + c.gap : 0;
+            const text = Math.max(c.gaugeValueFs, c.gaugeUnitFs);
+            return Math.max(BaseWidget.responsiveAspectCellHeight(this, 1.6),
+                Math.ceil(icon + label + text + c.gap + 112));
+        }
         if (barType !== 'round') return 0;
         return BaseWidget.responsiveAspectCellHeight(this, 1.33);
     }
@@ -461,11 +472,93 @@ class GaugeWidget extends BaseWidget {
         return GaugeWidget.gaugeBarType(values) === 'none';
     }
 
-    static gaugeStyleIsHorizontal(values) {
-        return GaugeWidget.gaugeBarType(values) === 'horizontal';
+    static usesCustomHorizontal(v) {
+        return GaugeWidget.gaugeBarType(v) === 'horizontal' &&
+            (v.horizontalLayoutMode || v.defaultGaugeHorizontalLayoutMode) === 'custom';
     }
 
-    /** Round-only vs horizontal/none (shared gap, text position, caption alignment). */
+    static horizontalLayoutFields(master) {
+        const positions = GaugeWidget.LAYOUT_POSITION_OPTIONS;
+        const mode = [{ value: 'default', text: 'Default' }, { value: 'custom', text: 'Custom' }];
+        return [
+            ['LayoutMode', 'Horizontal Layout', mode],
+            ['IconPosition', 'Icon Position', positions],
+            ['ValuePosition', 'Value Position', positions],
+            ['LabelPosition', 'Label Position', positions.concat([
+                { value: 'aboveValue', text: 'Above Value' },
+                { value: 'besideValue', text: 'Beside Value' }
+            ])],
+            ['AxisPosition', 'Axis Position', positions.filter(o => o.value === 'top' || o.value === 'bottom')]
+        ].map(([suffix, label, options]) => {
+            const defaultKey = 'defaultGaugeHorizontal' + suffix;
+            const field = {
+                type: 'select', label, options, cols: 6,
+                key: master ? defaultKey : 'horizontal' + suffix,
+                dependsOn: master ? ['defaultGaugeType'] : ['barType', 'defaultGaugeType'],
+                visibleWhen: v => GaugeWidget.gaugeBarType(v) === 'horizontal'
+            };
+            if (suffix !== 'LayoutMode') {
+                field.dependsOn.push('defaultGaugeHorizontalLayoutMode');
+                if (!master) field.dependsOn.push('horizontalLayoutMode');
+                field.visibleWhen = GaugeWidget.usesCustomHorizontal;
+            }
+            if (!master) field.defaultKey = defaultKey;
+            return field;
+        });
+    }
+
+    static verticalLayoutFields(master) {
+        const positions = [{ value: 'top', text: 'Top' }, { value: 'bottom', text: 'Bottom' }];
+        const sides = [{ value: 'left', text: 'Left' }, { value: 'right', text: 'Right' }];
+        return [
+            ['IconPosition', 'Icon Position', positions],
+            ['ValuePosition', 'Value Position', positions],
+            ['LabelPosition', 'Label Position', positions],
+            ['AxisPosition', 'Axis Position', sides],
+            ['Gap', 'Vertical Gap']
+        ].map(([suffix, label, options]) => {
+            const defaultKey = 'defaultGaugeVertical' + suffix;
+            const field = {
+                key: master ? defaultKey : 'vertical' + suffix, label, cols: options ? 6 : 12,
+                type: options ? 'select' : 'number',
+                dependsOn: master ? ['defaultGaugeType'] : ['barType', 'defaultGaugeType'],
+                visibleWhen: v => GaugeWidget.gaugeBarType(v) === 'vertical'
+            };
+            if (options) field.options = options;
+            else field.min = 0;
+            if (!master) field.defaultKey = defaultKey;
+            return field;
+        });
+    }
+
+    // Arc presets deliberately move captions and icons into the dial. Keep those
+    // adjustments out of the independent layouts while retaining them on a style switch.
+    static withLayoutOffsets(group, role) {
+        const icon = role === 'Icon';
+        for (const axis of ['X', 'Y']) {
+            const key = icon ? 'iconSlotOffset' + axis + 'On' : 'gauge' + role + 'Off' + axis;
+            const index = group.fields.findIndex(f => f.key === key);
+            if (index < 0) continue;
+            const field = group.fields[index];
+            const vertical = {
+                key: 'vertical' + role + 'Offset' + axis, type: 'number', label: field.label,
+                cols: field.cols, defaultKey: 'defaultGauge' + role + 'Off' + axis, gridColStart: field.gridColStart
+            };
+            GaugeWidget.attachGaugeBarTypeVariantVisibility(field, 'standard');
+            field.dependsOn.push('horizontalLayoutMode', 'defaultGaugeHorizontalLayoutMode');
+            GaugeWidget.attachGaugeBarTypeVariantVisibility(vertical, 'vertical');
+            const horizontal = {
+                key: 'horizontal' + role + 'Offset' + axis, type: 'number', label: field.label,
+                cols: field.cols, defaultKey: vertical.defaultKey, gridColStart: field.gridColStart,
+                dependsOn: ['barType', 'defaultGaugeType', 'horizontalLayoutMode', 'defaultGaugeHorizontalLayoutMode'],
+                visibleWhen: GaugeWidget.usesCustomHorizontal
+            };
+            group.fields.splice(index + 1, 0, vertical, horizontal);
+        }
+        return group;
+    }
+
+    /** Horizontal and None share gap, text position and caption alignment. */
     static gaugeStyleUsesHorizontalVariant(values) {
         const t = GaugeWidget.gaugeBarType(values);
         return t === 'horizontal' || t === 'none';
@@ -488,10 +581,11 @@ class GaugeWidget extends BaseWidget {
         ];
     }
 
-    /** Resolved text position for current bar style (round vs horizontal). */
+    /** Vertical uses independent positions instead of a single text block. */
     static resolveGaugeLayout(c) {
         if (!c || typeof c !== 'object') return 'bottom';
         const barType = GaugeWidget.gaugeBarType(c);
+        if (barType === 'vertical') return 'bottom';
         const legacy = c.layout != null ? c.layout : c.defaultGaugeLayout;
         if (GaugeWidget.gaugeStyleUsesHorizontalVariant({ barType })) {
             return __nullish(c.layoutHorizontal, __nullish(c.layoutHoriz, __nullish(c.defaultGaugeHorizontalLayout, __nullish(legacy, 'right'))));
@@ -503,6 +597,7 @@ class GaugeWidget extends BaseWidget {
         if (!c || typeof c !== 'object') return 'center';
         M = M || (typeof MASTER_SETTINGS !== 'undefined' ? MASTER_SETTINGS : {});
         const barType = GaugeWidget.gaugeBarType(c);
+        if (barType === 'vertical') return c.verticalCaptionAlign || c.defaultGaugeVerticalCaptionAlign || 'center';
         const fromNested = c.typography && c.typography.caption && c.typography.caption.textAlign != null
             ? c.typography.caption.textAlign
             : undefined;
@@ -513,26 +608,16 @@ class GaugeWidget extends BaseWidget {
         return __nullish(c.gaugeCaptionAlignRound, __nullish(c.defaultGaugeCaptionAlignRound, __nullish(legacy, 'center')));
     }
 
-    static injectStyleSpecificAlignIntoTypographyGroup(group, roundKey, horizKey, roundDefaultKey, horizDefaultKey) {
+    static injectStyleSpecificAlignIntoTypographyGroup(group, isMaster) {
         if (!group || !Array.isArray(group.fields)) return group;
-        const alignRound = {
-            key: roundKey,
-            type: 'select',
-            label: 'Alignment',
-            options: GaugeWidget.CAPTION_ALIGN_OPTIONS,
-            cols: 4,
-            defaultKey: roundDefaultKey
+        const align = (variant, key, defaultKey) => {
+            const field = {
+                key: isMaster ? defaultKey : key, type: 'select', label: 'Alignment',
+                options: GaugeWidget.CAPTION_ALIGN_OPTIONS, cols: 4, defaultKey
+            };
+            GaugeWidget.attachGaugeBarTypeVariantVisibility(field, variant);
+            return field;
         };
-        const alignHoriz = {
-            key: horizKey,
-            type: 'select',
-            label: 'Alignment',
-            options: GaugeWidget.CAPTION_ALIGN_OPTIONS,
-            cols: 4,
-            defaultKey: horizDefaultKey
-        };
-        GaugeWidget.attachGaugeBarTypeVariantVisibility(alignRound, 'round');
-        GaugeWidget.attachGaugeBarTypeVariantVisibility(alignHoriz, 'horizontal');
         let insertAt = 2;
         for (let i = 0; i < group.fields.length; i++) {
             if (group.fields[i].key && String(group.fields[i].key).endsWith('Fs')) {
@@ -540,7 +625,11 @@ class GaugeWidget extends BaseWidget {
                 break;
             }
         }
-        group.fields.splice(insertAt, 0, alignRound, alignHoriz);
+        group.fields.splice(insertAt, 0,
+            align('round', 'gaugeCaptionAlignRound', 'defaultGaugeCaptionAlignRound'),
+            align('horizontal', 'gaugeCaptionAlignHoriz', 'defaultGaugeCaptionAlignHoriz'),
+            align('vertical', 'verticalCaptionAlign', 'defaultGaugeVerticalCaptionAlign')
+        );
         return group;
     }
 
@@ -560,13 +649,7 @@ class GaugeWidget extends BaseWidget {
             offXDefaultKey: isMaster ? 'defaultGaugeCaptionOffX' : 'defaultGaugeCaptionOffX',
             offYDefaultKey: isMaster ? 'defaultGaugeCaptionOffY' : 'defaultGaugeCaptionOffY'
         });
-        return GaugeWidget.injectStyleSpecificAlignIntoTypographyGroup(
-            group,
-            isMaster ? 'defaultGaugeCaptionAlignRound' : 'gaugeCaptionAlignRound',
-            isMaster ? 'defaultGaugeCaptionAlignHoriz' : 'gaugeCaptionAlignHoriz',
-            'defaultGaugeCaptionAlignRound',
-            'defaultGaugeCaptionAlignHoriz'
-        );
+        return GaugeWidget.injectStyleSpecificAlignIntoTypographyGroup(group, isMaster);
     }
 
     static attachGaugeBarTypeVariantVisibility(field, variant) {
@@ -579,9 +662,9 @@ class GaugeWidget extends BaseWidget {
         }
         const prev = field.visibleWhen;
         field.visibleWhen = function (values, isGlobal) {
-            const horizVariant = GaugeWidget.gaugeStyleUsesHorizontalVariant(values);
-            if (variant === 'horizontal' && !horizVariant) return false;
-            if (variant === 'round' && horizVariant) return false;
+            const style = GaugeWidget.gaugeBarType(values);
+            const active = style === 'none' ? 'horizontal' : style;
+            if (variant === 'standard' ? (active === 'vertical' || GaugeWidget.usesCustomHorizontal(values)) : active !== variant) return false;
             if (typeof prev === 'function') return prev(values, isGlobal);
             return true;
         };
@@ -621,6 +704,17 @@ class GaugeWidget extends BaseWidget {
             defaultGaugeType: "round",
             defaultGaugeRoundLayout: "bottom",
             defaultGaugeHorizontalLayout: "right",
+            defaultGaugeHorizontalLayoutMode: "default",
+            defaultGaugeHorizontalIconPosition: "left",
+            defaultGaugeHorizontalValuePosition: "right",
+            defaultGaugeHorizontalLabelPosition: "top",
+            defaultGaugeHorizontalAxisPosition: "bottom",
+            defaultGaugeVerticalIconPosition: "top",
+            defaultGaugeVerticalValuePosition: "bottom",
+            defaultGaugeVerticalLabelPosition: "bottom",
+            defaultGaugeVerticalAxisPosition: "right",
+            defaultGaugeVerticalGap: 8,
+            defaultGaugeVerticalCaptionAlign: "center",
             defaultGaugeAbbreviateLargeValues: false,
             defaultGaugeKeepTrailingZeros: false,
 
@@ -728,7 +822,9 @@ class GaugeWidget extends BaseWidget {
 
         return [
             { type: 'heading', label: 'Layout & Spacing', cols: 12 },
-            { key: 'defaultGaugeType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'none'], cols: 6 },
+            { key: 'defaultGaugeType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'vertical', 'none'], cols: 6 },
+            ...GaugeWidget.horizontalLayoutFields(true),
+            ...GaugeWidget.verticalLayoutFields(true),
             { key: 'defaultGaugeSizeOffset', type: 'number', label: 'Size Adjustment', cols: 6 },
             {
                 key: 'defaultGaugeRoundLayout', type: 'select', label: 'Text Position', options: GaugeWidget.LAYOUT_POSITION_OPTIONS, cols: 6,
@@ -737,8 +833,8 @@ class GaugeWidget extends BaseWidget {
             },
             {
                 key: 'defaultGaugeHorizontalLayout', type: 'select', label: 'Text Position', options: GaugeWidget.LAYOUT_POSITION_OPTIONS, cols: 6,
-                dependsOn: ['defaultGaugeType'],
-                visibleWhen: (v) => GaugeWidget.gaugeStyleUsesHorizontalVariant(v)
+                dependsOn: ['defaultGaugeType', 'defaultGaugeHorizontalLayoutMode'],
+                visibleWhen: v => GaugeWidget.gaugeStyleUsesHorizontalVariant(v) && !GaugeWidget.usesCustomHorizontal(v)
             },
             {
                 key: 'defaultGaugeRoundGap', type: 'number', label: 'Round Gap', cols: 12,
@@ -986,6 +1082,16 @@ class GaugeWidget extends BaseWidget {
         GaugeWidget.fillGaugeTypographyResolved(c, M);
 
         const barType = c.barType || c.defaultGaugeType || 'round';
+        const vertical = barType === 'vertical';
+        const customHorizontal = GaugeWidget.usesCustomHorizontal(c);
+        if (vertical || customHorizontal) {
+            const prefix = vertical ? 'vertical' : 'horizontal';
+            for (const axis of ['X', 'Y']) {
+                c['iconSlotOffset' + axis + 'On'] = BaseWidget.toFiniteNumber(__nullish(c[prefix + 'IconOffset' + axis], c['defaultGaugeIconOff' + axis]), 0);
+                c['gaugeCaptionOff' + axis] = BaseWidget.toFiniteNumber(__nullish(c[prefix + 'CaptionOffset' + axis], c['defaultGaugeCaptionOff' + axis]), 0);
+                c['gaugeValueOff' + axis] = BaseWidget.toFiniteNumber(__nullish(c[prefix + 'ValueOffset' + axis], c['defaultGaugeValueOff' + axis]), 0);
+            }
+        }
         const layout = GaugeWidget.resolveGaugeLayout(c);
         const min = BaseWidget.toFiniteNumber(c.min, 0);
         const max = BaseWidget.toFiniteNumber(c.max, 100);
@@ -1038,7 +1144,17 @@ class GaugeWidget extends BaseWidget {
             barGlow: c.barGlow !== undefined ? c.barGlow : c.gaugeBarGlow,
             showIcon: c.showIcon !== undefined && c.showIcon !== null ? c.showIcon : (c.defaultGaugeShowIcon !== false),
             iconSize: iconSize,
-            gap: GaugeWidget.gaugeStyleUsesHorizontalVariant({ barType }) ? gapHoriz : gapRound,
+            horizontalLayoutMode: c.horizontalLayoutMode || c.defaultGaugeHorizontalLayoutMode || 'default',
+            horizontalIconPosition: c.horizontalIconPosition || c.defaultGaugeHorizontalIconPosition || 'left',
+            horizontalValuePosition: c.horizontalValuePosition || c.defaultGaugeHorizontalValuePosition || 'right',
+            horizontalLabelPosition: c.horizontalLabelPosition || c.defaultGaugeHorizontalLabelPosition || 'top',
+            horizontalAxisPosition: c.horizontalAxisPosition || c.defaultGaugeHorizontalAxisPosition || 'bottom',
+            verticalIconPosition: c.verticalIconPosition || c.defaultGaugeVerticalIconPosition || 'top',
+            verticalValuePosition: c.verticalValuePosition || c.defaultGaugeVerticalValuePosition || 'bottom',
+            verticalLabelPosition: c.verticalLabelPosition || c.defaultGaugeVerticalLabelPosition || 'bottom',
+            verticalAxisPosition: c.verticalAxisPosition || c.defaultGaugeVerticalAxisPosition || 'right',
+            gap: vertical ? Math.max(0, BaseWidget.toFiniteNumber(__nullish(c.verticalGap, c.defaultGaugeVerticalGap), 8))
+                : (GaugeWidget.gaugeStyleUsesHorizontalVariant({ barType }) ? gapHoriz : gapRound),
             iconOffX: BaseWidget.toFiniteNumber(__nullish(c.iconSlotOffsetXOn, __nullish(c.iconOffX, __nullish(c.defaultGaugeIconOffX, 0))), 0),
             iconOffY: BaseWidget.toFiniteNumber(__nullish(c.iconSlotOffsetYOn, __nullish(c.iconOffY, __nullish(c.defaultGaugeIconOffY, 0))), 0),
 
@@ -1061,7 +1177,7 @@ class GaugeWidget extends BaseWidget {
             barInnerGlowOpacity: c.barInnerGlowOpacity !== undefined && c.barInnerGlowOpacity !== null ? c.barInnerGlowOpacity : (c.defaultGaugeBarInnerGlowOpacity !== undefined && c.defaultGaugeBarInnerGlowOpacity !== null ? c.defaultGaugeBarInnerGlowOpacity : 100),
 
             decimalPlaces: decimalPlaces,
-            valueAlignment: c.valueAlignment || (layout === 'left' || layout === 'right' ? 'left' : 'center'),
+            valueAlignment: vertical ? (c.verticalValueAlignment || 'center') : c.valueAlignment || (!customHorizontal && (layout === 'left' || layout === 'right') ? 'left' : 'center'),
 
             label: c.label != null ? String(c.label) : '',
             unit: c.unit != null ? String(c.unit) : '',
@@ -1077,7 +1193,7 @@ class GaugeWidget extends BaseWidget {
             rotateLabels: __nullish(c.rotateLabels, false),
             showTickMarks: __nullish(c.showTickMarks, false),
             labelCount: labelCount,
-            labelOffset: BaseWidget.toFiniteNumber(__nullish(c.labelOffset, 15), 15),
+            labelOffset: vertical ? BaseWidget.toFiniteNumber(c.verticalLabelOffset, 6) : BaseWidget.toFiniteNumber(__nullish(c.labelOffset, customHorizontal ? 4 : 15), 15),
             axisDecimals: axisDecimals,
             axisRoundingMode: c.axisRoundingMode || 'exact',
 
@@ -1131,6 +1247,7 @@ class GaugeWidget extends BaseWidget {
         BaseWidget.attachIconsNestedToIconStyleGroup(iconGroup, 'on');
         BaseWidget.attachIconAccentFieldDefaultKeys(iconGroup);
         GaugeWidget.attachGaugeIconMasterDefaultKeys(iconGroup);
+        GaugeWidget.withLayoutOffsets(iconGroup, 'Icon');
         GaugeWidget.attachGaugeIconSectionVisibility(iconGroup);
         const iconSizeField = { key: 'iconSize', type: 'number', label: 'Icon Base Size (px)', cols: 12, defaultKey: 'defaultGaugeIconSize' };
         GaugeWidget.attachGaugeIconSectionVisibility(iconSizeField);
@@ -1299,9 +1416,9 @@ class GaugeWidget extends BaseWidget {
                     [showLabelsField, showTickMarksField].forEach((f) => GaugeWidget.attachGaugeBarStyleSectionVisibility(f));
 
                     rotateLabelsField.dependsOn = ['showLabels'];
-                    GaugeWidget.attachGaugeBarStyleSectionVisibility(rotateLabelsField, (v) => v.showLabels === true);
+                    GaugeWidget.attachGaugeBarStyleSectionVisibility(rotateLabelsField, (v) => v.showLabels === true && GaugeWidget.gaugeBarType(v) === 'round');
                     labelOffsetField.dependsOn = ['showLabels'];
-                    GaugeWidget.attachGaugeBarStyleSectionVisibility(labelOffsetField, (v) => v.showLabels === true);
+                    GaugeWidget.attachGaugeBarStyleSectionVisibility(labelOffsetField, (v) => v.showLabels === true && GaugeWidget.gaugeBarType(v) !== 'vertical');
                     axisDecimalsField.dependsOn = ['showLabels'];
                     GaugeWidget.attachGaugeBarStyleSectionVisibility(axisDecimalsField, (v) => v.showLabels === true);
                     axisRoundingField.dependsOn = ['showLabels'];
@@ -1321,10 +1438,12 @@ class GaugeWidget extends BaseWidget {
                     GaugeWidget.attachGaugeBarStyleSectionVisibility(tickMarkColorField, (v) => v.showTickMarks === true);
 
                     return [
-                        { key: 'barType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'none'], cols: 6, defaultKey: 'defaultGaugeType' },
+                        { key: 'barType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'vertical', 'none'], cols: 6, defaultKey: 'defaultGaugeType' },
                         sizeOffsetField,
                         gapRoundField,
                         gapHorizField,
+                        ...GaugeWidget.horizontalLayoutFields(false),
+                        ...GaugeWidget.verticalLayoutFields(false),
                         barHeading,
                         barThicknessField,
                         barOpacityField,
@@ -1358,6 +1477,11 @@ class GaugeWidget extends BaseWidget {
                         rotateLabelsField,
                         labelCountField,
                         labelOffsetField,
+                        {
+                            key: 'verticalLabelOffset', type: 'number', label: 'Label Offset', cols: 4, default: 6,
+                            dependsOn: ['barType', 'defaultGaugeType', 'showLabels'],
+                            visibleWhen: v => v.showLabels === true && GaugeWidget.gaugeBarType(v) === 'vertical'
+                        },
                         axisDecimalsField,
                         axisRoundingField,
                         showTickMarksField,
@@ -1387,7 +1511,9 @@ class GaugeWidget extends BaseWidget {
                     };
                     const layoutHorizField = {
                         key: 'layoutHorizontal', type: 'select', label: 'Text Position', options: GaugeWidget.LAYOUT_POSITION_OPTIONS,
-                        cols: 6, defaultKey: 'defaultGaugeHorizontalLayout'
+                        cols: 6, defaultKey: 'defaultGaugeHorizontalLayout',
+                        dependsOn: ['horizontalLayoutMode', 'defaultGaugeHorizontalLayoutMode'],
+                        visibleWhen: v => !GaugeWidget.usesCustomHorizontal(v)
                     };
                     GaugeWidget.attachGaugeBarTypeVariantVisibility(layoutRoundField, 'round');
                     GaugeWidget.attachGaugeBarTypeVariantVisibility(layoutHorizField, 'horizontal');
@@ -1404,10 +1530,16 @@ class GaugeWidget extends BaseWidget {
                             { value: 'center', text: 'Center' },
                             { value: 'right', text: 'Right' }
                         ], cols: 12,
-                        dependsOn: ['layoutRound', 'layoutHorizontal', 'layoutHoriz', 'barType', 'defaultGaugeType', 'defaultGaugeRoundLayout', 'defaultGaugeHorizontalLayout']
+                        visibleWhen: v => GaugeWidget.gaugeBarType(v) !== 'vertical',
+                        dependsOn: ['layoutRound', 'layoutHorizontal', 'layoutHoriz', 'barType', 'defaultGaugeType', 'defaultGaugeRoundLayout', 'defaultGaugeHorizontalLayout', 'horizontalLayoutMode', 'defaultGaugeHorizontalLayoutMode']
                     },
-                    captionTypographyGroup,
-                    BaseWidget.getTypographySchema('gaugeValue', 'Value', {
+                    {
+                        key: 'verticalValueAlignment', type: 'select', label: 'Value Horizontal Alignment',
+                        options: GaugeWidget.CAPTION_ALIGN_OPTIONS, default: 'center', cols: 12,
+                        dependsOn: ['barType', 'defaultGaugeType'], visibleWhen: v => GaugeWidget.gaugeBarType(v) === 'vertical'
+                    },
+                    GaugeWidget.withLayoutOffsets(captionTypographyGroup, 'Caption'),
+                    GaugeWidget.withLayoutOffsets(BaseWidget.getTypographySchema('gaugeValue', 'Value', {
                         exclude: ['align', 'case'],
                         nestedTypography: { root: 'typography', role: 'value' },
                         fontDefaultKey: 'defaultGaugeValueFont',
@@ -1419,7 +1551,7 @@ class GaugeWidget extends BaseWidget {
                         opacityDefaultKey: 'defaultGaugeValueOpacity',
                         offXDefaultKey: 'defaultGaugeValueOffX',
                         offYDefaultKey: 'defaultGaugeValueOffY'
-                    }),
+                    }), 'Value'),
                     BaseWidget.getTypographySchema('gaugeUnit', 'Unit', {
                         exclude: ['align', 'case', 'offset'],
                         nestedTypography: { root: 'typography', role: 'unit' },
@@ -1465,6 +1597,12 @@ class GaugeWidget extends BaseWidget {
                             { value: 'count', text: 'Count Up or Down' },
                             { value: 'instant', text: 'Instant' }
                         ]
+                    },
+                    {
+                        key: 'gaugeWholeNumbersDuringCount', type: 'checkbox', cols: 12,
+                        label: 'Whole Numbers Only During Animation', default: false,
+                        dependsOn: ['gaugeAnimation', 'gaugeValueTransition'],
+                        visibleWhen: v => v.gaugeAnimation !== 'disabled' && v.gaugeValueTransition === 'count'
                     },
                     {
                         key: 'gaugeAnimationDuration', type: 'number', label: 'Duration (s)', cols: 12,
@@ -2042,7 +2180,7 @@ class GaugeWidget extends BaseWidget {
         const u = unit === undefined || unit === null ? '' : unit;
         const sd = abbreviatedDecimalPlaces === undefined || abbreviatedDecimalPlaces === null ? 0 : abbreviatedDecimalPlaces;
         const fixedZeros = keepTrailingZeros === true;
-        if (isNaN(val)) return { valText: "---", unitText: u };
+        if (isNaN(val)) return { valText: "---", unitText: u, fraction: "" };
         let scaledVal = val;
         let prefix = "";
         if (abbreviateLargeValues) {
@@ -2056,9 +2194,12 @@ class GaugeWidget extends BaseWidget {
             }
         }
         const activeDec = (abbreviateLargeValues && prefix) ? sd : decimalPlaces;
-        const roundedStr = scaledVal.toFixed(activeDec);
+        const roundedStr = scaledVal.toFixed(Math.min(100, activeDec));
         const valText = fixedZeros ? roundedStr : parseFloat(roundedStr);
         return {
+            // Use the rounded string so small values displayed in exponent notation
+            // still supply their actual number of decimal places to the counter.
+            fraction: (fixedZeros ? roundedStr : roundedStr.replace(/0+$/, '')).split('.')[1] || '',
             valText: valText,
             unitText: prefix + u
         };
@@ -2247,8 +2388,8 @@ class GaugeWidget extends BaseWidget {
         });
     }
 
-    // Renders axis labels and optional tick marks for the horizontal (linear) gauge style.
-    _renderLinearAxis(c, trackWidth, gaugeMin, gaugeRange) {
+    _renderLinearAxis(c, trackLength, gaugeMin, gaugeRange) {
+        const vertical = c.barType === 'vertical';
         const container = this.els.hAxis;
         if (!c.showLabels && !c.showTickMarks) {
             if (container.firstChild) container.innerHTML = '';
@@ -2261,7 +2402,10 @@ class GaugeWidget extends BaseWidget {
             return;
         }
 
-        const linearSig = this._buildAxisConfigSignature(c, String(trackWidth), gaugeMin, gaugeRange);
+        const custom = GaugeWidget.usesCustomHorizontal(c);
+        const axisEdge = c.horizontalAxisPosition === 'top' ? 'bottom' : 'top';
+        const geometry = [c.barType, c.verticalAxisPosition, custom && axisEdge, trackLength, c.displayKeepTrailingZeros].join('|');
+        const linearSig = this._buildAxisConfigSignature(c, geometry, gaugeMin, gaugeRange);
         if (this._lastLinearAxisSig === linearSig && container.firstChild) {
             return;
         }
@@ -2273,19 +2417,21 @@ class GaugeWidget extends BaseWidget {
 
         const effectiveBaseline = c.baselineMode ? c.baselineValue : gaugeMin;
         const { ticks } = DashboardMathUtils.calculateTicks(
-            gaugeMin, gaugeMin + gaugeRange, effectiveBaseline,
+            lo, hi, effectiveBaseline,
             Math.max(1, c.labelCount - 1), c.axisRoundingMode
         );
 
         // Smart/strict modes may extend ticks beyond the real gauge range; clip to physical bounds.
         const inBoundsTicks = ticks.filter(t => t.value >= lo - 1e-9 && t.value <= hi + 1e-9);
 
-        const labelPadPx = Math.max(2, Math.ceil(c.gaugeAxisFs * 1.25));
-        const innerW = Math.max(0, trackWidth - 2 * labelPadPx);
+        const labelPadPx = vertical ? 0 : Math.max(2, Math.ceil(c.gaugeAxisFs * 1.25));
+        const innerW = Math.max(0, trackLength - 2 * labelPadPx);
         const fracToAnchorPx = (value) => labelPadPx + ((value - gaugeMin) / gaugeRange) * innerW;
 
         // Collision: minimum pixel gap between label centres (uses same anchors as rendered ticks)
-        const minSpacePx = c.gaugeAxisFs * 2;
+        const minSpacePx = vertical
+            ? (c.showLabels ? Math.ceil(c.gaugeAxisFs * 1.35) : c.tickMarkThickness + 2)
+            : c.gaugeAxisFs * (custom && c.showLabels ? 2.5 : 2);
         const placedPx = [];
 
         const filtered = [];
@@ -2304,23 +2450,48 @@ class GaugeWidget extends BaseWidget {
             }
         }
 
+        const side = c.verticalAxisPosition === 'left' ? 'right' : 'left';
+        const tickSpace = c.showTickMarks ? Math.max(0, c.tickMarkLength + c.tickMarkOffset) : 0;
+        const accent = c.deactivated ? BaseWidget.getDeactivatedColorAccent(c) : '';
         filtered.forEach(t => {
-            const leftPx = `${t.px}px`;
-
+            const px = t.px + 'px';
             if (c.showTickMarks) {
                 const mark = document.createElement('div');
-                mark.style.cssText = `position:absolute;left:${leftPx};transform:translateX(-50%);width:${c.tickMarkThickness}px;height:${c.tickMarkLength}px;background:${BaseWidget.resolveCssColor(c.tickMarkColor)};bottom:calc(100% - ${c.tickMarkOffset}px);`;
+                mark.style.position = 'absolute';
+                mark.style.background = accent || BaseWidget.resolveCssColor(c.tickMarkColor);
+                mark.style.width = (vertical ? c.tickMarkLength : c.tickMarkThickness) + 'px';
+                mark.style.height = (vertical ? c.tickMarkThickness : c.tickMarkLength) + 'px';
+                if (vertical) {
+                    mark.style.bottom = px;
+                    mark.style.transform = 'translateY(50%)';
+                    mark.style[side] = 'calc(100% + ' + c.tickMarkOffset + 'px)';
+                } else {
+                    mark.style.left = px;
+                    mark.style.transform = 'translateX(-50%)';
+                    if (custom) mark.style[axisEdge] = 'calc(100% + ' + c.tickMarkOffset + 'px)';
+                    else mark.style.bottom = 'calc(100% - ' + c.tickMarkOffset + 'px)';
+                }
                 container.appendChild(mark);
             }
 
             if (c.showLabels) {
                 const lbl = document.createElement('div');
-                lbl.style.cssText = `position:absolute;left:${leftPx};transform:translateX(-50%);white-space:nowrap;top:calc(100% + ${c.labelOffset}px);`;
+                lbl.style.cssText = 'position:absolute;white-space:nowrap;';
                 lbl.textContent = this._formatAxisValue(
-                    GaugeWidget.mapGaugeDisplayValue(t.value, c),
-                    c.axisDecimals
+                    GaugeWidget.mapGaugeDisplayValue(t.value, c), c.axisDecimals
                 );
-                this.applyTypographyToElement(lbl, 'gaugeAxis', c, {});
+                this.applyTypographyToElement(lbl, 'gaugeAxis', c, { overrideCol: accent });
+                const offset = lbl.style.transform === 'none' ? '' : ' ' + lbl.style.transform;
+                if (vertical) {
+                    lbl.style.bottom = px;
+                    lbl.style[side] = 'calc(100% + ' + (tickSpace + c.labelOffset) + 'px)';
+                    lbl.style.transform = 'translateY(50%)' + offset;
+                } else {
+                    lbl.style.left = px;
+                    if (custom) lbl.style[axisEdge] = 'calc(100% + ' + (tickSpace + c.labelOffset) + 'px)';
+                    else lbl.style.top = 'calc(100% + ' + c.labelOffset + 'px)';
+                    lbl.style.transform = 'translateX(-50%)' + offset;
+                }
                 container.appendChild(lbl);
             }
         });
@@ -2580,71 +2751,51 @@ class GaugeWidget extends BaseWidget {
             this._syncRoundBarChrome(e, c);
         }
 
-        if (isHoriz) {
-            const outW = c.trackOutlineWidth || 0;
-            let inset = 0;
-            if (c.trackThickness > c.barThickness) inset = (c.trackThickness - c.barThickness) / 2;
-            const totalInset = inset + outW;
-
-            if (!hasBar) {
-                e.hProg.style.display = 'none';
-            } else {
-                e.hProg.style.display = 'block';
-            }
-
-            if (!hasBar) {
-                // nothing to update
-            } else if (c.baselineMode) {
-                const lowPct = Math.min(baselinePct, valuePct);
-                const highPct = Math.max(baselinePct, valuePct);
-                const widthPct = highPct - lowPct;
-                const gaugeRange = Math.abs(gaugeMax - gaugeMin);
-                const atBaseline = widthPct * gaugeRange < 0.001;
-                const trackDrawW = `calc(100% - ${totalInset * 2}px)`;
-                const goingForward = valuePct >= baselinePct;
-
-                if (atBaseline) {
-                    this._setStyleIfChanged(e.hProg, 'background', GaugeWidget._barFillCss(c, { atBaseline: true }));
-                    this._setStyleIfChanged(e.hProg, 'left', `calc(${totalInset}px + ${trackDrawW} * ${baselinePct} - ${c.barThickness / 2}px)`);
-                    this._setStyleIfChanged(e.hProg, 'width', `${c.barThickness}px`);
-                } else if (c.solidBarColor) {
-                    this._setStyleIfChanged(e.hProg, 'background', GaugeWidget._barFillCss(c, { solid: solidAtValue }));
-                    this._setStyleIfChanged(e.hProg, 'left', `calc(${totalInset}px + ${trackDrawW} * ${lowPct})`);
-                    this._setStyleIfChanged(e.hProg, 'width', `calc(${trackDrawW} * ${widthPct})`);
-                } else {
-                    this._setStyleIfChanged(e.hProg, 'background', GaugeWidget._barFillCss(c, {
-                        baseline: true,
-                        goingForward: goingForward,
-                        baselinePct: baselinePct,
-                        valuePct: valuePct
-                    }));
-                    this._setStyleIfChanged(e.hProg, 'left', `calc(${totalInset}px + ${trackDrawW} * ${lowPct})`);
-                    this._setStyleIfChanged(e.hProg, 'width', `calc(${trackDrawW} * ${widthPct})`);
-                }
-            } else {
-                this._setStyleIfChanged(e.hProg, 'background', c.solidBarColor
-                    ? GaugeWidget._barFillCss(c, { solid: solidAtValue })
-                    : GaugeWidget._barFillCss(c, {}));
-                this._setStyleIfChanged(e.hProg, 'left', `${totalInset}px`);
-                this._setStyleIfChanged(e.hProg, 'width', `calc((100% - ${totalInset * 2}px) * ${valuePct})`);
-            }
+        if (isHoriz || c.barType === 'vertical') {
+            this._paintLinearBar(c, valuePct, baselinePct, solidAtValue);
         }
+    }
+
+    _linearInset(c) {
+        return Math.max(0, (c.trackThickness - c.barThickness) / 2) + c.trackOutlineWidth;
+    }
+
+    _paintLinearBar(c, valuePct, baselinePct, solidAtValue) {
+        const bar = this.els.hProg;
+        const vertical = c.barType === 'vertical';
+        const inset = this._linearInset(c);
+        const start = c.baselineMode ? baselinePct : 0;
+        const span = Math.abs(valuePct - start);
+        const dot = c.baselineMode && span * Math.abs(c.max - c.min) < 0.001;
+        const length = 'calc(100% - ' + (inset * 2) + 'px)';
+        const origin = inset + 'px + ' + length + ' * ' + Math.min(start, valuePct);
+        const spec = {
+            baseline: c.baselineMode, atBaseline: dot, goingForward: valuePct >= start,
+            baselinePct, valuePct, solid: c.solidBarColor && !dot ? solidAtValue : null
+        };
+        this._setStyleIfChanged(bar, 'display', c.barThickness > 0 ? 'block' : 'none');
+        if (c.barThickness <= 0) return;
+        this._setStyleIfChanged(bar, 'background', GaugeWidget._barFillCss(c, spec));
+        this._setStyleIfChanged(bar, vertical ? 'bottom' : 'left',
+            dot ? 'calc(' + origin + ' - ' + (c.barThickness / 2) + 'px)' : 'calc(' + origin + ')');
+        this._setStyleIfChanged(bar, vertical ? 'height' : 'width',
+            dot ? c.barThickness + 'px' : 'calc(' + length + ' * ' + span + ')');
     }
 
     _updateGaugeReading(c) {
         const e = this.els;
         const displayFormat = GaugeWidget.resolveGaugeDisplayFormat(c);
         if (this._gaugeFrame == null) this._countValue = c.value;
-        const reading = c.gaugeValueTransition === 'count' ? this._countValue : c.value;
-        const displayValue = GaugeWidget.mapGaugeDisplayValue(reading, c);
-        const res = this._formatDisplayValue(
-            displayValue,
-            displayFormat.decimalPlaces,
-            c.abbreviateLargeValues,
-            c.unit,
-            c.abbreviatedDecimalPlaces,
-            displayFormat.keepTrailingZeros
+        const format = (value, places, abbreviated, zeros) => this._formatDisplayValue(
+            GaugeWidget.mapGaugeDisplayValue(value, c), places, c.abbreviateLargeValues, c.unit, abbreviated, zeros
         );
+        const target = format(c.value, displayFormat.decimalPlaces, c.abbreviatedDecimalPlaces, displayFormat.keepTrailingZeros);
+        let res = target;
+        if (this._gaugeFrame != null && c.gaugeValueTransition === 'count') {
+            const places = c.gaugeWholeNumbersDuringCount ? 0 : target.fraction.length;
+            res = format(this._countValue, places, places, true);
+            if (/^-0(\.0+)?$/.test(res.valText)) res.valText = res.valText.slice(1);
+        }
         const changed = e.val.textContent !== String(res.valText) || e.unit.textContent !== String(res.unitText);
         const entering = this._enteringGauge;
         this._enteringGauge = false;
@@ -2710,6 +2861,181 @@ class GaugeWidget extends BaseWidget {
         return true;
     }
 
+    // Only Custom changes the DOM hierarchy. Reuse the live icon, reading and
+    // track so bindings and transitions continue to address the same nodes.
+    _layoutCustomHorizontal(c) {
+        const e = this.els;
+        let slots = this._horizontalSlots;
+        if (!slots) {
+            const grid = document.createElement('div');
+            grid.style.cssText = 'display:grid;flex:none;width:100%;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;';
+            slots = this._horizontalSlots = { grid };
+            const areas = { top: '1 / 1 / 2 / 4', left: '2 / 1', center: '2 / 2', right: '2 / 3', bottom: '3 / 1 / 4 / 4' };
+            for (const side of Object.keys(areas)) {
+                const slot = document.createElement('div');
+                slot.style.cssText = 'display:flex;flex-direction:column;align-items:center;min-width:0;white-space:nowrap;grid-area:' + areas[side];
+                slots[side] = slot;
+                grid.appendChild(slot);
+            }
+            e.vis.style.display = 'none';
+            e.cnt.style.display = 'none';
+            e.lbl.style.marginBottom = '0';
+            slots.center.appendChild(e.horizBar);
+            this.elements.innerContent.appendChild(grid);
+            if (typeof ResizeObserver !== 'undefined') {
+                slots.observer = new ResizeObserver(() => {
+                    if (slots === this._horizontalSlots && this._linearAxisRaf == null) {
+                        this._fitCustomHorizontal(this._lastGaugeSmoothConfig);
+                    }
+                });
+                slots.observer.observe(this.elements.innerContent);
+                slots.observer.observe(e.reading);
+            }
+        }
+
+        const used = new Set();
+        const place = (node, side, fallback, order, visible) => {
+            if (!['top', 'left', 'right', 'bottom'].includes(side)) side = fallback;
+            if (node.parentNode !== slots[side]) slots[side].appendChild(node);
+            node.style.order = String(side === 'bottom' && node === e.lbl ? 4 : order);
+            if (visible) used.add(side);
+        };
+        const paired = c.horizontalLabelPosition === 'besideValue' || c.horizontalLabelPosition === 'aboveValue';
+        const inline = c.horizontalLabelPosition === 'besideValue' && !!c.label;
+        place(e.iconWrap, c.horizontalIconPosition, 'left', 2, c.showIcon);
+        if (paired) {
+            if (!slots.text) {
+                slots.text = document.createElement('div');
+                slots.text.style.cssText = 'display:flex;align-self:stretch;min-width:0;justify-content:space-between;';
+            }
+            place(slots.text, c.horizontalValuePosition, 'right', 3, true);
+            if (e.lbl.parentNode !== slots.text) {
+                slots.text.appendChild(e.lbl);
+                slots.text.appendChild(e.grp);
+                e.lbl.style.order = e.grp.style.order = '';
+            }
+            const reverse = c.valueAlignment === 'left' || (c.valueAlignment === 'center' && c.gaugeCaptionAlign === 'right');
+            slots.text.style.flexDirection = inline ? (reverse ? 'row-reverse' : 'row') : 'column';
+            slots.text.style.gap = inline ? Math.max(0, c.gap) + 'px' : '0.25rem';
+        } else {
+            if (slots.text) {
+                slots.text.remove();
+                slots.text = null;
+            }
+            place(e.lbl, c.horizontalLabelPosition, 'top', 1, !!c.label);
+            place(e.grp, c.horizontalValuePosition, 'right', 3, true);
+        }
+        // Paired text above or below the track shares its width. A side icon
+        // spans the entire stack, including the scale.
+        const overBar = paired && (c.horizontalValuePosition === 'top' || c.horizontalValuePosition === 'bottom');
+        slots.top.style.gridArea = overBar ? '1 / 2' : '1 / 1 / 2 / 4';
+        slots.bottom.style.gridArea = overBar ? '3 / 2' : '3 / 1 / 4 / 4';
+        slots.left.style.gridArea = overBar ? '1 / 1 / 4 / 2' : '2 / 1';
+        slots.right.style.gridArea = overBar ? '1 / 3 / 4 / 4' : '2 / 3';
+        const gap = Math.max(0, c.gap) + 'px';
+        for (const side of ['top', 'left', 'right', 'bottom']) {
+            const slot = slots[side];
+            slot.style.display = used.has(side) ? 'flex' : 'none';
+            slot.style.rowGap = gap;
+        }
+        slots.left.style.paddingRight = slots.right.style.paddingLeft = gap;
+        slots.top.style.paddingBottom = slots.bottom.style.paddingTop = gap;
+        const ticks = c.showTickMarks ? Math.max(0, c.tickMarkLength + c.tickMarkOffset) : 0;
+        const labels = c.showLabels ? Math.max(0, c.labelOffset + c.gaugeAxisFs * 1.4) : 0;
+        const space = (ticks + labels) + 'px';
+        slots.center.style.paddingTop = c.horizontalAxisPosition === 'top' ? space : '0';
+        slots.center.style.paddingBottom = c.horizontalAxisPosition === 'bottom' ? space : '0';
+    }
+
+    _fitCustomHorizontal(c) {
+        const slots = this._horizontalSlots;
+        const host = this.elements.innerContent;
+        if (!slots || !c || !host.clientWidth || !host.clientHeight) return;
+        const e = this.els;
+        const barRoom = Math.max(96, c.showLabels ? c.gaugeAxisFs * 9 : 0) + Math.max(0, -c.gaugeSizeOffset) * 2;
+        const sideWidth = slots.left.offsetWidth + slots.right.offsetWidth;
+        const pairedOverBar = slots.text && (slots.text.parentNode === slots.top || slots.text.parentNode === slots.bottom);
+        const textWidth = pairedOverBar && c.horizontalLabelPosition === 'besideValue' && c.label
+            ? e.lbl.scrollWidth + e.grp.offsetWidth + Math.max(0, c.gap)
+            : Math.max(e.grp.offsetWidth, e.lbl.scrollWidth);
+        const required = Math.max(sideWidth + barRoom, (pairedOverBar ? sideWidth : 0) + textWidth, e.iconWrap.offsetWidth);
+        const scale = Math.min(1, host.clientWidth / required, host.clientHeight / Math.max(1, slots.grid.offsetHeight));
+        slots.grid.style.width = (100 / scale) + '%';
+        slots.grid.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+        this._renderLinearAxis(c, e.hAxis.offsetWidth, c.min, c.max - c.min);
+    }
+
+    _restoreHorizontalLayout() {
+        const slots = this._horizontalSlots;
+        if (slots.observer) slots.observer.disconnect();
+        const e = this.els;
+        e.vis.appendChild(e.iconWrap);
+        e.cnt.appendChild(e.lbl);
+        e.cnt.appendChild(e.grp);
+        e.cnt.appendChild(e.horizBar);
+        e.vis.style.display = e.cnt.style.display = 'flex';
+        e.lbl.style.marginBottom = '0.25rem';
+        e.iconWrap.style.order = e.lbl.style.order = e.grp.style.order = '';
+        slots.grid.remove();
+        this._horizontalSlots = null;
+    }
+
+    _verticalPadding(c) {
+        return Math.max(0, -c.gaugeSizeOffset) + (c.showLabels ? Math.ceil(c.gaugeAxisFs * 0.65) : 0);
+    }
+
+    // Measure the stack on layout changes only. A wider live reading can then
+    // shrink independently, without changing the length of the moving bar.
+    _fitVerticalStack(c) {
+        const e = this.els;
+        const height = e.cnt.clientHeight;
+        const width = e.cnt.clientWidth;
+        if (!height || !width) return;
+        const icon = c.showIcon ? c.iconSize : 0;
+        const label = c.label ? c.gaugeCaptionFs * 1.3 : 0;
+        const text = Math.max(c.gaugeValueFs, c.gaugeUnitFs);
+        const gaps = 1 + Number(c.showIcon) + Number(!!c.label);
+        const pad = 2 * this._verticalPadding(c);
+        const available = height - pad - Math.max(28, height * 0.28);
+        const scale = Math.max(0, Math.min(1, available / Math.max(1, icon + label + text + gaps * c.gap)));
+        const gap = c.gap * scale + 'px';
+        const place = (node, position, topOrder, bottomOrder) => {
+            const top = position === 'top';
+            node.style.order = String(top ? topOrder : bottomOrder);
+            node.style.marginTop = top ? '0' : gap;
+            node.style.marginBottom = top ? gap : '0';
+        };
+        // The bar has order 0. Keep the label at the outer edge on either side.
+        place(e.lbl, c.verticalLabelPosition, -3, 3);
+        place(e.iconWrap, c.verticalIconPosition, -2, 1);
+        place(e.grp, c.verticalValuePosition, -1, 2);
+        if (icon) {
+            const size = Math.min(width, Math.max(Math.min(icon, 10), icon * scale)) + 'px';
+            e.iconWrap.style.width = size;
+            e.iconWrap.style.height = size;
+            e.iconWrap.style.fontSize = size;
+        }
+        const fit = (node, size) => {
+            node.style.fontSize = Math.min(size, Math.max(8, size * scale)) + 'px';
+        };
+        fit(e.val, c.gaugeValueFs);
+        fit(e.unit, c.gaugeUnitFs);
+        fit(e.lbl, c.gaugeCaptionFs);
+        if (label && e.lbl.scrollWidth > width) {
+            e.lbl.style.fontSize = parseFloat(e.lbl.style.fontSize) * width / e.lbl.scrollWidth + 'px';
+        }
+        this._fitVerticalReading(c);
+        this._renderLinearAxis(c, e.hAxis.offsetHeight, c.min, c.max - c.min);
+    }
+
+    _fitVerticalReading(c) {
+        const e = this.els;
+        const width = e.cnt.clientWidth;
+        const reading = e.reading.scrollWidth;
+        e.reading.style.transformOrigin = c.valueAlignment + ' center';
+        e.reading.style.transform = reading > width && width > 0 ? 'scale(' + (width / reading) + ')' : '';
+    }
+
     _renderSpecific() {
         const c = this.config;
         const e = this.els;
@@ -2722,29 +3048,69 @@ class GaugeWidget extends BaseWidget {
             });
         }
 
-        // Layout Logic
+        const vertical = c.barType === 'vertical';
+        const customHorizontal = GaugeWidget.usesCustomHorizontal(c);
+        if (!customHorizontal && this._horizontalSlots) this._restoreHorizontalLayout();
         this.elements.innerContent.style.flexDirection = 'column';
-        cnt.style.margin = '0';
-        if (c.layout === 'left') {
-            this.elements.innerContent.style.flexDirection = 'row-reverse';
-            cnt.style.marginRight = `${c.gap}px`;
-            cnt.style.alignItems = 'flex-start';
-            vis.style.flex = '0 0 auto'; cnt.style.flex = '1';
-        } else if (c.layout === 'right') {
-            this.elements.innerContent.style.flexDirection = 'row';
-            cnt.style.marginLeft = `${c.gap}px`;
-            cnt.style.alignItems = 'flex-start';
-            vis.style.flex = '0 0 auto'; cnt.style.flex = '1';
-        } else if (c.layout === 'top') {
-            this.elements.innerContent.style.flexDirection = 'column-reverse';
-            cnt.style.marginBottom = `${c.gap}px`;
-            cnt.style.alignItems = 'center';
-            vis.style.flex = '1'; cnt.style.flex = '0 0 auto'; cnt.style.width = '100%';
+        if (vertical) {
+            if (e.iconWrap.parentNode !== cnt) cnt.appendChild(e.iconWrap);
+            vis.style.display = 'none';
+            Object.assign(cnt.style, { flex: '1 1 auto', height: '100%', width: '100%', margin: '0', alignItems: 'center' });
+            e.lbl.style.whiteSpace = 'nowrap';
+            e.grp.style.flexShrink = '0';
+            if (!this._verticalObserver && typeof ResizeObserver !== 'undefined') {
+                this._verticalObserver = new ResizeObserver(entries => {
+                    const config = this._lastGaugeSmoothConfig;
+                    if (!config || config.barType !== 'vertical' || !this.els) return;
+                    if (this._linearAxisRaf != null) return;
+                    if (entries.some(entry => entry.target === cnt)) this._fitVerticalStack(config);
+                    else this._fitVerticalReading(config);
+                });
+                this._verticalObserver.observe(cnt);
+                this._verticalObserver.observe(e.reading);
+            }
         } else {
-            this.elements.innerContent.style.flexDirection = 'column';
-            cnt.style.marginTop = `${c.gap}px`;
-            cnt.style.alignItems = 'center';
-            vis.style.flex = '1'; cnt.style.flex = '0 0 auto'; cnt.style.width = '100%';
+            if (e.iconWrap.parentNode === cnt) {
+                vis.appendChild(e.iconWrap);
+                vis.style.display = 'flex';
+                cnt.style.height = '';
+                for (const node of [e.iconWrap, e.grp, e.lbl]) {
+                    node.style.order = '';
+                    node.style.marginTop = '';
+                    node.style.marginBottom = '';
+                }
+                e.lbl.style.marginBottom = '0.25rem';
+                if (this._verticalObserver) this._verticalObserver.disconnect();
+                this._verticalObserver = null;
+                e.reading.style.transform = '';
+                e.lbl.style.whiteSpace = '';
+                e.grp.style.flexShrink = '';
+            }
+            cnt.style.width = '';
+            cnt.style.margin = '0';
+            if (customHorizontal) {
+                this._layoutCustomHorizontal(c);
+            } else if (c.layout === 'left') {
+                this.elements.innerContent.style.flexDirection = 'row-reverse';
+                cnt.style.marginRight = `${c.gap}px`;
+                cnt.style.alignItems = 'flex-start';
+                vis.style.flex = '0 0 auto'; cnt.style.flex = '1';
+            } else if (c.layout === 'right') {
+                this.elements.innerContent.style.flexDirection = 'row';
+                cnt.style.marginLeft = `${c.gap}px`;
+                cnt.style.alignItems = 'flex-start';
+                vis.style.flex = '0 0 auto'; cnt.style.flex = '1';
+            } else if (c.layout === 'top') {
+                this.elements.innerContent.style.flexDirection = 'column-reverse';
+                cnt.style.marginBottom = `${c.gap}px`;
+                cnt.style.alignItems = 'center';
+                vis.style.flex = '1'; cnt.style.flex = '0 0 auto'; cnt.style.width = '100%';
+            } else {
+                this.elements.innerContent.style.flexDirection = 'column';
+                cnt.style.marginTop = `${c.gap}px`;
+                cnt.style.alignItems = 'center';
+                vis.style.flex = '1'; cnt.style.flex = '0 0 auto'; cnt.style.width = '100%';
+            }
         }
 
         const isRound = c.barType === 'round';
@@ -2897,28 +3263,34 @@ class GaugeWidget extends BaseWidget {
             this._hideRoundTrackFrost(e);
         }
 
-        e.horizBar.style.display = isHoriz ? 'block' : 'none';
-        if (isHoriz) {
-            // Shrink the bar width to create room for labels/ticks that extend outside its bounds.
-            // Setting width < 100% rather than using margins, since margins on a width:100% flex child
-            // push it outside the parent instead of shrinking it. align-items:center on .cnt centres it.
-            const sizeMargin = c.gaugeSizeOffset < 0 ? -c.gaugeSizeOffset : 0;
-            e.horizBar.style.width = sizeMargin > 0 ? `calc(100% - ${sizeMargin * 2}px)` : '100%';
-
+        if (this._linearAxisRaf != null) {
+            cancelAnimationFrame(this._linearAxisRaf);
+            this._linearAxisRaf = null;
+        }
+        e.horizBar.style.display = isHoriz || vertical ? 'block' : 'none';
+        if (isHoriz || vertical) {
+            const sizeMargin = Math.max(0, -c.gaugeSizeOffset);
             const outW = c.trackOutlineWidth || 0;
-            const barOutW = hasBar ? (c.barOutlineWidth || 0) : 0;
-            const h = Math.max(c.barThickness + (barOutW * 2), c.trackThickness + (outW * 2));
-            e.horizBar.style.height = `${h}px`;
-
-            let inset = 0;
-            if (c.trackThickness > c.barThickness) inset = (c.trackThickness - c.barThickness) / 2;
-
-            e.hTrack.style.boxSizing = 'border-box';
-            e.hTrack.style.width = '100%';
-            e.hTrack.style.display = hasTrack ? 'block' : 'none';
-            e.hTrack.style.height = `${c.trackThickness + (outW * 2)}px`;
-            e.hTrack.style.top = '50%';
-            e.hTrack.style.transform = 'translateY(-50%)';
+            const barOutW = hasBar ? c.barOutlineWidth : 0;
+            const across = Math.max(c.barThickness + barOutW * 2, c.trackThickness + outW * 2);
+            const thickness = across + 'px';
+            const track = (c.trackThickness + outW * 2) + 'px';
+            const bar = c.barThickness + 'px';
+            const inset = this._linearInset(c);
+            const length = 'calc(100% - ' + (inset * 2) + 'px)';
+            const pad = this._verticalPadding(c);
+            Object.assign(e.horizBar.style, {
+                flex: vertical ? '1 1 0px' : '', minHeight: vertical ? '24px' : '',
+                width: vertical ? thickness : 'calc(100% - ' + (sizeMargin * 2) + 'px)',
+                height: vertical ? '' : thickness,
+                marginTop: vertical ? pad + 'px' : (customHorizontal ? '0' : '0.5rem'), marginBottom: vertical ? pad + 'px' : ''
+            });
+            const center = vertical ? 'translateX(-50%)' : 'translateY(-50%)';
+            Object.assign(e.hTrack.style, {
+                boxSizing: 'border-box', display: hasTrack ? 'block' : 'none',
+                width: vertical ? track : '100%', height: vertical ? '100%' : track,
+                left: vertical ? '50%' : '0', top: vertical ? '0' : '50%', transform: center
+            });
             e.hTrack.style.backgroundColor = BaseWidget.colorAtOpacity(c.colTrack, c.trackOpacity);
             if (!hasTrack) {
                 e.hTrack.style.border = 'none';
@@ -2933,64 +3305,31 @@ class GaugeWidget extends BaseWidget {
             // Frost only behind a translucent track; at full opacity blur is invisible so it stays off.
             this._syncBackdropBlur(e.hTrack, (Number(c.trackOpacity) < 100 ? c.trackBlur : 0));
 
-            const totalInset = inset + outW;
-            e.hProg.style.display = hasBar ? 'block' : 'none';
-            e.hProg.style.height = `${c.barThickness}px`;
-            e.hProg.style.top = '50%';
-            e.hProg.style.transform = 'translateY(-50%)';
-            this._syncHorizBarChrome(e, c, hasBar);
-            // Ensure the bar never collapses below a circle in baseline mode
-            e.hProg.style.minWidth = (c.baselineMode && hasBar) ? `${c.barThickness}px` : '0';
-
-            if (!hasBar) {
-                // nothing to draw
-            } else if (c.baselineMode) {
-                const lowPct = Math.min(baselinePct, valuePct);
-                const highPct = Math.max(baselinePct, valuePct);
-                const widthPct = highPct - lowPct;
-                const atBaseline = widthPct * gaugeRange < 0.001;
-                const trackDrawW = `calc(100% - ${totalInset * 2}px)`;
-                const goingForward = valuePct >= baselinePct;
-
-                if (atBaseline) {
-                    e.hProg.style.background = GaugeWidget._barFillCss(c, { atBaseline: true });
-                    e.hProg.style.left = `calc(${totalInset}px + ${trackDrawW} * ${baselinePct} - ${c.barThickness / 2}px)`;
-                    e.hProg.style.width = `${c.barThickness}px`;
-                } else if (c.solidBarColor) {
-                    e.hProg.style.background = GaugeWidget._barFillCss(c, { solid: solidAtValue });
-                    e.hProg.style.left = `calc(${totalInset}px + ${trackDrawW} * ${lowPct})`;
-                    e.hProg.style.width = `calc(${trackDrawW} * ${widthPct})`;
-                } else {
-                    e.hProg.style.background = GaugeWidget._barFillCss(c, {
-                        baseline: true,
-                        goingForward: goingForward,
-                        baselinePct: baselinePct,
-                        valuePct: valuePct
-                    });
-                    e.hProg.style.left = `calc(${totalInset}px + ${trackDrawW} * ${lowPct})`;
-                    e.hProg.style.width = `calc(${trackDrawW} * ${widthPct})`;
-                }
+            if (vertical) {
+                Object.assign(e.hProg.style, { left: '50%', top: '', width: bar, transform: center });
             } else {
-                e.hProg.style.background = c.solidBarColor
-                    ? GaugeWidget._barFillCss(c, { solid: solidAtValue })
-                    : GaugeWidget._barFillCss(c, {});
-                e.hProg.style.left = `${totalInset}px`;
-                e.hProg.style.width = `calc((100% - ${totalInset * 2}px) * ${valuePct})`;
+                Object.assign(e.hProg.style, { bottom: '', top: '50%', height: bar, transform: center });
             }
+            e.hProg.style.minWidth = !vertical && c.baselineMode && hasBar ? bar : '0';
+            e.hProg.style.minHeight = vertical && c.baselineMode && hasBar ? bar : '0';
+            this._syncHorizBarChrome(e, c, hasBar);
+            this._paintLinearBar(c, valuePct, baselinePct, solidAtValue);
 
-            e.hAxis.style.left = `${totalInset}px`;
-            e.hAxis.style.width = `calc(100% - ${totalInset * 2}px)`;
-
-            // Linear axis — deferred so we can read the actual post-margin track pixel width
-            if (this._linearAxisRaf != null && typeof cancelAnimationFrame === 'function') {
-                cancelAnimationFrame(this._linearAxisRaf);
-            }
-            this._linearAxisRaf = requestAnimationFrame(() => {
-                this._linearAxisRaf = null;
-                if (!this.elements || !this.elements.wrapper || !e.horizBar) return;
-                const trackW = e.horizBar.offsetWidth - totalInset * 2;
-                this._renderLinearAxis(c, trackW, gaugeMin, safeRange);
+            Object.assign(e.hAxis.style, {
+                left: vertical ? '0' : inset + 'px', width: vertical ? '100%' : length,
+                bottom: vertical ? inset + 'px' : '', height: vertical ? length : (customHorizontal ? '100%' : '')
             });
+            if (vertical || customHorizontal || c.showLabels || c.showTickMarks) {
+                this._linearAxisRaf = requestAnimationFrame(() => {
+                    this._linearAxisRaf = null;
+                    if (!this.elements || !this.elements.wrapper) return;
+                    if (vertical) this._fitVerticalStack(c);
+                    else if (customHorizontal) this._fitCustomHorizontal(c);
+                    else this._renderLinearAxis(c, e.hAxis.offsetWidth, gaugeMin, signedRange);
+                });
+            } else {
+                this._renderLinearAxis(c, 0, gaugeMin, signedRange);
+            }
         }
 
         if (!c.showIcon) {
@@ -3020,7 +3359,10 @@ class GaugeWidget extends BaseWidget {
 
         e.lbl.textContent = c.label;
         e.lbl.style.display = c.label ? 'block' : 'none';
-        e.lbl.style.width = '100%';
+        e.lbl.style.width = customHorizontal ? 'max-content' : '100%';
+        e.lbl.style.alignSelf = customHorizontal
+            ? (c.gaugeCaptionAlign === 'right' ? 'flex-end' : c.gaugeCaptionAlign === 'left' ? 'flex-start' : 'center')
+            : '';
         this.applyTypographyToElement(e.lbl, 'gaugeCaption', c, {});
 
         const valOffX = c.gaugeValueOffX != null ? c.gaugeValueOffX : 0;
@@ -3034,6 +3376,9 @@ class GaugeWidget extends BaseWidget {
             e.grp.style.alignSelf = 'center';
         }
 
+        if (customHorizontal && c.horizontalLabelPosition === 'besideValue' && c.label) {
+            e.lbl.style.alignSelf = e.grp.style.alignSelf = 'baseline';
+        }
         this.applyTypographyToElement(e.val, 'gaugeValue', c, {});
         e.val.style.transform = 'none';
         const valCol = BaseWidget.resolveCssColor(c.gaugeValueCol || '@text');
@@ -3062,7 +3407,7 @@ class GaugeWidget extends BaseWidget {
                     e.axisLblGrp.style.display = 'block';
                     e.axisLblGrp.querySelectorAll('text').forEach(t => t.setAttribute('fill', accentColor));
                 }
-            } else if (isHoriz) {
+            } else if (isHoriz || vertical) {
                 e.hTrack.style.backgroundColor = deactColor;
                 e.hTrack.style.display = 'block';
                 e.hTrack.style.border = 'none';
@@ -3075,14 +3420,6 @@ class GaugeWidget extends BaseWidget {
                 e.hProg.style.boxShadow = 'none';
                 e.hProg.style.border = 'none';
                 e.hProg.style.filter = 'none';
-                if (e.hLabels) {
-                    e.hLabels.style.display = 'flex';
-                    e.hLabels.style.color = accentColor;
-                }
-                if (e.hTicks) {
-                    e.hTicks.style.display = 'block';
-                    e.hTicks.querySelectorAll('.ds-gauge-tick').forEach(tk => tk.style.backgroundColor = accentColor);
-                }
             }
             if (c.label) {
                 e.lbl.style.display = 'block';
@@ -3110,6 +3447,8 @@ class GaugeWidget extends BaseWidget {
     }
 
     onRemove() {
+        if (this._horizontalSlots) this._restoreHorizontalLayout();
+        if (this._verticalObserver) this._verticalObserver.disconnect();
         this._stopGaugeAnimation();
         if (this._linearAxisRaf != null && typeof cancelAnimationFrame === 'function') {
             cancelAnimationFrame(this._linearAxisRaf);

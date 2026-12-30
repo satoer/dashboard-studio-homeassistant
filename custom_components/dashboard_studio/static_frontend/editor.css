@@ -4516,6 +4516,27 @@ body.coarse-pointer .group:focus-within > [class*="group-hover:opacity-100"] {
     gap: 6px;
 }
 
+#widget-editor-actions > input.control-input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+#widget-editor-actions > .btn-tool.widget-image-picker {
+    flex: 0 0 40px;
+}
+
+#widget-editor-actions > .control-label {
+    align-self: center;
+    margin: 0 6px 0 0;
+}
+
+#widget-editor-actions textarea.control-input {
+    width: 100%;
+    min-height: 36px;
+    max-height: 10rem;
+    field-sizing: content;
+}
+
 #widget-editor-actions .btn-tool {
     flex: 1 1 auto;
     justify-content: center;

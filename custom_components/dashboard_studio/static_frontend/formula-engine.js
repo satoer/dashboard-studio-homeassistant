@@ -982,6 +982,9 @@ const FormulaEngine = (function () {
             ctxBucket[storeKey] = entry;
         }
 
+        // Only a single, non-repeating countdown may drive a scheduled output.
+        entry.repeating = isRepeatingInterp || entry.repeating === true;
+
         // Fast path: if already completed and cached in 'once' mode, return cached result for this variant
         if (!isRepeatingInterp && entry.completedTickDone && entry.cachedResults && entry.cachedResults[variantKey]) {
             return entry.cachedResults[variantKey];
@@ -1621,6 +1624,16 @@ const FormulaEngine = (function () {
 
     function hasActiveSmoothCountdownsForWidget(widgetId) {
         return getActiveSmoothCountdownKeys(widgetId).length > 0;
+    }
+
+    function countdownDeadline(widgetId, key) {
+        const bucket = countdownStore[String(widgetId) + '::' + String(key)];
+        if (!bucket) return null;
+        const keys = Object.keys(bucket);
+        if (keys.length !== 1) return null;
+        const entry = bucket[keys[0]];
+        return !entry.repeating && entry.totalDurationMs > 0 && Number.isFinite(entry.endTimeMs)
+            ? entry.endTimeMs : null;
     }
 
     function getWidgetKeyCountdownState(widgetId, key) {
@@ -2405,6 +2418,7 @@ const FormulaEngine = (function () {
         hasActiveCountdownsForWidget: hasActiveCountdownsForWidget,
         hasActiveSmoothCountdownsForWidget: hasActiveSmoothCountdownsForWidget,
         getActiveSmoothCountdownKeys: getActiveSmoothCountdownKeys,
+        countdownDeadline: countdownDeadline,
         getWidgetKeyCountdownState: getWidgetKeyCountdownState,
         parseDurationOrClockToSeconds: parseDurationOrClockToSeconds,
         scanDoubleBraceTokens: scanDoubleBraceTokens,

@@ -1,4 +1,10 @@
 {
+  "aiAuthoring": {
+    "instructions": "/llms.txt",
+    "widgetPriority": ["built-in presets", "standard widgets", "smartsvg"],
+    "smartSvgSpecification": "/smartsvg-ai-boarding-prompt.txt",
+    "homeyScriptSvgGeneration": "last-resort-explicit-user-approval"
+  },
   "widgets": [
     "widgets/clock.js",
     "widgets/battery.js",

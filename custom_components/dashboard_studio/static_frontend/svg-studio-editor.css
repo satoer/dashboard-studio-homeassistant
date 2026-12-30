@@ -1526,8 +1526,65 @@ body.edit-mode.ui-light .svg-studio-test-item {
     overflow: auto;
     line-height: 1.5;
 }
-.svg-studio-issues > div { margin-top: .5rem; }
-.svg-studio-issues > button { white-space: normal; }
+
+.svg-studio-window .svg-studio-error-panel,
+.svg-studio-window .svg-share-warning {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    color: var(--ui-text, #e5edf7);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.svg-studio-window .svg-studio-error-panel {
+    --review-color: #fb7185;
+    background: color-mix(in srgb, #941a30 18%, transparent);
+    gap: .65rem;
+}
+.ui-light .svg-studio-window .svg-studio-error-panel {
+    --review-color: #b91c32;
+    background: rgba(244, 63, 94, .08);
+}
+.svg-studio-error-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.svg-studio-error-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+.svg-studio-error-title,
+.svg-studio-error-item > b {
+    color: color-mix(in srgb, var(--review-color) 72%, currentColor);
+}
+.svg-studio-error-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .4rem;
+}
+.svg-studio-error-item + .svg-studio-error-item {
+    border-top: 1px solid color-mix(in srgb, var(--review-color) 30%, transparent);
+    padding-top: .65rem;
+}
+.svg-studio-error-item > b { font-size: .78rem; }
+.svg-studio-window .svg-studio-error-item > p { margin: 0; white-space: pre-line; }
+.svg-studio-error-item code {
+    padding: .08rem .25rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .13);
+    font: .8rem/1.5 Consolas, monospace;
+}
+.svg-studio-window :is(.svg-studio-error-panel, .svg-share-warning) .btn-tool {
+    justify-self: start;
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+.svg-studio-window .ss-author .ss-error:not([hidden]) { margin-block: .65rem; }
 
 .svg-studio-raw-textarea {
     flex: 1 1 auto;

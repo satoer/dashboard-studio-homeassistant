@@ -476,7 +476,7 @@
   
   <g id="dial-center-well">
     <circle id="dial-inner-well" cx="160" cy="160" r="97" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-border, #1E3A5F)" stroke-width="1.5" filter="url(#well-shadow)"/>
-    <line id="center-divider" x1="114" y1="180" x2="206" y2="180" stroke="var(--ds-border, #1E3A5F)" stroke-width="1"/>
+    <line id="center-divider" x1="114" y1="180" x2="206" y2="180" stroke="var(--ds-divider-color, var(--ds-border, #1E3A5F))" stroke-width="var(--ds-divider-width, 1)" stroke-opacity="var(--ds-divider-opacity, 1)"/>
     <text id="current-temp-label" class="ds-txt" x="160" y="194" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" letter-spacing="1.4" fill="var(--ds-textMuted, #94a3b8)">CURRENT</text>
   </g>
 
@@ -513,12 +513,12 @@
 
   
   <g id="step-buttons-visual">
-    <circle id="btn-minus-bg" cx="132" cy="284" r="20" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
-    <line id="btn-minus-glyph" x1="125" y1="284" x2="139" y2="284" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
+    <circle id="btn-minus-bg" cx="132" cy="284" r="20" fill="var(--ds-button-bg, var(--ds-surfaceAlt, #010E26))" stroke="var(--ds-button-border, var(--ds-borderAccent, #1A3869))" stroke-width="var(--ds-button-border-width, 1.5)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+    <line id="btn-minus-glyph" x1="125" y1="284" x2="139" y2="284" stroke="var(--ds-button-text, var(--ds-onSurface, #f8fafc))" stroke-width="var(--ds-icon-stroke-width, 2.4)" stroke-linecap="var(--ds-icon-linecap, round)"/>
 
-    <circle id="btn-plus-bg" cx="188" cy="284" r="20" fill="var(--ds-surfaceAlt, #010E26)" stroke="var(--ds-borderAccent, #1A3869)" stroke-width="1.5"/>
-    <line id="btn-plus-glyph-h" x1="181" y1="284" x2="195" y2="284" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
-    <line id="btn-plus-glyph-v" x1="188" y1="277" x2="188" y2="291" stroke="var(--ds-onSurface, #f8fafc)" stroke-width="2.4" stroke-linecap="round"/>
+    <circle id="btn-plus-bg" cx="188" cy="284" r="20" fill="var(--ds-button-bg, var(--ds-surfaceAlt, #010E26))" stroke="var(--ds-button-border, var(--ds-borderAccent, #1A3869))" stroke-width="var(--ds-button-border-width, 1.5)" stroke-opacity="var(--ds-button-border-opacity, 1)"/>
+    <line id="btn-plus-glyph-h" x1="181" y1="284" x2="195" y2="284" stroke="var(--ds-button-text, var(--ds-onSurface, #f8fafc))" stroke-width="var(--ds-icon-stroke-width, 2.4)" stroke-linecap="var(--ds-icon-linecap, round)"/>
+    <line id="btn-plus-glyph-v" x1="188" y1="277" x2="188" y2="291" stroke="var(--ds-button-text, var(--ds-onSurface, #f8fafc))" stroke-width="var(--ds-icon-stroke-width, 2.4)" stroke-linecap="var(--ds-icon-linecap, round)"/>
   </g>
 
   

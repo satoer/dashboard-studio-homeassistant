@@ -699,7 +699,6 @@ class SvgRows {
                         child.node.style.setProperty('--ds-local-' + id, 'url(#' + child.instancePrefix + id + ')');
                     });
                     child.section = r.section;
-                    child.number = index + 1;
                     parent.items.set(key, child);
                     template.end.parentNode.insertBefore(child.node, template.end);
                 }
@@ -708,6 +707,7 @@ class SvgRows {
                 if (index === 0 && parent.mode === 'studio') {
                     Object.keys(child.idMap).forEach(function (id) { parent.idMap[id] = child.idMap[id]; });
                 }
+                child.number = index + 1;
                 const scope = child.blueprint;
                 const prefix = SvgRows.prefix(row.id);
                 if (demo) {
@@ -768,6 +768,163 @@ class SvgRows {
     }
 }
 
+// Scheduled outputs observe the formula engine's actual deadlines. No DOM or
+// per-second rendering is required, even when another dashboard page is active.
+class SvgTimers {
+    static definitions(bp) {
+        const defs = Array.isArray(bp.timers) ? bp.timers.slice(0, 10) : [];
+        const seen = new Set();
+        return defs.filter(function (d) {
+            if (!d || typeof d.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/i.test(d.id) || seen.has(d.id)) return false;
+            seen.add(d.id);
+            return true;
+        });
+    }
+
+    static slots(bp, o) {
+        const defs = SvgTimers.definitions(bp);
+        const count = o.svgTimerCount == null ? defs.length : Math.min(10, Math.max(0, Number(o.svgTimerCount) || 0));
+        return Array.from({ length: count }, function (_, i) {
+            const d = defs[i] || {};
+            const p = 'svgTimer_' + (d.id || String(i + 1)) + '_';
+            const source = o[p + 'source'] === undefined ? d.input : o[p + 'source'];
+            const input = typeof source === 'string' ? source : '';
+            const key = input ? 'svgIn_' + input : p + 'binding';
+            return { p, key, d, input };
+        });
+    }
+
+    static schema(bp) {
+        // Visibility uses saved editor values, which omit inherited SVG defaults.
+        const defaults = {};
+        SvgTimers.defaults(defaults, bp);
+        const fields = [
+            { key: 'svgSharedTopic', type: 'topic', label: 'Shared Output Topic', cols: 12, editorTier: 'both' },
+            { key: 'svgSharedPrefix', default: defaults.svgSharedPrefix, type: 'text', label: 'Command Prefix', cols: 12, noBind: true, editorTier: 'both' },
+            { key: 'svgTimerCount', default: defaults.svgTimerCount, type: 'select', label: 'Automatic Triggers', cols: 12, noBind: true,
+                options: Array.from({ length: 11 }, (_, i) => ({ value: String(i), text: i ? String(i) : 'None' })) }
+        ];
+        const choices = [{ value: '', text: 'Independent Binding' }].concat(
+            bp.inputs.map(inp => ({ value: inp.id, text: inp.label || inp.id })));
+        SvgTimers.slots(bp, { svgTimerCount: 10 }).forEach(function (slot, i) {
+            const p = slot.p;
+            const show = v => Number(v.svgTimerCount == null ? defaults.svgTimerCount : v.svgTimerCount) > i;
+            function add(key, type, label, options, condition) {
+                fields.push({ key: p + key, type, label, cols: 12, options, default: defaults[p + key], noBind: key !== 'binding',
+                    dependsOn: condition ? ['svgTimerCount', p + 'source'] : ['svgTimerCount'],
+                    visibleWhen: v => show(v) && (!condition || condition(v)) });
+            }
+            const label = typeof slot.d.label === 'string' ? slot.d.label : '';
+            add('enabled', 'checkbox', 'Enable ' + (label || slot.d.id || 'Timer ' + (i + 1)));
+            add('source', 'select', 'Countdown Source', choices);
+            add('binding', 'text', 'Countdown Binding (use a countdown formula)', undefined, v => !(v[p + 'source'] === undefined ? slot.input : v[p + 'source']));
+            add('shared', 'checkbox', 'Send to Shared Output');
+            add('topic', 'topic', 'Individual Timer Output Topic (optional)');
+            add('command', 'text', 'Timer Command');
+        });
+        return { id: 'svg_outputs', title: 'Output & Trigger', icon: 'ph-lightning', editorTier: 'both', fields };
+    }
+
+    static defaults(c, bp) {
+        if (c.svgSharedPrefix === undefined) c.svgSharedPrefix = typeof bp.commandPrefix === 'string' ? bp.commandPrefix : '';
+        if (c.svgTimerCount == null) c.svgTimerCount = String(SvgTimers.definitions(bp).length);
+        SvgTimers.slots(bp, c).forEach(function ({ p, d }) {
+            if (c[p + 'source'] === undefined) c[p + 'source'] = typeof d.input === 'string' ? d.input : '';
+            if (c[p + 'shared'] === undefined) c[p + 'shared'] = true;
+            if (c[p + 'command'] === undefined) c[p + 'command'] = d.sharedCommand || d.id || 'refresh';
+        });
+    }
+
+    static topic(raw) {
+        const path = String(raw || '').trim();
+        if (!path || /[+#\0]/.test(path)) return '';
+        const driver = typeof DataDriverRegistry !== 'undefined' && DataDriverRegistry.get();
+        if (!driver || !driver.eventTopicRoot) return path;
+        const name = path.indexOf('/') < 0 ? path : path.replace(/^(?:homey|homeassistant)?\/event\//, '');
+        if (!name || (name === path && path.indexOf('/') >= 0)) return '';
+        return '/event/' + (name.indexOf('timer/') === 0 ? name : 'timer/' + name);
+    }
+
+    constructor(widget) {
+        this.widget = widget;
+        this.armed = new Map();
+        this.last = new Map();
+        this.sent = [];
+        this.blocked = new Set();
+    }
+
+    stop() {
+        clearTimeout(this.wake);
+        this.armed.clear();
+    }
+
+    sync() {
+        const w = this.widget;
+        clearTimeout(this.wake);
+        if (Dashboard.widgets[w.id] !== w || BaseWidget.isPreviewWidgetId(w.id)) return this.stop();
+        const o = w.overrides;
+        const bp = SmartSvgWidget.parseSvgBlueprint(SmartSvgWidget.resolveRawSvgForConfig(o)).blueprint;
+        const now = Date.now();
+        const next = new Map();
+        const feed = w._feedFor(bp);
+        let earliest = Infinity;
+        for (const slot of SvgTimers.slots(bp, o)) {
+            const { p, key, input } = slot;
+            if (o[p + 'enabled'] !== true || (input && !bp.inputs.some(i => i.id === input))) continue;
+            const formula = o[key + '_bind_formula'];
+            if (typeof formula !== 'string' || !FormulaEngine.hasCountdown(formula)) continue;
+            // A station board may receive one snapshot in dozens of events.
+            // Evaluate only committed values, including any formula dependencies.
+            const path = feed && feed.marker && w.bindings[key] && TopicRepeaters.resolve(w.bindings[key]);
+            if (path && feed.shared.has(path)) {
+                if (!feed.completed || !feed.values.has(path)) continue;
+                const result = FormulaEngine.evaluate(formula, feed.values.get(path),
+                    topic => FormulaEngine.coerceValue(feed.values.get(TopicRepeaters.resolve(topic))),
+                    { countdownContext: w.id + '::' + key });
+                if (result.failed) continue;
+            } else {
+                w.resolveValue(key, '');
+                if (!w._lastFormulaEvaluated) continue;
+            }
+            const end = FormulaEngine.countdownDeadline(w.id, key);
+            if (end === null) continue;
+            if (end > now) {
+                next.set(p, end);
+                earliest = Math.min(earliest, end);
+            } else if (this.armed.get(p) === end && !Dashboard.isEditMode) {
+                this.armed.delete(p);
+                this.fire(slot, o, bp, now);
+            }
+        }
+        this.armed = next;
+        if (next.size) this.wake = setTimeout(() => this.sync(), Math.min(2147483647, Math.max(1, earliest - Date.now())));
+    }
+
+    fire(slot, o, bp, now) {
+        const { p, d } = slot;
+        const command = o[p + 'command'] === undefined ? d.sharedCommand || d.id || 'refresh' : o[p + 'command'];
+        if (typeof command !== 'string' || !command.trim() || this.blocked.has(p)) return;
+        if (this.last.has(p) && now - this.last.get(p) < 10000) return;
+        const prefix = o.svgSharedPrefix === undefined ? bp.commandPrefix : o.svgSharedPrefix;
+        const outputs = new Map();
+        if (o[p + 'shared'] !== false) outputs.set(SvgTimers.topic(o.svgSharedTopic), String(prefix || '') + command);
+        const individual = SvgTimers.topic(o[p + 'topic']);
+        if (!outputs.has(individual)) outputs.set(individual, command);
+        this.sent = this.sent.filter(t => now - t < 60000);
+        for (const [topic, value] of outputs) {
+            if (!topic || value.length > 512) continue;
+            if (this.sent.length >= 12) {
+                this.blocked.add(p);
+                console.warn('SmartSVG timer stopped after reaching the automatic output limit', this.widget.id, p);
+                break;
+            }
+            this.last.set(p, now);
+            this.sent.push(now);
+            Dashboard.send(topic, value);
+        }
+    }
+}
+
 /**
  * SmartSVG Widget (lightweight viewer & editor runtime).
  * Visual SVG Studio lives in assets/svg-studio-editor.js and lazy-loads only on user request.
@@ -779,6 +936,38 @@ class SmartSvgWidget extends BaseWidget {
         const parsed = SmartSvgWidget.parseSvgBlueprint(SmartSvgWidget.resolveRawSvgForConfig(parts[0]));
         if (parsed.blueprint.repeaters.length && !parsed.error) SvgRows.syncModel(parsed.blueprint, parts[0], parts[1], true);
         super(containerId, id, parts[0], parts[1]);
+        this._configureTimers();
+    }
+
+    update(payload, replace) {
+        super.update(payload, replace);
+        this._configureTimers();
+    }
+
+    updateBindings(payload, replace) {
+        super.updateBindings(payload, replace);
+        this._queueTimers();
+    }
+
+    _configureTimers() {
+        if (typeof Dashboard === 'undefined' || !Dashboard.widgets || BaseWidget.isPreviewWidgetId(this.id)) return;
+        const enabled = Object.keys(this.overrides).some(k => /^svgTimer_.*_enabled$/.test(k) && this.overrides[k] === true);
+        if (!enabled) {
+            if (this._timers) this._timers.stop();
+            this._timers = null;
+            return;
+        }
+        if (!this._timers) this._timers = new SvgTimers(this);
+        this._queueTimers();
+    }
+
+    _queueTimers() {
+        if (!this._timers || this._timerPending) return;
+        this._timerPending = true;
+        Promise.resolve().then(() => {
+            this._timerPending = false;
+            if (this._timers) this._timers.sync();
+        });
     }
 
     static packRows(data, order, bindings) { return SvgRows.pack(data, order, bindings); }
@@ -802,8 +991,8 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.5",
-            date: "2026-12-23"
+            version: "3.0.6",
+            date: "2026-12-24"
         };
     }
 
@@ -2724,6 +2913,7 @@ class SmartSvgWidget extends BaseWidget {
                 before.setup.topics.prefix === bp.setup.topics.prefix));
         for (let k = 0; k < keys.length; k++) {
             const key = keys[k];
+            if (/^svg(Shared|Timer)/.test(key) && (!preserveBindings || !sameSource || /^svgTimer_.*_enabled$/.test(key))) continue;
             if (key === 'svgSetup' && (!preserveBindings || !bp.setup || !sameSource)) continue;
             if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(key)) { nextOverrides[key] = prev[key]; continue; }
             const baseKey = stripBindModifier(key);
@@ -2767,6 +2957,7 @@ class SmartSvgWidget extends BaseWidget {
             const bKeys = Object.keys(widget.bindings);
             for (let b = 0; b < bKeys.length; b++) {
                 const bk = bKeys[b];
+                if (/^svg(Shared|Timer)/.test(bk) && (!preserveBindings || !sameSource)) continue;
                 if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(bk)) { nextBindings[bk] = widget.bindings[bk]; continue; }
                 const baseBk = stripBindModifier(bk);
                 if (baseBk.indexOf('svgIn_') === 0) {
@@ -4882,6 +5073,7 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     getTopicPrefixes(addExact) {
+        this._queueTimers();
         const feed = this._feedFor();
         if (!feed) return [];
         if (feed.marker) addExact(feed.marker);
@@ -4895,6 +5087,7 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     receiveRepeaterTopic(path, value, batch) {
+        this._queueTimers();
         const feed = this._feedFor();
         if (!feed) return false;
         if (!feed.match(path)) {
@@ -5002,6 +5195,7 @@ class SmartSvgWidget extends BaseWidget {
         const autoLabels = Array.isArray(parsed.autoLabels) ? parsed.autoLabels : [];
         const isCommunitySvg = !!(bp.meta && bp.meta.library && bp.meta.library.source === 'community');
 
+        SvgTimers.defaults(c, bp);
         this._resolveSvgFields(c, bp, autoLabels, isCommunitySvg);
         this._overlayLists(c, bp, rawSvg);
         if (bp.repeaters.length) {
@@ -5051,6 +5245,7 @@ class SmartSvgWidget extends BaseWidget {
                 const defType = act.actionType || 'topic';
                 c[p + 'actionType'] = (isCommunitySvg && defType === 'url') ? 'topic' : defType;
             }
+            SmartSvgWidget._sharedDefaults(c, p, act, false);
             if (c[p + 'topic'] === undefined) c[p + 'topic'] = isCommunitySvg ? '' : (act.defaultTopic || '');
             if (c[p + 'payload'] === undefined) c[p + 'payload'] = act.defaultPayloadOn !== undefined ? act.defaultPayloadOn : 'true';
             if (c[p + 'payloadOn'] === undefined) c[p + 'payloadOn'] = act.defaultPayloadOn !== undefined ? act.defaultPayloadOn : 'true';
@@ -5068,6 +5263,7 @@ class SmartSvgWidget extends BaseWidget {
             const sb = bp.behaviors[bsi];
             if (sb.type !== 'slider' || !sb.input) continue;
             const sk = 'svgSl_' + sb.input + '_';
+            SmartSvgWidget._sharedDefaults(c, sk, sb, true);
             if (c[sk + 'topic'] === undefined) c[sk + 'topic'] = isCommunitySvg ? '' : (sb.defaultTopic || '');
             if (c[sk + 'sendMode'] === undefined) c[sk + 'sendMode'] = sb.sendMode || 'release';
         }
@@ -5079,7 +5275,10 @@ class SmartSvgWidget extends BaseWidget {
         const parsed = SmartSvgWidget.parseSvgBlueprint(rawSvg);
         const bp = parsed.blueprint;
         const autoLabels = Array.isArray(parsed.autoLabels) ? parsed.autoLabels : [];
-        const keys = ['svgDescription', 'svgInstructions', 'svgConnectTopics', 'svgPreset', 'openSvgStudio'];
+        const keys = ['svgSharedTopic', 'svgSharedPrefix', 'svgTimerCount', 'svgDescription', 'svgInstructions', 'svgConnectTopics', 'svgPreset', 'openSvgStudio'];
+        SvgTimers.slots(bp, this.overrides).forEach(function ({ p }) {
+            ['enabled', 'source', 'binding', 'shared', 'topic', 'command'].forEach(k => keys.push(p + k));
+        });
         for (let i = 0; i < bp.colors.length; i++) {
             if (bp.colors[i].basic) keys.push('svgCol_' + bp.colors[i].id);
         }
@@ -5261,6 +5460,7 @@ class SmartSvgWidget extends BaseWidget {
             id: 'svg_design', title: 'SVG Design System', icon: 'ph-paint-brush', editorTier: 'both',
             fields: designFields.concat(SvgDesign.fields(true))
         });
+        sections.push(SvgTimers.schema(bp));
         this._appendSvgFields(sections, bp, autoLabels);
         const appearance = sections.find(s => s.id === 'svg_colors');
         if (appearance) sections.splice(sections.indexOf(appearance), 1);
@@ -5545,6 +5745,7 @@ class SmartSvgWidget extends BaseWidget {
                     visibleWhen: function (v) { return (v[typeKey] || act.actionType || 'topic') !== 'none'; }
                 }
             );
+            targetSec.rawActions.push(...SmartSvgWidget._sharedFields(p, false));
         }
 
         const seenSliderInputs = {};
@@ -5583,6 +5784,7 @@ class SmartSvgWidget extends BaseWidget {
                     ]
                 }
             );
+            targetSec.rawActions.push(...SmartSvgWidget._sharedFields(sk, true));
         }
 
         for (let oi = 0; oi < secOrder.length; oi++) {
@@ -5695,6 +5897,8 @@ class SmartSvgWidget extends BaseWidget {
 
         const sk = 'svgSl_' + b.input + '_';
         const topic = String(c[sk + 'topic'] || '').trim();
+        const canSend = topic || (c.svgSharedTopic && c[sk + 'shared'] !== false);
+        const sendSlider = value => SmartSvgWidget._sendControl(c, sk, topic, b.input, value, interaction);
         const sendMode = c[sk + 'sendMode'] || b.sendMode || 'release';
         const self = this;
 
@@ -5733,20 +5937,20 @@ class SmartSvgWidget extends BaseWidget {
             preview[b.input] = snapped;
             SmartSvgWidget.applyRuntimeToDom(self._svgCtx, self.config, self._svgCtx.blueprint, preview);
 
-            if (sendMode === 'live' && topic && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function' && snapped !== lastLiveSentVal) {
+            if (sendMode === 'live' && canSend && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function' && snapped !== lastLiveSentVal) {
                 const now = Date.now();
                 const elapsed = now - lastLiveSentAt;
                 if (elapsed >= 150) {
                     lastLiveSentAt = now;
                     lastLiveSentVal = snapped;
-                    Dashboard.send(topic, snapped);
+                    sendSlider(snapped);
                 } else if (!liveTimer) {
                     liveTimer = setTimeout(function () {
                         liveTimer = null;
-                        if (self._activeSliderDrag && topic && lastVal !== lastLiveSentVal && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
+                        if (self._activeSliderDrag && canSend && lastVal !== lastLiveSentVal && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
                             lastLiveSentAt = Date.now();
                             lastLiveSentVal = lastVal;
-                            Dashboard.send(topic, lastVal);
+                            sendSlider(lastVal);
                         }
                     }, 150 - elapsed);
                 }
@@ -5777,9 +5981,9 @@ class SmartSvgWidget extends BaseWidget {
             if (typeof Editor !== 'undefined' && Editor.currentId === self.id && typeof Editor._refreshReactiveInspector === 'function') {
                 Editor._refreshReactiveInspector('svgIn_' + b.input);
             }
-            if (topic && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
+            if (canSend && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
                 if (sendMode !== 'live' || lastVal !== lastLiveSentVal) {
-                    Dashboard.send(topic, lastVal);
+                    sendSlider(lastVal);
                 }
             }
         };
@@ -5814,6 +6018,57 @@ class SmartSvgWidget extends BaseWidget {
 
         e.stopPropagation();
         this._executeSvgAction(actionId, target, c);
+    }
+
+    static _sharedDefaults(c, p, def, slider) {
+        const id = String(slider ? def.input : def.id).replace(/^dsr[a-z0-9]+_/, '');
+        if (c[p + 'shared'] === undefined) c[p + 'shared'] = def.shared !== false;
+        const defaults = {
+            sharedCommand: slider || c[p + 'actionType'] === 'step' ? id + '_{value}' : id,
+            sharedCommandOn: id + '_true', sharedCommandOff: id + '_false'
+        };
+        Object.keys(defaults).forEach(function (key) {
+            if (c[p + key] === undefined) c[p + key] = typeof def[key] === 'string' ? def[key] : defaults[key];
+        });
+    }
+
+    static _sharedFields(p, slider) {
+        const type = p + 'actionType';
+        const enabled = p + 'shared';
+        const fields = [];
+        function field(key, label, toggle) {
+            fields.push({
+                key: p + key, type: key === 'shared' ? 'checkbox' : 'text', label, cols: 12,
+                dependsOn: key === 'shared' ? ['svgSharedTopic', type] : ['svgSharedTopic', type, enabled], noBind: true, editorTier: 'advanced',
+                visibleWhen: function (v) {
+                    const action = slider ? 'slider' : v[type];
+                    return !!v.svgSharedTopic && ['topic', 'toggle', 'step', 'slider'].indexOf(action) >= 0 &&
+                        (key === 'shared' || (v[enabled] !== false && (action === 'toggle') === toggle));
+                }
+            });
+        }
+        field('shared', 'Send to Shared Output');
+        field('sharedCommand', 'Shared Command', false);
+        if (!slider) {
+            field('sharedCommandOn', 'Shared Command (On)', true);
+            field('sharedCommandOff', 'Shared Command (Off)', true);
+        }
+        return fields;
+    }
+
+    static _sendControl(c, p, topic, id, value, interaction, state) {
+        if (typeof Dashboard === 'undefined' || Dashboard.isEditMode || typeof Dashboard.send !== 'function') return;
+        if (topic) Dashboard.send(topic, value);
+        const shared = String(c.svgSharedTopic || '').trim();
+        if (!shared || c[p + 'shared'] === false) return;
+        const key = state === undefined ? 'sharedCommand' : state ? 'sharedCommandOn' : 'sharedCommandOff';
+        const template = c[p + key];
+        if (!template) return;
+        const tokens = { value, state: state === undefined ? '' : state,
+            id: id.replace(/^dsr[a-z0-9]+_/, ''), index: interaction && interaction.number || '' };
+        const command = String(c.svgSharedPrefix || '') +
+            String(template).replace(/\{(id|index|state|value)\}/g, function (_, token) { return String(tokens[token]); });
+        if (shared !== topic || command !== String(value)) Dashboard.send(shared, command);
     }
 
     _parsePayload(raw) {
@@ -5899,9 +6154,7 @@ class SmartSvgWidget extends BaseWidget {
                         Editor._refreshReactiveInspector('svgIn_' + targetInpId);
                     }
                 }
-                if (topic && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
-                    Dashboard.send(topic, next);
-                }
+                SmartSvgWidget._sendControl(c, p, topic, actionId, next, interaction);
                 return;
             }
 
@@ -5942,16 +6195,12 @@ class SmartSvgWidget extends BaseWidget {
                         Editor._refreshReactiveInspector('svgIn_' + targetInpId);
                     }
                 }
-                if (topic && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
-                    const rawPayload = nextState ? c[p + 'payloadOn'] : c[p + 'payloadOff'];
-                    Dashboard.send(topic, self._parsePayload(rawPayload));
-                }
+                const rawPayload = nextState ? c[p + 'payloadOn'] : c[p + 'payloadOff'];
+                SmartSvgWidget._sendControl(c, p, topic, actionId, self._parsePayload(rawPayload), interaction, nextState);
                 return;
             }
 
-            if (topic && typeof Dashboard !== 'undefined' && typeof Dashboard.send === 'function') {
-                Dashboard.send(topic, self._parsePayload(c[p + 'payload']));
-            }
+            SmartSvgWidget._sendControl(c, p, topic, actionId, self._parsePayload(c[p + 'payload']), interaction);
         };
 
         if (c[p + 'confirm'] === true && typeof CustomDialog !== 'undefined' && typeof CustomDialog.confirmWithLabels === 'function') {
@@ -6219,6 +6468,8 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     onRemove() {
+        if (this._timers) this._timers.stop();
+        this._timers = null;
         if (typeof this._sliderCleanup === 'function') {
             this._sliderCleanup();
         }

@@ -1,3 +1,5 @@
+// AI dashboard authors: read llms.txt first. Prefer standard presets, then SmartSVG for custom drawings.
+// Generating SVG in HomeyScript is a last resort requiring explicit user approval.
 // --- COLOR UTILITIES ---
 const ColorUtils = {
     // Parse any input (Hex, RGB, Name, or Unified Light JSON) into {h, s, v, a}

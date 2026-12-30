@@ -205,6 +205,16 @@ body:not(.ui-light) .ss-setup button.ss-primary { background: #65bbff; }
     padding: .42rem .75rem;
     border-top: 1px solid var(--glass-border, var(--ss-line));
 }
+.ss-setup .ss-command-hint { margin: .15rem .75rem .65rem; overflow-wrap: anywhere; }
+.ss-setup .ss-timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.ss-timer-row code { white-space: normal; }
 .ss-review-field { align-self: center; font-size: .78rem; }
 .ss-review-field small { margin: 0; }
 .ss-review-paths { min-width: 0; }

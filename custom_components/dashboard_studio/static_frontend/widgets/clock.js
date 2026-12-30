@@ -69,7 +69,7 @@ class DsFlipDigitPiece {
 
 class ClockWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: 'Clock', label: 'Clock', icon: 'ph-clock', category: 'Time', color_dark: 'hsl(330, 80%, 65%)', color_light: 'hsl(330, 85%, 35%)', version: '3.0.0', date: '2026-12-20' };
+        return { shortName: 'Clock', label: 'Clock', icon: 'ph-clock', category: 'Time', color_dark: 'hsl(330, 80%, 65%)', color_light: 'hsl(330, 85%, 35%)', version: '3.0.6', date: '2026-12-24' };
     }
 
     static DISPLAY_MODE_OPTIONS() {
@@ -503,7 +503,7 @@ class ClockWidget extends BaseWidget {
     }
 
     static get basicSettingKeys() {
-        return ['timezone', 'useSystemTime', 'timeOffset', 'clockUse12Hour'];
+        return ['displayMode', 'timezone', 'useSystemTime', 'timeOffset', 'clockUse12Hour'];
     }
 
     static get globalSchema() {

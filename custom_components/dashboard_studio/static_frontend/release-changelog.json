@@ -42,6 +42,130 @@
   },
   "releases": [
     {
+      "version": "3.0.7",
+      "date": "2026-12-30",
+      "changes": [
+        {
+          "title": "New: Vertical Gauge widgets",
+          "description": "Display values as vertical bars and position the icon, value, label and scale independently. Choose from eight new built-in presets.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "New: Custom layout for horizontal Gauges",
+          "description": "Choose Custom to position the icon, value, label and scale independently on a horizontal Gauge.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "New: Copy System Report",
+          "description": "Copy a summary of memory and storage use from Homey settings to help troubleshoot problems.",
+          "tags": [
+            33,
+            46
+          ]
+        },
+        {
+          "title": "Improved: Gauge counting animations",
+          "description": "Counting animations now use the same number of decimal places as the final value. You can also show whole numbers during the animation and restore the decimals when it ends.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "Improved: Added LLM/MCP instructions to the code.",
+          "tags": [
+            44
+          ]
+        },
+        {
+          "title": "Fixed: Hidden backups of deleted dashboards",
+          "description": "You can now review and remove leftover backups in File Manager.",
+          "tags": [
+            51
+          ]
+        }
+      ]
+    },
+    {
+      "version": "3.0.6",
+      "date": "2026-12-24",
+      "changes": [
+        {
+          "title": "New: One shared output for SmartSVG controls",
+          "description": "Send custom commands from buttons, toggles and sliders to one Homey Flow or script. You can still use separate outputs for individual controls, or use both together.",
+          "tags": [
+            30,
+            49
+          ]
+        },
+        {
+          "title": "New: SmartSVG countdown triggers",
+          "description": "Refresh a player when a song ends or a station board when a train departs. Use an existing countdown or set up a separate one. Timers run across pages while the dashboard is open. Homey and Home Assistant filter duplicate triggers from multiple screens.",
+          "tags": [
+            30,
+            41,
+            49
+          ]
+        },
+        {
+          "title": "Improved: Quicker access to widget settings",
+          "description": "Edit labels, choose images and icons, or change the clock type right in the sidebar. You can also double-click more widgets to open their tools.",
+          "tags": [
+            3,
+            7,
+            8,
+            9,
+            10,
+            11,
+            13,
+            42
+          ]
+        },
+        {
+          "title": "Improved: Connect Topics includes SmartSVG commands and timers",
+          "description": "Review the shared output and choose which timers to enable alongside incoming data. Compatible widgets suggest a command topic and keep your custom destination.",
+          "tags": [
+            39,
+            49
+          ]
+        },
+        {
+          "title": "Improved: SmartSVG Studio highlights errors before export",
+          "description": "Red panels show what needs fixing above the sharing warnings. Jump from Review to the affected script, setting or drawing.",
+          "tags": [
+            42,
+            46
+          ]
+        },
+        {
+          "title": "Improved: SmartSVG instructions for AI assistants",
+          "description": "The shorter AI prompt covers shared commands, timers and Homey Flow setup, including which trigger tag to pass to HomeyScript. Copy Errors for AI now asks for a complete corrected SVG ready to import.",
+          "tags": [
+            43,
+            44
+          ]
+        },
+        {
+          "title": "Fixed: Graphs that stay at zero",
+          "description": "When every value is zero, the line now sits at the bottom of the graph.",
+          "tags": [
+            7
+          ]
+        },
+        {
+          "title": "Fixed: Thermostat Dial styling",
+          "description": "The preset now follows SVG Design System settings for the plus and minus buttons, icons and divider.",
+          "tags": [
+            36,
+            42
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.5",
       "date": "2026-12-23",
       "changes": [

@@ -11,30 +11,63 @@
         "width": 140,
         "height": 140,
         "barType": "round",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
         "gapRound": -52,
         "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
         "gaugeSizeOffset": 0,
         "showLabels": false,
+        "showTickMarks": false,
         "rotateLabels": false,
-        "labelCount": 0,
+        "labelCount": 5,
         "labelOffset": 0,
         "showIcon": true,
+        "iconSize": 30,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
         "icons": {
           "on": {
+            "offsetX": 0,
             "offsetY": 40
           }
         },
-        "iconSize": 30,
         "typography": {
-          "caption": {
-            "offsetY": -37
-          },
           "value": {
             "fontSize": 33,
+            "offsetX": 0,
             "offsetY": -42
+          },
+          "caption": {
+            "offsetX": 0,
+            "offsetY": -37
           }
-        },
-        "valueAlignment": "center"
+        }
       }
     },
     {
@@ -44,30 +77,63 @@
         "width": 180,
         "height": 180,
         "barType": "round",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
         "gapRound": -67,
         "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
         "gaugeSizeOffset": 0,
         "showLabels": false,
+        "showTickMarks": false,
         "rotateLabels": false,
-        "labelCount": 0,
+        "labelCount": 5,
         "labelOffset": 0,
         "showIcon": true,
+        "iconSize": 40,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
         "icons": {
           "on": {
+            "offsetX": 0,
             "offsetY": 52
           }
         },
-        "iconSize": 40,
         "typography": {
-          "caption": {
-            "offsetY": -52
-          },
           "value": {
             "fontSize": 48,
+            "offsetX": 0,
             "offsetY": -54
+          },
+          "caption": {
+            "offsetX": 0,
+            "offsetY": -52
           }
-        },
-        "valueAlignment": "center"
+        }
       }
     },
     {
@@ -77,30 +143,63 @@
         "width": 250,
         "height": 250,
         "barType": "round",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
         "gapRound": -74,
         "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
         "gaugeSizeOffset": 0,
         "showLabels": false,
+        "showTickMarks": false,
         "rotateLabels": false,
-        "labelCount": 0,
+        "labelCount": 5,
         "labelOffset": 0,
         "showIcon": true,
+        "iconSize": 68,
+        "valueAlignment": "center",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
         "icons": {
           "on": {
+            "offsetX": 0,
             "offsetY": 72
           }
         },
-        "iconSize": 68,
         "typography": {
-          "caption": {
-            "offsetY": -89
-          },
           "value": {
             "fontSize": 66,
+            "offsetX": 0,
             "offsetY": -87
+          },
+          "caption": {
+            "offsetX": 0,
+            "offsetY": -89
           }
-        },
-        "valueAlignment": "center"
+        }
       }
     }
   ]

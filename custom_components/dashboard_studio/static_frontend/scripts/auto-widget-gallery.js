@@ -853,70 +853,48 @@
         });
     }
 
+    // The gallery builds previews synchronously. Keep these looks aligned with
+    // the first variants of the corresponding factory Gauge presets.
+    var GAUGE_LOOK_DEFAULTS = {
+        width: 140, height: 180, barType: 'round',
+        layoutRound: 'bottom', layoutHorizontal: 'right', gapRound: -25, gapHoriz: 8,
+        horizontalLayoutMode: 'default', horizontalIconPosition: 'left', horizontalValuePosition: 'right',
+        horizontalLabelPosition: 'top', horizontalAxisPosition: 'bottom',
+        horizontalIconOffsetX: 0, horizontalIconOffsetY: 0, horizontalCaptionOffsetX: 0,
+        horizontalCaptionOffsetY: 0, horizontalValueOffsetX: 0, horizontalValueOffsetY: 0,
+        verticalGap: 8, verticalIconPosition: 'top', verticalValuePosition: 'bottom',
+        verticalLabelPosition: 'bottom', verticalAxisPosition: 'right', verticalLabelOffset: 6,
+        verticalCaptionAlign: 'center', verticalValueAlignment: 'center',
+        verticalIconOffsetX: 0, verticalIconOffsetY: 0, verticalCaptionOffsetX: 0,
+        verticalCaptionOffsetY: 0, verticalValueOffsetX: 0, verticalValueOffsetY: 0,
+        gaugeSizeOffset: 0, showLabels: false, showTickMarks: false, rotateLabels: false,
+        labelCount: 5, labelOffset: 0, showIcon: true, iconSize: 50, valueAlignment: 'center',
+        gaugeCaptionAlignRound: 'center', gaugeCaptionAlignHoriz: 'left',
+        icons: { on: { offsetX: 0, offsetY: 0 } },
+        typography: { value: { fontSize: 48, offsetX: 0, offsetY: 0 }, caption: { offsetX: 0, offsetY: 0 } }
+    };
+
     var GAUGE_LOOKS = [
         {
             id: 'arc-outer',
             label: 'Arc - Outer Values',
             tile: '1x1',
-            settings: {
-                width: 140,
-                height: 180,
-                barType: 'round',
-                gapRound: -25,
-                gapHoriz: 8,
-                gaugeSizeOffset: -10,
-                showLabels: true,
-                rotateLabels: false,
-                labelCount: 5,
-                labelOffset: 18,
-                showIcon: true,
-                icons: { on: { offsetY: 0 } },
-                iconSize: 50,
-                typography: { value: { fontSize: 48, offsetY: 0 } },
-                valueAlignment: 'center'
-            }
+            settings: Object.assign({}, GAUGE_LOOK_DEFAULTS, { gaugeSizeOffset: -10, showLabels: true, labelOffset: 18 })
         },
         {
             id: 'arc-center-icon',
             label: 'Arc - Center Icon',
             tile: '1x1',
-            settings: {
-                width: 140,
-                height: 180,
-                barType: 'round',
-                gapRound: -25,
-                gaugeSizeOffset: 0,
-                showLabels: false,
-                rotateLabels: false,
-                labelOffset: 0,
-                showIcon: true,
-                iconSize: 50,
-                typography: { value: { fontSize: 48, offsetY: 0 } },
-                valueAlignment: 'center',
-                gapHoriz: 8,
-                icons: { on: { offsetY: 0 } }
-            }
+            settings: GAUGE_LOOK_DEFAULTS
         },
         {
             id: 'horizontal-icon-left',
             label: 'Horizontal - Icon Left',
             tile: '2x1',
-            settings: {
-                width: 340,
-                height: 120,
-                barType: 'horizontal',
-                gapRound: -25,
-                gaugeSizeOffset: 0,
-                showLabels: false,
-                rotateLabels: false,
-                labelOffset: 0,
-                showIcon: true,
-                iconSize: 66,
-                typography: { value: { fontSize: 48, offsetY: 0 } },
-                valueAlignment: 'left',
-                gapHoriz: 8,
-                icons: { on: { offsetY: 0 } }
-            }
+            settings: Object.assign({}, GAUGE_LOOK_DEFAULTS, {
+                width: 340, height: 120, barType: 'horizontal', iconSize: 66, valueAlignment: 'left',
+                horizontalLayoutMode: 'custom', horizontalValuePosition: 'top', horizontalLabelPosition: 'aboveValue'
+            })
         }
     ];
 

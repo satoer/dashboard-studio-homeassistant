@@ -1,0 +1,41 @@
+# Dashboard Studio
+
+> Build each page with standard widgets and their built-in presets wherever possible. Use binding formulas for simple logic. Reserve SmartSVG for requirements standard widgets cannot meet. Generating SVG in HomeyScript is a last resort requiring explicit user approval. Capture and inspect viewer screenshots before handing over a page.
+
+## Build the layout with standard widgets first
+
+- [Widget catalog](./widgets-manifest.json) - Use the production widgets. Start with Clock, Label, Text, Icon, Gauge, Battery, Graph, List, Switch, Slider, Menu and Container as appropriate. Use Image for photos, icons and static artwork.
+- [Built-in presets](./widgets/presets/presets-manifest.json) - Inspect the relevant preset files and variants under `widgets/presets/<type>/`. Choose the closest match, then adjust its size, typography, colors and spacing. Reuse the same settings for equivalent controls.
+- [Responsive example](./dashboards/demo-responsive.json) - Check the installed save format and the target dashboard's layout mode. Preserve unrelated pages, groups, bindings, actions and user settings. Work on a copy or keep a recoverable backup before replacing a dashboard.
+
+Identify the device, orientation, usable viewport and main tasks. Give the primary reading or action visual priority. Align related controls on a grid, use consistent outer margins and inner padding, and group related values with their units. Prefer the existing theme, master defaults and a small set of text sizes. Keep navigation and repeated panels consistent across pages. Compose a panel from several standard widgets before considering custom artwork. Keep ordinary controls individually editable even when one part needs a custom drawing.
+
+## Bind data before writing scripts
+
+- [Binding Options & Payload Formulas](./help/help-content.json) - In `topics`, find **Data Types & Formats**, then `widgetSubpages` with slug `binding-options-formulas`. Read the relevant field types, operators, examples and countdown rules before writing formulas.
+
+Bind device capabilities, variables, topics or Insights directly where possible. Use built-in settings such as **Inactivity Timeout** for returning to the landing page or **Auto Deselect/Hide** for closing an idle Light Grid panel. Prefer Binding Options and Payload Formulas over HomeyScript for conversions, rounding, thresholds, conditional text and colors, simple calculations, countdowns and visual timeouts.
+
+Use the formula syntax in the help file. For example, use `round(value, 1)` for a reading, `if(value >= 65, @warning, @accent)` for a color, `countdown(value, "compact")` for remaining time or `countdown(value, "isDone")` for an expiry state. Use a shared ISO deadline to keep screens synchronized. Avoid sending one update per second from Homey.
+
+A display timer can pause when a dashboard sleeps or closes. Use a Homey Flow for actions that must run independently. Reserve HomeyScript for work the built-in options cannot do, such as a custom calculation or external data source. Keep visual layout on the dashboard. Send compact values or bounded data series and avoid redundant updates.
+
+## Custom SVG is the second choice
+
+- [SmartSVG presets](./widgets/presets/smartsvg/presets-manifest.json) - If standard widgets cannot meet a specific requirement, check for a suitable SmartSVG preset first.
+- [SmartSVG boarding prompt](./smartsvg-ai-boarding-prompt.txt) - Read and follow the complete installed specification before creating or revising a custom SVG widget. If unavailable, pause that part and ask for the text from SmartSVG Studio's Copy Prompt.
+
+Use type `smartsvg`. Store the drawing with its `ds-svg-config` metadata once. Bind live inputs and keep private device mappings outside the reusable SVG. Follow the specification for behaviors, actions, repeaters, topic prefixes, complete batches and validation. In a saved widget, store the SVG source without Markdown fences. For example, let Homey calculate electricity costs and let the dashboard draw and color the chart.
+
+## Last resort requiring explicit approval
+
+Generating a complete SVG in HomeyScript and sending it to an Image widget is strongly discouraged. Repeated generation, transfer and parsing can increase CPU, memory and network use and large values may be absent from the cache. Check for whole drawings sent to Image (`bindings.svgRaw`) or SmartSVG (`bindings.svgCode`), including via Flow tags or encoded image URLs. Static artwork and local image changes are fine.
+
+Only consider this route if an essential feature is impossible with standard widgets, SmartSVG or a simpler combination. Missing documentation, a failed import or convenience do not justify it. Before writing, installing or running such code, explain the exact limitation, show the closest data-only alternative and estimate drawing size, update frequency, viewers and load. Ask for explicit approval for that specific exception and wait for a clear yes. General permission to build a dashboard is insufficient. Without approval, keep the data-only version or leave the unsupported part pending. If approved, limit the exception to that part, cap the update rate and skip unchanged drawings.
+
+## Verify the rendered result
+
+1. Open each changed page in the actual viewer with fonts and images loaded. Capture and inspect screenshots at the intended screen size and orientation. For responsive pages also check narrow and wide layouts. Use representative data, including long labels, large values, missing data and active and inactive states.
+2. Check alignment, equal gutters, outer margins, padding, baselines, font weights, number and unit spacing, contrast and readability at the intended viewing distance. Look for clipped text, accidental wrapping, overlapping controls, distorted images, crowded charts, inconsistent icons and awkward empty space. Ensure touch targets are comfortably sized and separated.
+3. Fix visible issues and take fresh screenshots. Repeat until the layout passes review. Verify bindings, navigation and feedback without triggering unauthorized device actions. Check that normal updates change values without replacing entire drawings.
+4. Report what you inspected and any remaining limitations. If you cannot render or inspect the page, request screenshots from the user and mark visual review pending. Never claim visual approval based on JSON alone.

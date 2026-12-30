@@ -11,30 +11,63 @@
         "width": 220,
         "height": 100,
         "barType": "none",
+        "layoutRound": "bottom",
+        "layoutHorizontal": "right",
+        "horizontalLayoutMode": "default",
+        "horizontalIconPosition": "left",
+        "horizontalValuePosition": "right",
+        "horizontalLabelPosition": "top",
+        "horizontalAxisPosition": "bottom",
+        "horizontalIconOffsetX": 0,
+        "horizontalIconOffsetY": 0,
+        "horizontalCaptionOffsetX": 0,
+        "horizontalCaptionOffsetY": 0,
+        "horizontalValueOffsetX": 0,
+        "horizontalValueOffsetY": 0,
         "gapRound": -25,
         "gapHoriz": 8,
+        "verticalGap": 8,
+        "verticalIconPosition": "top",
+        "verticalValuePosition": "bottom",
+        "verticalLabelPosition": "bottom",
+        "verticalAxisPosition": "right",
+        "verticalLabelOffset": 6,
+        "verticalCaptionAlign": "center",
+        "verticalValueAlignment": "center",
+        "verticalIconOffsetX": 0,
+        "verticalIconOffsetY": 0,
+        "verticalCaptionOffsetX": 0,
+        "verticalCaptionOffsetY": 0,
+        "verticalValueOffsetX": 0,
+        "verticalValueOffsetY": 0,
         "gaugeSizeOffset": 0,
         "showLabels": false,
+        "showTickMarks": false,
         "rotateLabels": false,
-        "labelCount": 0,
+        "labelCount": 5,
         "labelOffset": 0,
         "showIcon": true,
+        "iconSize": 68,
+        "valueAlignment": "left",
+        "gaugeCaptionAlignRound": "center",
+        "gaugeCaptionAlignHoriz": "left",
         "icons": {
           "on": {
+            "offsetX": 0,
             "offsetY": 0
           }
         },
-        "iconSize": 68,
         "typography": {
           "value": {
             "fontSize": 48,
+            "offsetX": 0,
             "offsetY": 0
           },
           "caption": {
+            "offsetX": 0,
             "offsetY": 0
           }
-        },
-        "valueAlignment": "left"
+        }
       }
     }
   ]

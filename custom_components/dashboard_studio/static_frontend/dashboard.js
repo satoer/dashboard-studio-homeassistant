@@ -1,3 +1,5 @@
+// AI dashboard authors: read llms.txt first. Start with standard widget presets and binding formulas.
+// For custom SVG widgets follow smartsvg-ai-boarding-prompt.txt. Verify the layout in viewer screenshots.
 // Code defaults from data-config.js, captured before any dashboard load mutates MASTER_SETTINGS.
 const MASTER_CODE_DEFAULTS = (function () {
     const raw = (typeof MASTER_SETTINGS === 'object' && MASTER_SETTINGS) ? MASTER_SETTINGS : {};
@@ -11364,6 +11366,7 @@ const Dashboard = {
             : writeNestedMaster();
         const data = {
             version: window.DASHBOARD_VERSION || "1.1.4",
+            aiAuthoring: this.aiAuthoring,
             master: this._cleanObject(nestedMaster),
             globalBindings: this._cleanObject(this.globalBindings),
             widgets: {}

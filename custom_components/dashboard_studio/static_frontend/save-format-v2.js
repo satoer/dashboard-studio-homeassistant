@@ -397,6 +397,17 @@
     addWD('gauge', 'defaultGaugeLayout', ['layoutRound']);
     addWD('gauge', 'defaultGaugeRoundLayout', ['layoutRound']);
     addWD('gauge', 'defaultGaugeHorizontalLayout', ['layoutHorizontal']);
+    addWD('gauge', 'defaultGaugeHorizontalLayoutMode', ['horizontalLayoutMode']);
+    addWD('gauge', 'defaultGaugeHorizontalIconPosition', ['horizontalIconPosition']);
+    addWD('gauge', 'defaultGaugeHorizontalValuePosition', ['horizontalValuePosition']);
+    addWD('gauge', 'defaultGaugeHorizontalLabelPosition', ['horizontalLabelPosition']);
+    addWD('gauge', 'defaultGaugeHorizontalAxisPosition', ['horizontalAxisPosition']);
+    addWD('gauge', 'defaultGaugeVerticalIconPosition', ['verticalIconPosition']);
+    addWD('gauge', 'defaultGaugeVerticalValuePosition', ['verticalValuePosition']);
+    addWD('gauge', 'defaultGaugeVerticalLabelPosition', ['verticalLabelPosition']);
+    addWD('gauge', 'defaultGaugeVerticalAxisPosition', ['verticalAxisPosition']);
+    addWD('gauge', 'defaultGaugeVerticalGap', ['verticalGap']);
+    addWD('gauge', 'defaultGaugeVerticalCaptionAlign', ['verticalCaptionAlign']);
     addWD('gauge', 'defaultGaugeAbbreviateLargeValues', ['abbreviateLargeValues']);
     addWD('gauge', 'defaultGaugeKeepTrailingZeros', ['keepTrailingZeros']);
     addWD('gauge', 'defaultGaugeCustomDisplayRange', ['customDisplayRange']);

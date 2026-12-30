@@ -105,6 +105,54 @@
       "name": "Icon and Value Only",
       "file": "Icon_and_Value_Only.json",
       "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Icon_and_Value_Bottom",
+      "name": "Vertical - Icon and Value Bottom",
+      "file": "Vertical_-_Icon_and_Value_Bottom.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Icon_and_Value_Top",
+      "name": "Vertical - Icon and Value Top",
+      "file": "Vertical_-_Icon_and_Value_Top.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Icon_Bottom",
+      "name": "Vertical - Icon Bottom",
+      "file": "Vertical_-_Icon_Bottom.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Icon_Top",
+      "name": "Vertical - Icon Top",
+      "file": "Vertical_-_Icon_Top.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_No_Icon_-_Value_Bottom",
+      "name": "Vertical - No Icon - Value Bottom",
+      "file": "Vertical_-_No_Icon_-_Value_Bottom.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_No_Icon_-_Value_Top",
+      "name": "Vertical - No Icon - Value Top",
+      "file": "Vertical_-_No_Icon_-_Value_Top.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Scale_Left",
+      "name": "Vertical - Scale Left",
+      "file": "Vertical_-_Scale_Left.json",
+      "variantCount": 1
+    },
+    {
+      "id": "Vertical_-_Scale_Right",
+      "name": "Vertical - Scale Right",
+      "file": "Vertical_-_Scale_Right.json",
+      "variantCount": 1
     }
   ],
   "graph": [

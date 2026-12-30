@@ -2283,11 +2283,24 @@ const DashboardMathUtils = {
                 max = top + (top - min) * headroom;
             }
         } else if (max === min) {
-            const pad = Math.abs(min) > 0 ? Math.abs(min) * 0.1 : 1;
-            if (lockMin == null) min = min - (clampMinToZero ? 0 : pad);
-            if (lockMax == null) max = max + pad;
-            if (clampMinToZero && min < 0) min = 0;
-            if (!(max > min) && lockMax == null) max = min + 1;
+            // A flat zero series has no height. Keep 0 on the floor unless a
+            // custom range is locked. A non-zero baseline stays on the axis.
+            if (lockMin == null && lockMax == null && min === 0) {
+                if (baselineActive && baseline !== 0) {
+                    min = Math.min(0, baseline);
+                    max = Math.max(0, baseline);
+                    if (!(max > min)) max = min + 1;
+                } else {
+                    min = 0;
+                    max = 1;
+                }
+            } else {
+                const pad = Math.abs(min) > 0 ? Math.abs(min) * 0.1 : 1;
+                if (lockMin == null) min = min - (clampMinToZero ? 0 : pad);
+                if (lockMax == null) max = max + pad;
+                if (clampMinToZero && min < 0) min = 0;
+                if (!(max > min) && lockMax == null) max = min + 1;
+            }
         } else if (headroom > 0) {
             const pad = (max - min) * headroom;
             if (lockMin == null && !(clampMinToZero && min === 0)) min -= pad;

@@ -1174,6 +1174,7 @@
                     this._rawTextarea.focus();
                 } else {
                     if (issues[0].setup) {
+                        this._docsUserPreview = false;
                         this._fieldFocus = 'widget-setup';
                         this._setupIssueField = issues[0].field;
                     }
@@ -1365,6 +1366,7 @@
                         this._pickerTarget = null;
                         this._behaviorPickerFor = null;
                         if (td.id === 'settings') this._allFields = true;
+                        if (td.id === 'export' && this._exportMain) this._exportMain.scrollTop = 0;
                         this._activeTab = td.id;
                         this._renderAll();
                     };
@@ -2100,8 +2102,62 @@
                 }
                 return (i + 1) + '. ' + path + ' — ' + issue.text;
             });
-            this._copyText(['Help me repair these Dashboard Studio SmartSVG validation errors.',
-                ...lines, 'Ask for the smallest relevant excerpt if needed. Keep unrelated SVG, field IDs, behavior and code unchanged. Return an exact replacement and explain where to apply it. Do not request private credentials.'].join('\n'), 'Error details copied. No drawing or script attached.');
+            this._copyText([
+                'Fix these Dashboard Studio validation errors in the SmartSVG you generated earlier in this chat. Return the complete corrected SVG in one code block, ready to import.',
+                '', ...lines
+            ].join('\n'), 'Copied. Paste this into the chat that generated your SmartSVG.');
+        },
+
+        _issuePanel: function (issues, mode) {
+            const panel = el('div', 'svg-share-error svg-studio-error-panel');
+            const count = issues.length;
+            const title = mode === 'export' ? 'Fix Before Exporting' : mode === 'docs' ? 'Setup Error' + (count === 1 ? '' : 's') : 'SVG Error' + (count === 1 ? '' : 's');
+            const header = el('div', 'svg-studio-error-header');
+            const heading = el('strong', 'svg-studio-error-title');
+            const icon = el('i', 'ph-bold ph-warning-circle');
+            icon.setAttribute('aria-hidden', 'true');
+            heading.append(icon, document.createTextNode(title));
+            if (mode === 'export') heading.appendChild(el('span', 'svg-studio-tab-badge', count + (count === 1 ? ' error' : ' errors'))).dataset.level = 'error';
+            header.appendChild(heading);
+            if (mode !== 'docs') header.appendChild(this._button('Copy Errors for AI', 'review', () => this._copyIssues(issues, this._blueprint), 'ph-copy'));
+            panel.appendChild(header);
+            for (const issue of issues) {
+                const item = el('div', 'svg-studio-error-item');
+                const script = /^code:(\d+)$/.exec(issue.field || '');
+                const design = issue.b && this._runtimeCtx?.idMap?.[issue.b.target];
+                let label = issue.setup ? 'Topic Connections' : design ? 'Design' : 'Raw SVG';
+                if (script && mode !== 'raw') {
+                    const index = Number(script[1]);
+                    const format = this._blueprint.setup?.code?.[index]?.format;
+                    label = 'Script ' + (index + 1) + ' · ' + (SmartSvgWidget.setupFormats[format] || 'Companion Scripts');
+                } else if (issue.field === 'prefix') label = 'Default Topic Prefix';
+                if (mode === 'export' || (mode === 'docs' && (script || issue.field === 'prefix'))) item.appendChild(el('b', '', label));
+                const message = el('p');
+                // Highlight only the validator's examples. Never include the user's script.
+                const example = /("homeassistant\/event\/\[\[ds:prefix\]\]-title"|\[\[ds:prefix\]\])/;
+                const text = script && mode !== 'raw'
+                    ? issue.text.replace(/^Script [0-9]+ \([^)]+\) /, 'This script ')
+                    : issue.text;
+                text.split(example).forEach((part, i) => {
+                    if (part) message.appendChild(i % 2 ? el('code', '', part) : document.createTextNode(part));
+                });
+                item.appendChild(message);
+                if (mode === 'export') {
+                    const jump = issue.setup ? 'Review in Docs' : design ? 'Review in Design' : 'Review Raw SVG';
+                    item.appendChild(this._button(jump, 'review', () => {
+                        if (issue.setup) {
+                            this._docsUserPreview = false;
+                            this._setupIssueField = issue.field;
+                            this._fieldFocus = 'widget-setup';
+                            this._activeTab = 'docs';
+                            this._renderAll();
+                        } else if (design) this._visitUse(issue.scope, issue.b);
+                        else this._tabBtns.raw?.click();
+                    }, 'ph-arrow-up-right'));
+                }
+                panel.appendChild(item);
+            }
+            return panel;
         },
 
         _reportIssues: function (host, issues) {
@@ -2110,8 +2166,7 @@
             if (!issues.length) return;
             host.setAttribute('role', 'status');
             host.classList.add('svg-studio-issues');
-            host.appendChild(this._button('Copy Errors for AI', 'review', () => this._copyIssues(issues), 'ph-copy'));
-            for (const issue of issues) host.appendChild(el('div', '', issue.text));
+            host.appendChild(this._issuePanel(issues, 'raw'));
         },
 
         _copyText: function (text, successMsg) {
@@ -2205,6 +2260,9 @@
             const setupCount = review.issues.filter(i => i.setup).length;
             setBadge('docs', setupCount ? String(setupCount) : '');
             setBadge('settings', review.issues.length > setupCount ? String(review.issues.length - setupCount) : '');
+            for (const id of ['docs', 'settings']) {
+                if (this._tabBadges[id]) this._tabBadges[id].dataset.level = 'error';
+            }
             const errors = review.issues.length;
             const warnings = review.warnings.length + review.notes.length;
             const count = errors || warnings;
@@ -9317,7 +9375,7 @@
             const drop = el('div', 'svg-studio-drop');
             const ta = el('textarea', 'control-input svg-studio-raw-textarea');
             ta.rows = 5;
-            const status = el('p', 'svg-studio-note ss-error', '');
+            const status = el('div', 'svg-studio-note', '');
             status.hidden = true;
             const load = (raw) => {
                 const problem = this._acceptImportedSvg(raw, 'SVG imported');
@@ -9383,7 +9441,7 @@
             const result = el('textarea', 'control-input svg-studio-raw-textarea');
             result.rows = 5;
             result.placeholder = 'Paste the SVG the assistant returned';
-            const resultStatus = el('p', 'svg-studio-note ss-error', '');
+            const resultStatus = el('div', 'svg-studio-note', '');
             resultStatus.hidden = true;
             ai.appendChild(this._labeledField('Describe Your Widget', describe));
             ai.appendChild(includeRow);
@@ -9441,40 +9499,24 @@
             const bp = this._blueprint;
             const review = SmartSvgWidget.reviewSvgSave(this._cleanMarkup, bp);
             const group = this._makeControlGroup({ title: 'Review', icon: 'ph-check-square', defaultCollapsed: false });
+            if (review.issues.length) group.content.appendChild(this._issuePanel(review.issues, 'export'));
             if (review.warnings.length) {
-                group.content.appendChild(SmartSvgWidget.setupWarningPanel(review.warnings));
-                group.content.appendChild(this._button('Review Setup in Docs', 'review', () => {
-                    this._fieldFocus = 'widget-setup';
+                const warning = SmartSvgWidget.setupWarningPanel(review.warnings);
+                warning.appendChild(this._button('Review Setup in Docs', 'review', () => {
+                    this._docsUserPreview = false;
+                    this._fieldFocus = 'sharing-warning';
                     this._activeTab = 'docs';
                     this._renderAll();
                 }, 'ph-arrow-up-right'));
+                group.content.appendChild(warning);
             }
             const lines = [];
-            if (review.issues.length) group.content.appendChild(this._button('Copy Errors for AI', 'review', () => this._copyIssues(review.issues, bp), 'ph-copy'));
-            review.issues.forEach((issue) => lines.push({ kind: 'issue', issue: issue }));
             if (review.category) lines.push({ kind: 'note', text: review.category });
             review.notes.forEach((text) => lines.push({ kind: 'note', text: text }));
             this._layoutNotes().forEach((note) => lines.push({ kind: 'layout', note: note }));
-            if (!lines.length && !review.warnings.length) group.content.appendChild(el('p', 'svg-studio-note', 'Ready to save. No connection or layout issues were found.'));
+            if (!lines.length && !review.issues.length && !review.warnings.length) group.content.appendChild(el('p', 'svg-studio-note', 'Ready to save. No connection or layout issues were found.'));
             lines.forEach((line) => {
-                if (line.kind === 'issue') {
-                    group.content.appendChild(el('p', 'svg-studio-note svg-studio-issues', line.issue.text));
-                    const jump = line.issue.setup ? 'Review in Docs' : line.issue.b && this._runtimeCtx?.idMap[line.issue.b.target] ? 'Review in Design' : 'Review Raw SVG';
-                    group.content.appendChild(this._button(jump, 'review', () => {
-                        if (line.issue.setup) {
-                            this._setupIssueField = line.issue.field;
-                            this._fieldFocus = 'widget-setup';
-                            this._activeTab = 'docs';
-                        } else if (line.issue.b && this._runtimeCtx && this._runtimeCtx.idMap[line.issue.b.target]) {
-                            this._visitUse(line.issue.scope, line.issue.b);
-                            return;
-                        } else if (this._tabBtns.raw) {
-                            this._tabBtns.raw.click();
-                            return;
-                        }
-                        this._renderAll();
-                    }, 'ph-arrow-up-right'));
-                } else if (line.kind === 'layout' && line.note.id) {
+                if (line.kind === 'layout' && line.note.id) {
                     group.content.appendChild(this._button(line.note.text, 'layoutCheck', () => {
                         this._activeTab = 'design';
                         this._setSelection([line.note.id]);
@@ -9506,6 +9548,7 @@
             this._exportHandle = null;
             pane.replaceChildren();
             this._renderExportChecklist(pane);
+            pane.scrollTop = 0;
             const info = this._makeControlGroup({ title: 'Widget Info', icon: 'ph-info', defaultCollapsed: false });
             const summary = [
                 meta.name || 'SmartSVG',
@@ -9626,6 +9669,7 @@
                 setup.appendChild(el('p', 'svg-studio-note', 'Instructions are still loading.'));
             }
             this._setupIssueField = null;
+            if (this._fieldFocus === 'sharing-warning') this._focusBox = setup.querySelector('.svg-share-warning') || setup;
             if (this._fieldFocus === 'widget-setup' && !this._focusBox) this._focusBox = setup.querySelector('.ss-error:not([hidden])') || setup;
             pane.appendChild(setup);
             if (this._focusBox) this._focusBox.scrollIntoView({ block: 'nearest' });
@@ -9753,7 +9797,7 @@
             this._syncDirtyUi();
             this._paneRaw.appendChild(ta);
 
-            const status = el('div', 'text-xs opacity-75', '');
+            const status = el('div', 'text-xs', '');
             status.setAttribute('role', 'status');
             const review = SmartSvgWidget.reviewSvgSave(this._cleanMarkup, this._blueprint);
             if (review.issues.length) this._reportIssues(status, review.issues);

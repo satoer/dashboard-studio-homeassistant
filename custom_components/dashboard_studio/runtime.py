@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -81,7 +82,24 @@ DEFAULT_SETTINGS = {
 class DashboardStudioRuntime:
     """Owns the whitelist, live cache, files, and connected viewers."""
 
+    def _accept_timer_event(self, name: str, value: Any) -> bool:
+        """Match Homey's 10 second duplicate window and 60 events/minute ceiling."""
+        if not name or len(name) > 512 or not isinstance(value, str) or not value or len(value) > 512:
+            return False
+        now = time.monotonic()
+        recent = self._recent_timer_events
+        while recent and now - recent[0][0] >= 60:
+            recent.pop(0)
+        if len(recent) >= 60 or any(
+            key == name and command == value and now - at < 10
+            for at, key, command in recent
+        ):
+            return False
+        recent.append((now, name, value))
+        return True
+
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        self._recent_timer_events: list[tuple[float, str, str]] = []
         self.hass = hass
         self.entry_id = entry_id
         self.root = Path(hass.config.path("dashboard_studio"))
@@ -346,6 +364,10 @@ class DashboardStudioRuntime:
             return {"ok": True}
         if event == "dashboard_trigger":
             name = payload.get("name") or payload.get("event")
+            if isinstance(name, str) and name.startswith("timer/"):
+                name = name[6:]
+                if not self._accept_timer_event(name, payload.get("value")):
+                    return {"ok": True}
             if name:
                 tokens = trigger_tokens(payload.get("value"))
                 self.hass.bus.async_fire(

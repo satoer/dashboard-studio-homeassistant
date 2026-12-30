@@ -1688,7 +1688,155 @@
     },
     "gauge.gaugeValueTransition": {
         "title": "Value Transition",
-        "description": "Crossfade blends the old reading into the new one. Count Up or Down follows the moving bar with up to 10 updates per second. Instant shows the new reading right away while the bar moves."
+        "description": "Crossfade blends the old reading into the new one. Count Up or Down shows up to 10 readings per second using the final reading's decimal places. Instant shows the new reading right away while the bar moves."
+    },
+    "gauge.horizontalLayoutMode": {
+        "title": "Horizontal Layout",
+        "description": "Default keeps the text block and bar together. Custom lets you position the icon, value, label and scale separately."
+    },
+    "gauge.defaultGaugeHorizontalLayoutMode": {
+        "title": "Horizontal Layout",
+        "description": "Default keeps the text block and bar together. Custom lets you position the icon, value, label and scale separately."
+    },
+    "gauge.horizontalIconPosition": {
+        "title": "Icon Position",
+        "description": "Choose the side of the horizontal bar for the icon."
+    },
+    "gauge.defaultGaugeHorizontalIconPosition": {
+        "title": "Icon Position",
+        "description": "Choose the side of the horizontal bar for the icon."
+    },
+    "gauge.horizontalValuePosition": {
+        "title": "Value Position",
+        "description": "Move the reading and unit together to any side of the horizontal bar."
+    },
+    "gauge.defaultGaugeHorizontalValuePosition": {
+        "title": "Value Position",
+        "description": "Move the reading and unit together to any side of the horizontal bar."
+    },
+    "gauge.horizontalLabelPosition": {
+        "title": "Label Position",
+        "description": "Choose a side of the bar, or use Above Value or Beside Value to keep the label with the reading when it moves."
+    },
+    "gauge.defaultGaugeHorizontalLabelPosition": {
+        "title": "Label Position",
+        "description": "Choose a side of the bar, or use Above Value or Beside Value to keep the label with the reading when it moves."
+    },
+    "gauge.horizontalAxisPosition": {
+        "title": "Axis Position",
+        "description": "Place the scale labels and tick marks together above or below the horizontal bar."
+    },
+    "gauge.defaultGaugeHorizontalAxisPosition": {
+        "title": "Axis Position",
+        "description": "Place the scale labels and tick marks together above or below the horizontal bar."
+    },
+    "gauge.horizontalIconOffsetX": {
+        "title": "Offset X",
+        "description": "Move the icon horizontally in pixels for the custom horizontal layout."
+    },
+    "gauge.horizontalIconOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the icon vertically in pixels for the custom horizontal layout."
+    },
+    "gauge.horizontalCaptionOffsetX": {
+        "title": "Offset X",
+        "description": "Move the widget label horizontally in pixels for the custom horizontal layout."
+    },
+    "gauge.horizontalCaptionOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the widget label vertically in pixels for the custom horizontal layout."
+    },
+    "gauge.horizontalValueOffsetX": {
+        "title": "Offset X",
+        "description": "Move the value and unit horizontally in pixels for the custom horizontal layout."
+    },
+    "gauge.horizontalValueOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the value and unit vertically in pixels for the custom horizontal layout."
+    },
+    "gauge.verticalIconPosition": {
+        "title": "Icon Position",
+        "description": "Place the icon above or below the vertical bar, independently of the reading."
+    },
+    "gauge.defaultGaugeVerticalIconPosition": {
+        "title": "Icon Position",
+        "description": "Place the icon above or below the vertical bar, independently of the reading."
+    },
+    "gauge.verticalValuePosition": {
+        "title": "Value Position",
+        "description": "Move the reading and its unit together above or below the bar."
+    },
+    "gauge.defaultGaugeVerticalValuePosition": {
+        "title": "Value Position",
+        "description": "Move the reading and its unit together above or below the bar."
+    },
+    "gauge.verticalLabelPosition": {
+        "title": "Label Position",
+        "description": "Top places the label above the icon and reading. Bottom places it below both."
+    },
+    "gauge.defaultGaugeVerticalLabelPosition": {
+        "title": "Label Position",
+        "description": "Top places the label above the icon and reading. Bottom places it below both."
+    },
+    "gauge.verticalAxisPosition": {
+        "title": "Axis Position",
+        "description": "Place scale labels and tick marks on the left or right side of the vertical bar."
+    },
+    "gauge.defaultGaugeVerticalAxisPosition": {
+        "title": "Axis Position",
+        "description": "Place scale labels and tick marks on the left or right side of the vertical bar."
+    },
+    "gauge.verticalGap": {
+        "title": "Vertical Gap",
+        "description": "Set the space in pixels between the bar, icon, reading and label."
+    },
+    "gauge.defaultGaugeVerticalGap": {
+        "title": "Vertical Gap",
+        "description": "Set the space in pixels between the bar, icon, reading and label."
+    },
+    "gauge.verticalCaptionAlign": {
+        "title": "Alignment",
+        "description": "Align the widget label within a vertical gauge."
+    },
+    "gauge.defaultGaugeVerticalCaptionAlign": {
+        "title": "Alignment",
+        "description": "Align the widget label within a vertical gauge."
+    },
+    "gauge.verticalLabelOffset": {
+        "title": "Label Offset",
+        "description": "Set the distance in pixels from the scale to the vertical axis labels."
+    },
+    "gauge.verticalValueAlignment": {
+        "title": "Value Horizontal Alignment",
+        "description": "Align the value and unit within the vertical gauge."
+    },
+    "gauge.gaugeWholeNumbersDuringCount": {
+        "title": "Whole Numbers Only During Animation",
+        "description": "Round only the intermediate readings to whole numbers. The final reading keeps its normal decimal places."
+    },
+    "gauge.verticalIconOffsetX": {
+        "title": "Offset X",
+        "description": "Move the icon horizontally in pixels for the vertical style."
+    },
+    "gauge.verticalIconOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the icon vertically in pixels for the vertical style."
+    },
+    "gauge.verticalCaptionOffsetX": {
+        "title": "Offset X",
+        "description": "Move the widget label horizontally in pixels for the vertical style."
+    },
+    "gauge.verticalCaptionOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the widget label vertically in pixels for the vertical style."
+    },
+    "gauge.verticalValueOffsetX": {
+        "title": "Offset X",
+        "description": "Move the value and unit horizontally in pixels for the vertical style."
+    },
+    "gauge.verticalValueOffsetY": {
+        "title": "Offset Y",
+        "description": "Move the value and unit vertically in pixels for the vertical style."
     },
     "gauge.gaugeAnimationDuration": {
         "title": "Duration (s)",
@@ -2132,7 +2280,7 @@
     },
     "label.text": {
         "title": "Display Text",
-        "description": "Static text string or template string containing inline topic variables.",
+        "description": "Double-click the Label on the canvas to focus its text box. Enter your own text or include live values with {{topic}}.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "label"
@@ -2360,6 +2508,35 @@
         "help": {
             "topic": "Widgets",
             "widgetSub": "menu"
+        }
+    },
+    "widgetImageGallery": {
+        "title": "Open Image Gallery",
+        "description": "Choose an image for this widget. You can also double-click the image on the canvas.",
+        "help": { "topic": "Widgets", "widgetSub": "image", "anchor": "1-data--source" }
+    },
+    "chooseWidgetIcon": {
+        "title": "Choose Icon",
+        "description": "Choose the default icon for this widget. A separate active icon keeps its own design. Double-click the widget to open the icon browser.",
+        "help": { "topic": "Widgets", "widgetSub": "icon" }
+    },
+    "pickWidgetLights": {
+        "title": "Pick Live Lights",
+        "description": "Choose lights to add to your grid. Double-click the grid to open the same list.",
+        "help": { "topic": "Widgets", "widgetSub": "lightgrid", "anchor": "2-data--binding-unified-light-state" }
+    },
+    "pickWidgetGraphs": {
+        "title": "Pick Live Values",
+        "description": "Choose live values to plot together. You can also double-click the graph to choose values.",
+        "help": { "topic": "Widgets", "widgetSub": "graph", "anchor": "connecting-data--understanding-formats" }
+    },
+    "batchAddWeblinks": {
+        "title": "Batch Add Weblinks",
+        "description": "Paste several links at once, one per line. You can also double-click the Menu widget on the canvas to open this dialog.",
+        "help": {
+            "topic": "Widgets",
+            "widgetSub": "menu",
+            "anchor": "3-menu-items"
         }
     },
     "menu.menuItems": {
@@ -3635,7 +3812,7 @@
     },
     "gauge.barType": {
         "title": "Gauge Visual Style",
-        "description": "Selects the visual geometry of the gauge display:\n• round: Renders a curved radial arc gauge dial.\n• horizontal: Renders a straight linear bar progress meter.\n• none: Hides the gauge bar, displaying only numeric values, icons, and labels.",
+        "description": "Choose a round dial, a horizontal bar, a vertical bar that fills from bottom to top, or None to show just the icon and text.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "gauge",
@@ -12480,7 +12657,7 @@
     },
     "gauge.defaultGaugeType": {
         "title": "Style",
-        "description": "Round dial or a horizontal bar.",
+        "description": "Choose a round dial, a horizontal bar, a vertical bar that fills from bottom to top, or None to show just the icon and text.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "gauge",
