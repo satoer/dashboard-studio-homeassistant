@@ -96,7 +96,7 @@
             if (this._el && this._el.contains(el)) return false;
             if (this._isKeepNativeTitleZone(el)) return false;
             if (this._isNoTooltipControl(el)) return false;
-            if (el.hasAttribute('data-editor-tooltip') || el.hasAttribute('data-tip-body') || el.hasAttribute('data-topic-preview')) return true;
+            if (el.hasAttribute('data-editor-tooltip') || el.hasAttribute('data-tip-body') || el.hasAttribute('data-setting-tip-body') || el.hasAttribute('data-topic-preview')) return true;
             return Boolean(el.matches && el.matches(
                 'button, .btn-tool, .btn-bind, .btn-reset, .editor-color-btn, .control-label, .toolbar-label, .theme-correction-name, .dashboard-viewer-url-copy, [data-bind-key], [data-reset-key]'
             ));
@@ -499,9 +499,9 @@
 
             // Expand matching candidates to include buttons, controls, labels, and theme elements
             var target = insideTfe
-                ? rawTarget.closest('button, .btn-tool, .ds-help-link, .ds-select-btn, .ds-color-picker-swatch, .ds-color-picker-caret, .tfe-block-handle, .tfe-nested-handle, .tfe-list-item-handle')
+                ? rawTarget.closest('button, .btn-tool, .ds-help-link, .ds-select-btn, .ds-color-picker-swatch, .ds-color-picker-caret, .tfe-block-handle, .tfe-nested-handle, .tfe-list-item-handle, [data-setting-tip-body]')
                 : rawTarget.closest(
-                    '[data-editor-tooltip], .control-label, [data-field-key], ' +
+                    '[data-editor-tooltip], [data-setting-tip-body], .control-label, [data-field-key], ' +
                     'button, .btn-tool, .btn-bind, .btn-reset, .editor-color-btn, ' +
                     '.dashboard-viewer-url-copy, .theme-correction-name, .toolbar-label, [data-bind-key], [data-reset-key]'
                 );
@@ -513,6 +513,21 @@
 
             var key = target.getAttribute('data-editor-tooltip');
             var widgetType = target.getAttribute('data-widget-type');
+
+            var metadata = getMetadata();
+
+            // Specialized action controls take priority over their enclosing field wrapper.
+            if (!key && !insideTfe) {
+                if (target.classList.contains('btn-bind') || target.hasAttribute('data-bind-key')) {
+                    key = 'button.bind';
+                } else if (target.classList.contains('btn-reset') || target.hasAttribute('data-reset-key')) {
+                    key = 'button.reset';
+                } else if (target.classList.contains('editor-color-btn')) {
+                    key = 'button.color-picker';
+                } else if (target.id && (metadata[target.id] || target.id.startsWith('btn-') || target.id.startsWith('toolbar-'))) {
+                    key = target.id;
+                }
+            }
 
             if (!key && !insideTfe) {
                 var fieldWrap = target.closest('[data-field-key]');
@@ -532,21 +547,6 @@
                 }
             }
 
-            var metadata = getMetadata();
-
-            // Identify specialized button classes
-            if (!key && !insideTfe) {
-                if (target.classList.contains('btn-bind') || target.hasAttribute('data-bind-key')) {
-                    key = 'button.bind';
-                } else if (target.classList.contains('btn-reset') || target.hasAttribute('data-reset-key')) {
-                    key = 'button.reset';
-                } else if (target.classList.contains('editor-color-btn')) {
-                    key = 'button.color-picker';
-                } else if (target.id && (metadata[target.id] || target.id.startsWith('btn-') || target.id.startsWith('toolbar-'))) {
-                    key = target.id;
-                }
-            }
-
             if (!key && !insideTfe && target.textContent && (target.classList.contains('control-label') || target.classList.contains('toolbar-label'))) {
                 key = target.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
             }
@@ -554,6 +554,31 @@
             var data = null;
             if (key) {
                 data = lookupTooltip(metadata, widgetType, key);
+            }
+
+            if (!data) {
+                var canUseSettingTip = target.hasAttribute('data-setting-tip-body') ||
+                    target.classList.contains('ds-select-btn') ||
+                    !(target.tagName === 'BUTTON' || target.classList.contains('btn-tool'));
+                if (canUseSettingTip) {
+                    var settingTipEl = target.closest('[data-setting-tip-body]');
+                    if (settingTipEl && !this._isNoTooltipControl(settingTipEl) && !(this._el && this._el.contains(settingTipEl))) {
+                        var sBody = settingTipEl.getAttribute('data-setting-tip-body') || '';
+                        var sTitle = settingTipEl.getAttribute('data-setting-tip-title') || (settingTipEl.textContent ? settingTipEl.textContent.trim() : '') || 'Setting';
+                        if (sBody) {
+                            return {
+                                el: settingTipEl,
+                                key: 'setting-tip',
+                                widgetType: null,
+                                data: {
+                                    title: sTitle,
+                                    description: sBody,
+                                    help: null
+                                }
+                            };
+                        }
+                    }
+                }
             }
 
             // Fallback for buttons or elements with stored title or aria-label
@@ -637,6 +662,38 @@
             if (this._shadowEl) this._shadowEl.classList.remove('is-fading');
         },
 
+        _appendFormattedInline: function (parentEl, text) {
+            var s = String(text || '');
+            var re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s\n][^*\n]*?\*)/g;
+            var last = 0;
+            var m;
+            while ((m = re.exec(s)) !== null) {
+                if (m.index > last) {
+                    parentEl.appendChild(document.createTextNode(s.slice(last, m.index)));
+                }
+                var tok = m[0];
+                if (tok.charAt(0) === '`') {
+                    var code = document.createElement('code');
+                    code.className = 'editor-tooltip-code';
+                    code.textContent = tok.slice(1, -1);
+                    parentEl.appendChild(code);
+                } else if (tok.indexOf('**') === 0) {
+                    var strong = document.createElement('strong');
+                    strong.className = 'editor-tooltip-strong';
+                    strong.textContent = tok.slice(2, -2);
+                    parentEl.appendChild(strong);
+                } else {
+                    var em = document.createElement('em');
+                    em.textContent = tok.slice(1, -1);
+                    parentEl.appendChild(em);
+                }
+                last = re.lastIndex;
+            }
+            if (last < s.length) {
+                parentEl.appendChild(document.createTextNode(s.slice(last)));
+            }
+        },
+
         _renderBodyContent: function (desc) {
             var bodyEl = this._bodyEl;
             if (!bodyEl) return false;
@@ -644,69 +701,104 @@
 
             if (!desc) return false;
 
-            // Check if description contains bullet points
-            if (!desc.includes('•') && !desc.includes('\n- ') && !desc.includes('\n* ')) {
-                bodyEl.textContent = desc;
+            var hasBullets = desc.indexOf('•') !== -1 || desc.indexOf('\n- ') !== -1 || desc.indexOf('\n* ') !== -1 || /^[-*]\s+/.test(desc);
+            var hasMultiPara = desc.indexOf('\n\n') !== -1;
+            if (!hasBullets && !hasMultiPara) {
+                this._appendFormattedInline(bodyEl, desc);
                 return false;
             }
 
-            var leadText = '';
-            var items = [];
+            var blocks = [];
+            var currentPara = [];
+            var currentList = null;
 
-            if (desc.includes('\n')) {
+            var flushPara = function () {
+                if (currentPara.length > 0) {
+                    blocks.push({ kind: 'p', text: currentPara.join(' ') });
+                    currentPara = [];
+                }
+            };
+            var flushList = function () {
+                if (currentList && currentList.length > 0) {
+                    blocks.push({ kind: 'ul', items: currentList });
+                }
+                currentList = null;
+            };
+
+            if (desc.indexOf('\n') !== -1) {
                 var rawParts = desc.split(/\n/);
                 for (var i = 0; i < rawParts.length; i++) {
                     var line = rawParts[i].trim();
-                    if (!line) continue;
-                    if (line.startsWith('•') || line.startsWith('-') || line.startsWith('*')) {
-                        var clean = line.replace(/^[•\-\*]\s*/, '').trim();
-                        if (clean) items.push(clean);
-                    } else if (items.length === 0) {
-                        leadText = leadText ? (leadText + ' ' + line) : line;
+                    if (!line) {
+                        flushPara();
+                        flushList();
+                        continue;
+                    }
+                    if (line.indexOf('•') === 0 || /^[-*]\s+/.test(line)) {
+                        var clean = line.replace(/^[•\-*]\s*/, '').trim();
+                        if (!clean) continue;
+                        flushPara();
+                        if (!currentList) currentList = [];
+                        currentList.push(clean);
+                    } else if (currentList && currentList.length > 0) {
+                        currentList[currentList.length - 1] += ' ' + line;
                     } else {
-                        items[items.length - 1] += ' ' + line;
+                        currentPara.push(line);
                     }
                 }
+                flushPara();
+                flushList();
             } else {
                 var parts = desc.split('•');
-                leadText = parts[0].trim();
+                var lead = parts[0].trim();
+                if (lead) blocks.push({ kind: 'p', text: lead });
+                var singleItems = [];
                 for (var p = 1; p < parts.length; p++) {
                     var c = parts[p].trim();
-                    if (c) items.push(c);
+                    if (c) singleItems.push(c);
                 }
+                if (singleItems.length > 0) blocks.push({ kind: 'ul', items: singleItems });
             }
 
-            if (leadText) {
-                var leadEl = document.createElement('div');
-                leadEl.className = 'editor-tooltip-lead';
-                leadEl.textContent = leadText;
-                bodyEl.appendChild(leadEl);
-            }
-
-            if (items.length > 0) {
-                var ul = document.createElement('ul');
-                ul.className = 'editor-tooltip-bullets';
-                for (var j = 0; j < items.length; j++) {
-                    var li = document.createElement('li');
-                    li.className = 'editor-tooltip-bullet-item';
-                    var itemText = items[j];
-                    var colonIdx = itemText.indexOf(':');
-                    if (colonIdx > 0 && colonIdx < 50) {
-                        var strong = document.createElement('strong');
-                        strong.className = 'editor-tooltip-bullet-title';
-                        strong.textContent = itemText.slice(0, colonIdx + 1);
-                        li.appendChild(strong);
-                        var spaceNode = document.createTextNode(' ' + itemText.slice(colonIdx + 1).trim());
-                        li.appendChild(spaceNode);
-                    } else {
-                        li.textContent = itemText;
+            var hasList = false;
+            for (var b = 0; b < blocks.length; b++) {
+                var blk = blocks[b];
+                if (blk.kind === 'p') {
+                    var leadEl = document.createElement('div');
+                    leadEl.className = 'editor-tooltip-lead';
+                    this._appendFormattedInline(leadEl, blk.text);
+                    bodyEl.appendChild(leadEl);
+                } else {
+                    hasList = true;
+                    var ul = document.createElement('ul');
+                    ul.className = 'editor-tooltip-bullets';
+                    for (var j = 0; j < blk.items.length; j++) {
+                        var li = document.createElement('li');
+                        li.className = 'editor-tooltip-bullet-item';
+                        var itemText = blk.items[j];
+                        if (itemText.indexOf('**') === 0) {
+                            this._appendFormattedInline(li, itemText);
+                        } else {
+                            var colonIdx = itemText.indexOf(':');
+                            var tickBeforeColon = colonIdx > 0 && itemText.slice(0, colonIdx).indexOf('`') !== -1;
+                            if (colonIdx > 0 && colonIdx < 50 && !tickBeforeColon) {
+                                var strong = document.createElement('strong');
+                                strong.className = 'editor-tooltip-bullet-title';
+                                strong.textContent = itemText.slice(0, colonIdx + 1);
+                                li.appendChild(strong);
+                                li.appendChild(document.createTextNode(' '));
+                                this._appendFormattedInline(li, itemText.slice(colonIdx + 1).trim());
+                            } else {
+                                this._appendFormattedInline(li, itemText);
+                            }
+                        }
+                        ul.appendChild(li);
                     }
-                    ul.appendChild(li);
+                    bodyEl.appendChild(ul);
                 }
-                bodyEl.appendChild(ul);
             }
 
-            return true;
+            return hasList || blocks.length > 1;
         },
 
         _getTopicPreviewPayload: function (topic, source) {

@@ -3819,6 +3819,10 @@
             "anchor": "2-appearance"
         }
     },
+    "gauge.gaugeCornerRadius": {
+        "title": "Corner Radius",
+        "description": "Rounds the ends of the bar and track. Use 0% for straight ends or 100% for fully rounded ends."
+    },
     "gauge.gaugeSizeOffset": {
         "title": "Dial Size Adjustment",
         "description": "Fine-tune the diameter or outer margin of the gauge arc within its container.",
@@ -12871,9 +12875,13 @@
             "anchor": "2-appearance"
         }
     },
+    "gauge.defaultGaugeCornerRadius": {
+        "title": "Corner Radius",
+        "description": "Sets the default rounding for the bar and track. Use 0% for straight ends or 100% for fully rounded ends."
+    },
     "gauge.defaultGaugeSizeOffset": {
         "title": "Size Adjustment",
-        "description": "Grows or shrinks the gauge inside its box, in pixels.",
+        "description": "Grows or shrinks the arc in the Round style.",
         "help": {
             "topic": "Widgets",
             "widgetSub": "gauge",

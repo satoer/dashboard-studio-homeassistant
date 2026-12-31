@@ -1,6 +1,6 @@
 class GaugeWidget extends BaseWidget {
     static get metadata() {
-        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "3.0.7", date: "2026-12-27" };
+        return { shortName: "Gauge", label: "Gauge", icon: "ph-gauge", category: "Data", color_dark: "hsl(190, 80%, 65%)", color_light: "hsl(190, 85%, 35%)", version: "3.0.8", date: "2026-12-31" };
     }
 
     static _firstColor() {
@@ -745,6 +745,7 @@ class GaugeWidget extends BaseWidget {
             defaultGaugeBarInnerGlowOpacity: 100,
 
             defaultGaugeSizeOffset: 0,
+            defaultGaugeCornerRadius: 100,
 
             defaultGaugeShowIcon: true,
 
@@ -825,7 +826,14 @@ class GaugeWidget extends BaseWidget {
             { key: 'defaultGaugeType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'vertical', 'none'], cols: 6 },
             ...GaugeWidget.horizontalLayoutFields(true),
             ...GaugeWidget.verticalLayoutFields(true),
-            { key: 'defaultGaugeSizeOffset', type: 'number', label: 'Size Adjustment', cols: 6 },
+            {
+                key: 'defaultGaugeCornerRadius', type: 'number', label: 'Corner Radius (%)', min: 0, max: 100, cols: 6,
+                dependsOn: ['defaultGaugeType'], visibleWhen: v => !GaugeWidget.gaugeStyleIsNone(v)
+            },
+            {
+                key: 'defaultGaugeSizeOffset', type: 'number', label: 'Size Adjustment', cols: 6,
+                dependsOn: ['defaultGaugeType'], visibleWhen: v => GaugeWidget.gaugeBarType(v) === 'round'
+            },
             {
                 key: 'defaultGaugeRoundLayout', type: 'select', label: 'Text Position', options: GaugeWidget.LAYOUT_POSITION_OPTIONS, cols: 6,
                 dependsOn: ['defaultGaugeType'],
@@ -1169,7 +1177,7 @@ class GaugeWidget extends BaseWidget {
             trackInnerGlowColor: c.trackInnerGlowColor || c.defaultGaugeTrackInnerGlowColor || '@accent',
             trackInnerGlowOpacity: c.trackInnerGlowOpacity !== undefined && c.trackInnerGlowOpacity !== null ? c.trackInnerGlowOpacity : (c.defaultGaugeTrackInnerGlowOpacity !== undefined && c.defaultGaugeTrackInnerGlowOpacity !== null ? c.defaultGaugeTrackInnerGlowOpacity : 100),
             barOpacity: c.barOpacity !== undefined && c.barOpacity !== null ? c.barOpacity : (c.defaultGaugeBarOpacity !== undefined && c.defaultGaugeBarOpacity !== null ? c.defaultGaugeBarOpacity : 100),
-            barOutlineWidth: c.barOutlineWidth !== undefined && c.barOutlineWidth !== null ? c.barOutlineWidth : (c.defaultGaugeBarOutlineWidth || 0),
+            barOutlineWidth: BaseWidget.clampNumber(__nullish(c.barOutlineWidth, __nullish(c.defaultGaugeBarOutlineWidth, 0)), 0, null),
             barOutlineColor: c.barOutlineColor || c.defaultGaugeBarOutlineColor || '@thumb',
             barOutlineOpacity: c.barOutlineOpacity !== undefined && c.barOutlineOpacity !== null ? c.barOutlineOpacity : (c.defaultGaugeBarOutlineOpacity !== undefined && c.defaultGaugeBarOutlineOpacity !== null ? c.defaultGaugeBarOutlineOpacity : 100),
             barInnerGlow: c.barInnerGlow !== undefined && c.barInnerGlow !== null ? c.barInnerGlow : (c.defaultGaugeBarInnerGlow || 0),
@@ -1202,7 +1210,8 @@ class GaugeWidget extends BaseWidget {
             tickMarkOffset: BaseWidget.toFiniteNumber(__nullish(c.tickMarkOffset, 0), 0),
             tickMarkColor: c.tickMarkColorCustom || c.gaugeAxisCol || M.defaultColLabel || '@textMuted',
 
-            gaugeSizeOffset: BaseWidget.toFiniteNumber(__nullish(c.gaugeSizeOffset, __nullish(c.defaultGaugeSizeOffset, 0)), 0),
+            gaugeCornerRadius: BaseWidget.clampNumber(__nullish(c.gaugeCornerRadius, __nullish(c.defaultGaugeCornerRadius, 100)), 0, 100),
+            gaugeSizeOffset: barType === 'round' ? BaseWidget.toFiniteNumber(__nullish(c.gaugeSizeOffset, c.defaultGaugeSizeOffset), 0) : 0,
             abbreviatedDecimalPlaces: abbreviatedDecimalPlaces,
 
             customDisplayRange: !!__nullish(c.customDisplayRange, __nullish(c.defaultGaugeCustomDisplayRange, false)),
@@ -1320,6 +1329,8 @@ class GaugeWidget extends BaseWidget {
                     GaugeWidget.attachGaugeBarTypeVariantVisibility(gapRoundField, 'round');
                     GaugeWidget.attachGaugeBarTypeVariantVisibility(gapHorizField, 'horizontal');
                     const sizeOffsetField = { key: 'gaugeSizeOffset', type: 'number', label: 'Size Adjustment', cols: 6, defaultKey: 'defaultGaugeSizeOffset' };
+                    GaugeWidget.attachGaugeBarTypeVariantVisibility(sizeOffsetField, 'round');
+                    const radiusField = { key: 'gaugeCornerRadius', type: 'number', label: 'Corner Radius (%)', min: 0, max: 100, cols: 6, defaultKey: 'defaultGaugeCornerRadius' };
                     const baselineValueField = { key: 'baselineValue', type: 'number', label: 'Baseline Value', cols: 6, default: 0 };
                     const rotateLabelsField = { key: 'rotateLabels', type: 'checkbox', label: 'Rotate Labels', cols: 6 };
                     const labelCountField = { key: 'labelCount', type: 'number', label: 'Target Tick Count', cols: 4 };
@@ -1394,7 +1405,7 @@ class GaugeWidget extends BaseWidget {
 
                     GaugeWidget.attachGaugeBarStyleSectionVisibility(barHeading);
                     GaugeWidget.attachGaugeBarStyleSectionVisibility(trackHeading);
-                    [barThicknessField, trackThicknessField, sizeOffsetField,
+                    [barThicknessField, trackThicknessField, radiusField,
                         col0Field, colMidField, col100Field, solidBarColorField,
                         barOpacityField, barOutlineWidthField, barOutlineColorField, barOutlineOpacityField,
                         barInnerGlowField, barInnerGlowColorField, barInnerGlowOpacityField, barGlowField,
@@ -1439,6 +1450,7 @@ class GaugeWidget extends BaseWidget {
 
                     return [
                         { key: 'barType', type: 'select', label: 'Style', options: ['round', 'horizontal', 'vertical', 'none'], cols: 6, defaultKey: 'defaultGaugeType' },
+                        radiusField,
                         sizeOffsetField,
                         gapRoundField,
                         gapHorizField,
@@ -1698,18 +1710,18 @@ class GaugeWidget extends BaseWidget {
     }
 
     // Fade the path itself. An SVG stroke color does not keep alpha.
-    _paintRoundStroke(pathEl, color, opacity) {
+    _paintRoundColor(pathEl, color, opacity, attr = 'fill') {
         if (!pathEl) return;
         const opaque = GaugeWidget._paintColor(color);
         const opNum = Number(opacity);
         const opStr = (!Number.isFinite(opNum) || opNum >= 100)
             ? '1'
             : String(Math.max(0, Math.min(1, opNum / 100)));
-        if (pathEl.getAttribute('stroke') !== opaque) pathEl.setAttribute('stroke', opaque);
+        if (pathEl.getAttribute(attr) !== opaque) pathEl.setAttribute(attr, opaque);
         if (pathEl.style.opacity !== opStr) pathEl.style.opacity = opStr;
     }
 
-    // The outline is a thicker copy of the same arc. Punch out the inner stroke
+    // Mask the inside half of the outline along the same closed contour
     // so it stays a rim and does not show through a translucent track or bar.
     _ensureRimMask(e, key, maskId) {
         if (!e || e[key]) return e ? e[key] : null;
@@ -1728,9 +1740,7 @@ class GaugeWidget extends BaseWidget {
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('fill', '#ffffff');
         const hole = document.createElementNS(ns, 'path');
-        hole.setAttribute('fill', 'none');
-        hole.setAttribute('stroke', '#000000');
-        hole.setAttribute('stroke-linecap', 'round');
+        hole.setAttribute('fill', '#000000');
         mask.appendChild(rect);
         mask.appendChild(hole);
         defs.appendChild(mask);
@@ -1738,7 +1748,7 @@ class GaugeWidget extends BaseWidget {
         return e[key];
     }
 
-    _applyRimMask(e, outlineEl, key, maskId, arcPath, innerWidth, pad) {
+    _applyRimMask(e, outlineEl, key, maskId, arcPath, pad) {
         if (!outlineEl) return;
         const slot = this._ensureRimMask(e, key, maskId);
         if (!slot) return;
@@ -1754,7 +1764,6 @@ class GaugeWidget extends BaseWidget {
         slot.rect.setAttribute('width', size);
         slot.rect.setAttribute('height', size);
         slot.hole.setAttribute('d', arcPath || '');
-        slot.hole.setAttribute('stroke-width', String(Math.max(0, Number(innerWidth) || 0)));
         const maskRef = 'url(#' + slot.mask.id + ')';
         if (outlineEl.getAttribute('mask') !== maskRef) outlineEl.setAttribute('mask', maskRef);
     }
@@ -1763,15 +1772,54 @@ class GaugeWidget extends BaseWidget {
         if (outlineEl && outlineEl.getAttribute('mask')) outlineEl.removeAttribute('mask');
     }
 
-    _describeScaledArc(cx, cy, rx, ry, startAngle, endAngle) {
-        const pt = function (angleDeg) {
-            const rad = (angleDeg - 90) * Math.PI / 180;
-            return { x: cx + rx * Math.cos(rad), y: cy + ry * Math.sin(rad) };
+    static get ROUND_HALF_SWEEP() { return 130; }
+
+    // SVG line caps only offer flat or fully round ends. Trace both edges
+    // of the ribbon and join them with tangent quarter circles instead.
+    static _roundRibbon(radius, start, end, width, percent, trackWidth = width) {
+        const half = width / 2;
+        const corner = half * percent / 100;
+        const outer = radius + half;
+        const inner = Math.max(0, radius - half);
+        const marker = start === end;
+        const extension = marker ? half - corner : 0;
+        // Full caps already differ in length by the side gap. Shift only the
+        // flat part of each end, parallel to the track face, to supply the rest.
+        const gap = Math.max(0, (trackWidth - width) / 2);
+        const inset = gap * (1 - percent / 100) + extension;
+        const endpoint = (angle, sign) => {
+            const rad = angle * Math.PI / 180;
+            const sin = Math.sin(rad);
+            const cos = Math.cos(rad);
+            const point = (r, tangent) => (100 + r * sin + tangent * cos) + ' ' + (100 - r * cos + tangent * sin);
+            // Interpolate across the whole sweep so tiny readings still grow
+            // from the inset start. The marker has a flat body of its own.
+            const offset = -angle / GaugeWidget.ROUND_HALF_SWEEP * inset + sign * extension;
+            const edge = (r, center) => {
+                if (!offset || marker || !center) return { tip: point(r, offset), face: point(center, offset + sign * corner), angle };
+                // Intersect the shifted face with the circle of corner centres.
+                // The two edges meet it at different angles, keeping the gap
+                // constant across the width instead of cutting a wedge.
+                const ratio = Math.max(-1, Math.min(1, offset / center));
+                const normal = Math.sqrt(1 - ratio * ratio);
+                return {
+                    tip: point(r * normal, r * ratio),
+                    face: point(center * normal, center * ratio + sign * corner),
+                    angle: angle + Math.asin(ratio) * 180 / Math.PI
+                };
+            };
+            return { outer: edge(outer, outer - corner), inner: edge(inner, inner + corner) };
         };
-        const start = pt(endAngle);
-        const end = pt(startAngle);
-        const large = (endAngle - startAngle) <= 180 ? '0' : '1';
-        return 'M ' + start.x + ' ' + start.y + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 0 ' + end.x + ' ' + end.y;
+        const a = endpoint(start, -1);
+        const b = endpoint(end, 1);
+        const cap = (from, to) => {
+            if (!corner) return ' L ' + to.tip;
+            const turn = ' A ' + corner + ' ' + corner + ' 0 0 1 ';
+            return turn + from.face + ' L ' + to.face + turn + to.tip;
+        };
+        const arc = (r, sweep, span) => marker || !r ? ' L ' : ' A ' + r + ' ' + r + ' 0 ' + (span > 180 ? 1 : 0) + ' ' + sweep + ' ';
+        return 'M ' + a.outer.tip + arc(outer, 1, b.outer.angle - a.outer.angle) + b.outer.tip + cap(b.outer, b.inner)
+            + arc(inner, 0, b.inner.angle - a.inner.angle) + a.inner.tip + cap(a.inner, a.outer) + ' Z';
     }
 
     _ensureRoundTrackFrost(e) {
@@ -1793,9 +1841,7 @@ class GaugeWidget extends BaseWidget {
         mask.setAttribute('maskUnits', 'userSpaceOnUse');
         mask.setAttribute('maskContentUnits', 'userSpaceOnUse');
         const path = document.createElementNS(ns, 'path');
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', '#ffffff');
-        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('fill', '#ffffff');
         mask.appendChild(path);
         defs.appendChild(mask);
         svg.appendChild(defs);
@@ -1852,6 +1898,7 @@ class GaugeWidget extends BaseWidget {
             trackOpacity: c.trackOpacity,
             trackBlur: c.trackBlur,
             trackThickness: c.trackThickness,
+            gaugeCornerRadius: c.gaugeCornerRadius,
             svgR: svgR
         };
         const box = this._roundFrostBox(e);
@@ -1877,8 +1924,9 @@ class GaugeWidget extends BaseWidget {
         mask.setAttribute('y', String(oy - 40));
         mask.setAttribute('width', String(200 * scale + 80));
         mask.setAttribute('height', String(200 * scale + 80));
-        path.setAttribute('d', this._describeScaledArc(ox + 100 * scale, oy + 100 * scale, svgR * scale, svgR * scale, -130, 130));
-        path.setAttribute('stroke-width', String((Number(c.trackThickness) || 0) * scale));
+        const halfSweep = GaugeWidget.ROUND_HALF_SWEEP;
+        path.setAttribute('d', GaugeWidget._roundRibbon(svgR, -halfSweep, halfSweep, c.trackThickness, c.gaugeCornerRadius));
+        path.setAttribute('transform', 'translate(' + ox + ' ' + oy + ') scale(' + scale + ')');
         const frost = e.roundTrackFrost;
         if (frost) {
             const maskRef = 'url(#' + mask.id + ')';
@@ -1976,116 +2024,91 @@ class GaugeWidget extends BaseWidget {
             this._clearRimMask(e.roundBarOutline);
         }
         if (e.roundBarIg) e.roundBarIg.style.display = 'none';
-        if (e.roundDotIg) e.roundDotIg.style.display = 'none';
-        if (e.roundProg) e.roundProg.setAttribute('stroke-opacity', '1');
-        if (e.roundDot) {
-            e.roundDot.setAttribute('stroke', 'none');
-            e.roundDot.setAttribute('stroke-width', '0');
-            e.roundDot.setAttribute('fill-opacity', '1');
-        }
+        if (e.roundProg) e.roundProg.setAttribute('fill-opacity', '1');
     }
 
-    /**
-     * Bar outline, opacity, and inner glow for the round SVG bar. Reads whether
-     * the progress arc or the baseline dot is showing so live value updates
-     * stay in sync without a second geometry pass.
-     */
-    _syncRoundBarChrome(e, c) {
-        const hasBar = c.barThickness > 0;
-        const progOn = hasBar && e.roundProg && e.roundProg.style.display !== 'none';
-        const dotOn = hasBar && e.roundDot && e.roundDot.style.display !== 'none';
-        if (!hasBar || (!progOn && !dotOn) || c.deactivated) {
+    _paintRoundBar(c, svgR, valuePct, baselinePct, solidAtValue) {
+        const e = this.els;
+        if (!(c.barThickness > 0) || (!c.baselineMode && valuePct <= 0)) {
+            e.roundProg.style.display = 'none';
+            this._hideRoundBarChrome(e);
+            return;
+        }
+        const startAngle = -GaugeWidget.ROUND_HALF_SWEEP;
+        const endAngle = GaugeWidget.ROUND_HALF_SWEEP;
+        const sweep = endAngle - startAngle;
+        const base = c.baselineMode ? baselinePct : 0;
+        const baselineAngleDeg = startAngle + base * sweep;
+        const marker = c.baselineMode && Math.abs(valuePct - base) * sweep < c.barThickness / svgR * 180 / Math.PI;
+        const valueAngle = marker ? baselineAngleDeg : startAngle + valuePct * sweep;
+        const path = GaugeWidget._roundRibbon(svgR, Math.min(baselineAngleDeg, valueAngle),
+            Math.max(baselineAngleDeg, valueAngle), c.barThickness, c.gaugeCornerRadius, c.trackThickness);
+        e.roundProg.setAttribute('d', path);
+        e.roundProg.style.display = 'block';
+        if (marker || c.solidBarColor) {
+            this._applyRoundGradient(c, { mode: 'solid', solidColor: marker ? c.colMid : solidAtValue });
+        } else if (c.baselineMode) {
+            this._applyRoundGradient(c, {
+                mode: 'baseline', goingForward: valuePct >= base, baselineAngleDeg, startAngle, endAngle, svgR
+            });
+        } else {
+            this._applyRoundGradient(c, { mode: 'standard' });
+        }
+        if (c.deactivated) {
             this._hideRoundBarChrome(e);
             return;
         }
 
+        e.roundProg.setAttribute('fill-opacity', String(c.barOpacity / 100));
         const outW = Number(c.barOutlineWidth) || 0;
-        const igSize = Number(c.barInnerGlow) || 0;
-        const barOp = Math.min(1, Math.max(0, Number(c.barOpacity) / 100));
-        const opAttr = String(Number.isFinite(barOp) ? barOp : 1);
-        const outOp = Math.min(1, Math.max(0, Number(c.barOutlineOpacity) / 100));
-
-        if (progOn) {
-            e.roundProg.setAttribute('stroke-opacity', opAttr);
-            const d = e.roundProg.getAttribute('d') || '';
-            if (outW > 0 && e.roundBarOutline) {
-                e.roundBarOutline.style.display = 'block';
-                e.roundBarOutline.setAttribute('d', d);
-                e.roundBarOutline.setAttribute('stroke-width', c.barThickness + (outW * 2));
-                e.roundBarOutline.setAttribute('stroke', GaugeWidget._paintColor(c.barOutlineColor));
-                e.roundBarOutline.setAttribute('stroke-opacity', String(Number.isFinite(outOp) ? outOp : 1));
-                this._applyRimMask(e, e.roundBarOutline, 'roundBarRim', 'bar-rim-' + this.id, d, c.barThickness, c.barThickness + (outW * 2) + 24);
-            } else if (e.roundBarOutline) {
-                e.roundBarOutline.style.display = 'none';
-                this._clearRimMask(e.roundBarOutline);
-            }
-            if (igSize > 0 && e.roundBarIg) {
-                e.roundBarIg.style.display = 'block';
-                e.roundBarIg.setAttribute('d', d);
-                e.roundBarIg.setAttribute('stroke-width', c.barThickness);
-                e.roundBarIg.setAttribute('stroke', '#ffffff');
-                e.roundBarIg.setAttribute('stroke-opacity', '1');
-                e.roundBarIg.style.filter = 'url(#bar-ig-' + this.id + ')';
-                this._tuneRoundInnerGlowFilter(e.roundBarIgFilter, e.roundBarIgBlur, e.roundBarIgFlood, igSize, c.barInnerGlowColor, c.barInnerGlowOpacity);
-            } else if (e.roundBarIg) {
-                e.roundBarIg.style.display = 'none';
-            }
-            if (e.roundDotIg) e.roundDotIg.style.display = 'none';
-            if (e.roundDot) {
-                e.roundDot.setAttribute('stroke', 'none');
-                e.roundDot.setAttribute('stroke-width', '0');
-                e.roundDot.setAttribute('fill-opacity', '1');
-            }
-            return;
-        }
-
-        if (e.roundBarOutline) {
+        if (outW > 0) {
+            e.roundBarOutline.style.display = 'block';
+            e.roundBarOutline.setAttribute('d', path);
+            e.roundBarOutline.setAttribute('stroke-width', 2 * outW);
+            this._paintRoundColor(e.roundBarOutline, c.barOutlineColor, c.barOutlineOpacity, 'stroke');
+            this._applyRimMask(e, e.roundBarOutline, 'roundBarRim', 'bar-rim-' + this.id, path, c.barThickness + outW * 2 + 24);
+        } else {
             e.roundBarOutline.style.display = 'none';
             this._clearRimMask(e.roundBarOutline);
         }
-        if (e.roundBarIg) e.roundBarIg.style.display = 'none';
-        e.roundDot.setAttribute('fill-opacity', opAttr);
-        if (outW > 0) {
-            e.roundDot.setAttribute('stroke', GaugeWidget._paintColor(c.barOutlineColor));
-            e.roundDot.setAttribute('stroke-width', String(outW * 2));
-            e.roundDot.setAttribute('stroke-opacity', String(Number.isFinite(outOp) ? outOp : 1));
+        if (c.barInnerGlow > 0) {
+            e.roundBarIg.style.display = 'block';
+            e.roundBarIg.setAttribute('d', path);
+            e.roundBarIg.style.filter = 'url(#bar-ig-' + this.id + ')';
+            this._tuneRoundInnerGlowFilter(e.roundBarIgFilter, e.roundBarIgBlur, e.roundBarIgFlood, c.barInnerGlow, c.barInnerGlowColor, c.barInnerGlowOpacity);
         } else {
-            e.roundDot.setAttribute('stroke', 'none');
-            e.roundDot.setAttribute('stroke-width', '0');
-        }
-        if (igSize > 0 && e.roundDotIg) {
-            e.roundDotIg.style.display = 'block';
-            e.roundDotIg.setAttribute('cx', e.roundDot.getAttribute('cx') || '0');
-            e.roundDotIg.setAttribute('cy', e.roundDot.getAttribute('cy') || '0');
-            e.roundDotIg.setAttribute('r', String(c.barThickness / 2));
-            e.roundDotIg.setAttribute('fill', '#ffffff');
-            e.roundDotIg.style.filter = 'url(#bar-ig-' + this.id + ')';
-            this._tuneRoundInnerGlowFilter(e.roundBarIgFilter, e.roundBarIgBlur, e.roundBarIgFlood, igSize, c.barInnerGlowColor, c.barInnerGlowOpacity);
-        } else if (e.roundDotIg) {
-            e.roundDotIg.style.display = 'none';
+            e.roundBarIg.style.display = 'none';
         }
     }
 
-    _syncHorizBarChrome(e, c, hasBar) {
-        if (!e.hProg) return;
-        if (!hasBar || c.deactivated) {
-            e.hProg.style.border = 'none';
-            e.hProg.style.boxShadow = 'none';
-            return;
-        }
-        const outW = Number(c.barOutlineWidth) || 0;
-        if (outW > 0) {
-            e.hProg.style.border = outW + 'px solid ' + BaseWidget.colorAtOpacity(c.barOutlineColor, c.barOutlineOpacity);
-        } else {
-            e.hProg.style.border = 'none';
-        }
-        const shadows = [];
-        if (c.barGlow && c.glowEnabled) {
-            shadows.push('0 0 10px ' + BaseWidget.resolveCssColor(c.glowColor));
-        }
+    _syncLinearBarChrome(e, c, hasBar, outW, radius) {
+        // Cast the glow from the clipped silhouette, outside the fill mask.
+        e.hClip.style.filter = hasBar && !c.deactivated && c.barGlow && c.glowEnabled
+            ? 'drop-shadow(0 0 5px ' + BaseWidget.resolveCssColor(c.glowColor) + ')' : 'none';
         const ig = BaseWidget.elementInnerGlowShadow(c.barInnerGlow, c.barInnerGlowColor, c.barInnerGlowOpacity);
-        if (ig) shadows.push(ig);
-        e.hProg.style.boxShadow = shadows.length > 0 ? shadows.join(', ') : 'none';
+        const showRim = hasBar && !c.deactivated && (outW > 0 || ig);
+        const border = outW > 0 ? outW + 'px solid ' + BaseWidget.colorAtOpacity(c.barOutlineColor, c.barOutlineOpacity) : 'none';
+
+        // Intersect two rounded clips. Extending each far edge by a diameter
+        // keeps CSS from shrinking either radius when the ends overlap.
+        const clipEnd = (node, rim, farEdge) => {
+            const offsets = { top: '0', right: '0', bottom: '0', left: '0' };
+            const inset = () => 'inset(' + [offsets.top, offsets.right, offsets.bottom, offsets.left].join(' ');
+            offsets[farEdge] = -2 * radius + 'px';
+            node.style.clipPath = radius ? inset() + ' round ' + radius + 'px)' : 'none';
+            rim.style.display = showRim ? 'block' : 'none';
+            if (!showRim) return;
+
+            // Split the outline at the midpoint so translucent edges paint once.
+            Object.assign(rim.style, offsets, {
+                border, borderRadius: radius + 'px', boxShadow: ig || 'none',
+            });
+            offsets[farEdge] = 'calc(50% + ' + radius + 'px)';
+            rim.style.clipPath = inset() + ')';
+        };
+        const vertical = c.barType === 'vertical';
+        clipEnd(e.hProg, e.hStartRim, vertical ? 'top' : 'right');
+        clipEnd(e.hFill, e.hEndRim, vertical ? 'bottom' : 'left');
     }
 
     _buildBaseDOM() {
@@ -2115,14 +2138,12 @@ class GaugeWidget extends BaseWidget {
                         <filter id="ig-${this.id}" class="ig-flt" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="-40" y="-40" width="280" height="280"></filter>
                         <filter id="bar-ig-${this.id}" class="bar-ig-flt" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="-40" y="-40" width="280" height="280"></filter>
                     </defs>
-                    <path class="trk-out" fill="none" stroke-linecap="round" style="display:none;"/>
-                    <path class="trk" fill="none" stroke-linecap="round"/>
-                    <path class="trk-ig" fill="none" stroke="#ffffff" stroke-linecap="round" style="display:none;"/>
-                    <path class="prg-out" fill="none" stroke-linecap="round" style="display:none;"/>
-                    <path class="prg" fill="none" stroke="url(#${gidRound})" stroke-linecap="round"/>
-                    <path class="prg-ig" fill="none" stroke="#ffffff" stroke-linecap="round" style="display:none;"/>
-                    <circle class="dot" fill="none" stroke-linecap="round" style="display:none;"/>
-                    <circle class="dot-ig" fill="#ffffff" style="display:none;"/>
+                    <path class="trk-out" fill="none" style="display:none;"/>
+                    <path class="trk" fill="none"/>
+                    <path class="trk-ig" fill="#ffffff" style="display:none;"/>
+                    <path class="prg-out" fill="none" style="display:none;"/>
+                    <path class="prg" fill="url(#${gidRound})"/>
+                    <path class="prg-ig" fill="#ffffff" style="display:none;"/>
                     <g class="axis-lbl-grp"></g>
                 </svg>
                 <div class="icn" style="position:relative;z-index:10;display:flex;align-items:center;justify-content:center;">
@@ -2133,12 +2154,19 @@ class GaugeWidget extends BaseWidget {
                 <div class="grp" style="display:grid;line-height:1;white-space:nowrap;">
                     <div class="reading" style="grid-area:1/1;display:flex;align-items:baseline;">
                         <span class="val"></span>
-                        <span class="unit" style="font-weight:500;opacity:0.8;margin-left:2px;"></span>
+                        <span class="unit" style="font-weight:500;margin-left:2px;"></span>
                     </div>
                 </div>
                 <div class="hrz" style="width:100%;position:relative;margin-top:0.5rem;display:none;min-width:0;">
-                    <div class="htrk" style="width:100%;position:absolute;left:0;border-radius:99px;box-sizing:content-box;"></div>
-                    <div class="hprg" style="position:absolute;border-radius:99px;width:0%;box-sizing:content-box;"></div>
+                    <div class="htrk" style="position:absolute;"></div>
+                    <div class="hclip" style="position:absolute;overflow:hidden;">
+                        <div class="hprg" style="position:absolute;">
+                            <div class="hfill" style="position:relative;width:100%;height:100%;">
+                                <div class="hstart-rim" style="position:absolute;box-sizing:border-box;"></div>
+                                <div class="hend-rim" style="position:absolute;box-sizing:border-box;"></div>
+                            </div>
+                        </div>
+                    </div>
                     <div class="haxis" style="position:absolute;width:100%;left:0;pointer-events:none;"></div>
                 </div>
             </div>`;
@@ -2154,8 +2182,7 @@ class GaugeWidget extends BaseWidget {
             roundProg: container.querySelector('.prg'),
             roundBarIg: container.querySelector('.prg-ig'),
             roundBarIgFilter: container.querySelector('.bar-ig-flt'),
-            roundDot: container.querySelector('.dot'),
-            roundDotIg: container.querySelector('.dot-ig'),
+
             axisLblGrp: container.querySelector('.axis-lbl-grp'),
             iconWrap: container.querySelector('.icn'),
             lbl: container.querySelector('.lbl'),
@@ -2165,7 +2192,11 @@ class GaugeWidget extends BaseWidget {
             unit: container.querySelector('.unit'),
             horizBar: container.querySelector('.hrz'),
             hTrack: container.querySelector('.htrk'),
+            hClip: container.querySelector('.hclip'),
             hProg: container.querySelector('.hprg'),
+            hFill: container.querySelector('.hfill'),
+            hStartRim: container.querySelector('.hstart-rim'),
+            hEndRim: container.querySelector('.hend-rim'),
             hAxis: container.querySelector('.haxis'),
             roundGrad: container.querySelector('.rnd-grad'),
             stopR0: container.querySelector('.rnd-grad .stop-0'),
@@ -2424,7 +2455,7 @@ class GaugeWidget extends BaseWidget {
         // Smart/strict modes may extend ticks beyond the real gauge range; clip to physical bounds.
         const inBoundsTicks = ticks.filter(t => t.value >= lo - 1e-9 && t.value <= hi + 1e-9);
 
-        const labelPadPx = vertical ? 0 : Math.max(2, Math.ceil(c.gaugeAxisFs * 1.25));
+        const labelPadPx = vertical || !c.showLabels ? 0 : Math.min(trackLength / 2, Math.ceil(c.gaugeAxisFs * 1.25));
         const innerW = Math.max(0, trackLength - 2 * labelPadPx);
         const fracToAnchorPx = (value) => labelPadPx + ((value - gaugeMin) / gaugeRange) * innerW;
 
@@ -2508,8 +2539,8 @@ class GaugeWidget extends BaseWidget {
         if (!e || !e.roundProg || !spec) return;
         if (spec.mode === 'solid') {
             const solid = GaugeWidget._paintColor(spec.solidColor);
-            if (e.roundProg.getAttribute('stroke') !== solid) {
-                e.roundProg.setAttribute('stroke', solid);
+            if (e.roundProg.getAttribute('fill') !== solid) {
+                e.roundProg.setAttribute('fill', solid);
             }
             this._roundGradSig = '';
             return;
@@ -2561,12 +2592,12 @@ class GaugeWidget extends BaseWidget {
         const paint = 'url(#g-rnd-' + this.id + ')';
         if (this._roundGradSig !== sig) {
             this._roundGradSig = sig;
-            if (e.roundProg.getAttribute('stroke') === paint) {
-                e.roundProg.removeAttribute('stroke');
+            if (e.roundProg.getAttribute('fill') === paint) {
+                e.roundProg.removeAttribute('fill');
             }
-            e.roundProg.setAttribute('stroke', paint);
-        } else if (e.roundProg.getAttribute('stroke') !== paint) {
-            e.roundProg.setAttribute('stroke', paint);
+            e.roundProg.setAttribute('fill', paint);
+        } else if (e.roundProg.getAttribute('fill') !== paint) {
+            e.roundProg.setAttribute('fill', paint);
         }
     }
 
@@ -2688,67 +2719,8 @@ class GaugeWidget extends BaseWidget {
             : null;
         const isRound = c.barType === 'round';
         const isHoriz = c.barType === 'horizontal';
-        const hasTrack = c.trackThickness > 0;
-        const hasBar = c.barThickness > 0;
-
         if (isRound) {
-            const svgR = Math.max(10, 85 + c.gaugeSizeOffset);
-            const startAngle = -130;
-            const endAngle = 130;
-            const totalAngle = endAngle - startAngle;
-
-            if (!hasBar) {
-                e.roundProg.style.display = 'none';
-                e.roundDot.style.display = 'none';
-            } else if (c.baselineMode) {
-                const baselineAngleDeg = startAngle + baselinePct * totalAngle;
-                const valueAngleDeg = startAngle + valuePct * totalAngle;
-                const dotThresholdDeg = (c.barThickness / svgR) * (180 / Math.PI);
-                const atBaseline = Math.abs(valuePct - baselinePct) * totalAngle < dotThresholdDeg;
-                if (atBaseline) {
-                    e.roundProg.style.display = 'none';
-                    const dotPt = SVGUtils.polarToCartesian(100, 100, svgR, baselineAngleDeg);
-                    e.roundDot.setAttribute('cx', dotPt.x);
-                    e.roundDot.setAttribute('cy', dotPt.y);
-                    e.roundDot.setAttribute('r', c.barThickness / 2);
-                    e.roundDot.setAttribute('fill', GaugeWidget._paintColor(c.colMid));
-                    e.roundDot.style.display = 'block';
-                } else {
-                    e.roundDot.style.display = 'none';
-                    const arcStartDeg = valuePct >= baselinePct ? baselineAngleDeg : valueAngleDeg;
-                    const arcEndDeg = valuePct >= baselinePct ? valueAngleDeg : baselineAngleDeg;
-                    e.roundProg.setAttribute('d', SVGUtils.describeArc(100, 100, svgR, arcStartDeg, arcEndDeg));
-                    e.roundProg.setAttribute('stroke-width', c.barThickness);
-                    e.roundProg.style.display = 'block';
-                    if (c.solidBarColor) {
-                        this._applyRoundGradient(c, { mode: 'solid', solidColor: solidAtValue });
-                    } else {
-                        this._applyRoundGradient(c, {
-                            mode: 'baseline',
-                            goingForward: valuePct >= baselinePct,
-                            baselineAngleDeg: baselineAngleDeg,
-                            startAngle: startAngle,
-                            endAngle: endAngle,
-                            svgR: svgR
-                        });
-                    }
-                }
-            } else if (valuePct > 0.01) {
-                const valEndAngle = startAngle + (valuePct * totalAngle);
-                e.roundProg.setAttribute('d', SVGUtils.describeArc(100, 100, svgR, startAngle, valEndAngle));
-                e.roundProg.setAttribute('stroke-width', c.barThickness);
-                e.roundProg.style.display = 'block';
-                if (c.solidBarColor) {
-                    this._applyRoundGradient(c, { mode: 'solid', solidColor: solidAtValue });
-                } else {
-                    this._applyRoundGradient(c, { mode: 'standard' });
-                }
-                e.roundDot.style.display = 'none';
-            } else {
-                e.roundProg.style.display = 'none';
-                e.roundDot.style.display = 'none';
-            }
-            this._syncRoundBarChrome(e, c);
+            this._paintRoundBar(c, Math.max(10, 85 + c.gaugeSizeOffset), valuePct, baselinePct, solidAtValue);
         }
 
         if (isHoriz || c.barType === 'vertical') {
@@ -2760,26 +2732,30 @@ class GaugeWidget extends BaseWidget {
         return Math.max(0, (c.trackThickness - c.barThickness) / 2) + c.trackOutlineWidth;
     }
 
+    _linearBarThickness(c) {
+        return c.barThickness + (c.deactivated || !c.barThickness ? 0 : 2 * (c.barOutlineWidth || 0));
+    }
+
     _paintLinearBar(c, valuePct, baselinePct, solidAtValue) {
         const bar = this.els.hProg;
         const vertical = c.barType === 'vertical';
-        const inset = this._linearInset(c);
         const start = c.baselineMode ? baselinePct : 0;
         const span = Math.abs(valuePct - start);
         const dot = c.baselineMode && span * Math.abs(c.max - c.min) < 0.001;
-        const length = 'calc(100% - ' + (inset * 2) + 'px)';
-        const origin = inset + 'px + ' + length + ' * ' + Math.min(start, valuePct);
         const spec = {
             baseline: c.baselineMode, atBaseline: dot, goingForward: valuePct >= start,
             baselinePct, valuePct, solid: c.solidBarColor && !dot ? solidAtValue : null
         };
-        this._setStyleIfChanged(bar, 'display', c.barThickness > 0 ? 'block' : 'none');
-        if (c.barThickness <= 0) return;
-        this._setStyleIfChanged(bar, 'background', GaugeWidget._barFillCss(c, spec));
+        const visible = c.barThickness > 0 && (span > 0 || dot);
+        this._setStyleIfChanged(bar, 'display', visible ? 'block' : 'none');
+        if (!visible) return;
+        const thickness = dot ? this._linearBarThickness(c) : 0;
+        const origin = (dot ? start : Math.min(start, valuePct)) * 100 + '%';
+        this._setStyleIfChanged(this.els.hFill, 'background', GaugeWidget._barFillCss(c, spec));
         this._setStyleIfChanged(bar, vertical ? 'bottom' : 'left',
-            dot ? 'calc(' + origin + ' - ' + (c.barThickness / 2) + 'px)' : 'calc(' + origin + ')');
+            dot ? 'calc(' + origin + ' - ' + thickness / 2 + 'px)' : origin);
         this._setStyleIfChanged(bar, vertical ? 'height' : 'width',
-            dot ? c.barThickness + 'px' : 'calc(' + length + ' * ' + span + ')');
+            dot ? thickness + 'px' : span * 100 + '%');
     }
 
     _updateGaugeReading(c) {
@@ -2952,7 +2928,7 @@ class GaugeWidget extends BaseWidget {
         const host = this.elements.innerContent;
         if (!slots || !c || !host.clientWidth || !host.clientHeight) return;
         const e = this.els;
-        const barRoom = Math.max(96, c.showLabels ? c.gaugeAxisFs * 9 : 0) + Math.max(0, -c.gaugeSizeOffset) * 2;
+        const barRoom = Math.max(96, c.showLabels ? c.gaugeAxisFs * 9 : 0);
         const sideWidth = slots.left.offsetWidth + slots.right.offsetWidth;
         const pairedOverBar = slots.text && (slots.text.parentNode === slots.top || slots.text.parentNode === slots.bottom);
         const textWidth = pairedOverBar && c.horizontalLabelPosition === 'besideValue' && c.label
@@ -2981,7 +2957,7 @@ class GaugeWidget extends BaseWidget {
     }
 
     _verticalPadding(c) {
-        return Math.max(0, -c.gaugeSizeOffset) + (c.showLabels ? Math.ceil(c.gaugeAxisFs * 0.65) : 0);
+        return c.showLabels ? Math.ceil(c.gaugeAxisFs * 0.65) : 0;
     }
 
     // Measure the stack on layout changes only. A wider live reading can then
@@ -3140,17 +3116,16 @@ class GaugeWidget extends BaseWidget {
             vis.style.width = '100%';
             e.roundSvg.setAttribute('viewBox', "0 0 200 200");
             const svgR = Math.max(10, 85 + c.gaugeSizeOffset);
-            const startAngle = -130;
-            const endAngle = 130;
+            const startAngle = -GaugeWidget.ROUND_HALF_SWEEP;
+            const endAngle = GaugeWidget.ROUND_HALF_SWEEP;
             const totalAngle = endAngle - startAngle;
 
             // Main Track
-            const arcPath = SVGUtils.describeArc(100, 100, svgR, startAngle, endAngle);
+            const arcPath = GaugeWidget._roundRibbon(svgR, startAngle, endAngle, c.trackThickness, c.gaugeCornerRadius);
             e.roundTrack.setAttribute('d', arcPath);
             e.roundTrack.style.display = hasTrack ? 'block' : 'none';
             if (hasTrack) {
-                e.roundTrack.setAttribute('stroke-width', c.trackThickness);
-                this._paintRoundStroke(e.roundTrack, c.colTrack, c.trackOpacity);
+                this._paintRoundColor(e.roundTrack, c.colTrack, c.trackOpacity);
             }
 
             // Track Outline. Masked to the rim so it does not fill a translucent track.
@@ -3158,99 +3133,26 @@ class GaugeWidget extends BaseWidget {
             if (trackOutW > 0) {
                 e.roundOutline.style.display = 'block';
                 e.roundOutline.setAttribute('d', arcPath);
-                e.roundOutline.setAttribute('stroke-width', c.trackThickness + (trackOutW * 2));
-                this._paintRoundStroke(e.roundOutline, c.trackOutlineColor, c.trackOutlineOpacity);
-                this._applyRimMask(e, e.roundOutline, 'roundTrackRim', 'trk-rim-' + this.id, arcPath, c.trackThickness, c.trackThickness + (trackOutW * 2) + 24);
+                e.roundOutline.setAttribute('stroke-width', trackOutW * 2);
+                this._paintRoundColor(e.roundOutline, c.trackOutlineColor, c.trackOutlineOpacity, 'stroke');
+                this._applyRimMask(e, e.roundOutline, 'roundTrackRim', 'trk-rim-' + this.id, arcPath, c.trackThickness + (trackOutW * 2) + 24);
             } else if (e.roundOutline) {
                 e.roundOutline.style.display = 'none';
                 this._clearRimMask(e.roundOutline);
             }
 
-            // Track Inner Glow: CSS inset equivalent on the SVG stroke (inner
-            // edges of the ribbon, including round caps). Size 0 skips the
-            // extra path so the default paint is unchanged.
             const igSize = Number(c.trackInnerGlow) || 0;
             if (hasTrack && igSize > 0 && e.roundTrackIg) {
                 e.roundTrackIg.style.display = 'block';
                 e.roundTrackIg.setAttribute('d', arcPath);
-                e.roundTrackIg.setAttribute('stroke-width', c.trackThickness);
-                e.roundTrackIg.setAttribute('stroke', '#ffffff');
-                e.roundTrackIg.setAttribute('stroke-opacity', '1');
                 e.roundTrackIg.style.filter = 'url(#ig-' + this.id + ')';
                 this._tuneRoundInnerGlowFilter(e.roundIgFilter, e.roundIgBlur, e.roundIgFlood, igSize, c.trackInnerGlowColor, c.trackInnerGlowOpacity);
             } else if (e.roundTrackIg) {
                 e.roundTrackIg.style.display = 'none';
             }
 
-            if (!hasBar) {
-                e.roundProg.style.display = 'none';
-                e.roundDot.style.display = 'none';
-            } else if (c.baselineMode) {
-                const baselineAngleDeg = startAngle + baselinePct * totalAngle;
-                const valueAngleDeg = startAngle + valuePct * totalAngle;
-                // Keep showing the circle while the arc chord < bar diameter (physics-based threshold)
-                const dotThresholdDeg = (c.barThickness / svgR) * (180 / Math.PI);
-                const atBaseline = Math.abs(valuePct - baselinePct) * totalAngle < dotThresholdDeg;
-
-                if (atBaseline) {
-                    e.roundProg.style.display = 'none';
-                    const dotPt = SVGUtils.polarToCartesian(100, 100, svgR, baselineAngleDeg);
-                    e.roundDot.setAttribute('cx', dotPt.x);
-                    e.roundDot.setAttribute('cy', dotPt.y);
-                    e.roundDot.setAttribute('r', c.barThickness / 2);
-                    e.roundDot.setAttribute('fill', GaugeWidget._paintColor(c.colMid));
-                    e.roundDot.style.display = 'block';
-                    e.roundDot.style.filter = (c.barGlow && c.glowEnabled) ? `url(#glow-${this.id})` : 'none';
-                } else {
-                    e.roundDot.style.display = 'none';
-
-                    let arcStartDeg, arcEndDeg;
-                    const goingForward = valuePct >= baselinePct;
-                    if (goingForward) {
-                        arcStartDeg = baselineAngleDeg;
-                        arcEndDeg = valueAngleDeg;
-                    } else {
-                        arcStartDeg = valueAngleDeg;
-                        arcEndDeg = baselineAngleDeg;
-                    }
-
-                    e.roundProg.setAttribute('d', SVGUtils.describeArc(100, 100, svgR, arcStartDeg, arcEndDeg));
-                    e.roundProg.setAttribute('stroke-width', c.barThickness);
-                    e.roundProg.style.display = 'block';
-                    e.roundProg.style.filter = (c.barGlow && c.glowEnabled) ? `url(#glow-${this.id})` : 'none';
-
-                    if (c.solidBarColor) {
-                        this._applyRoundGradient(c, { mode: 'solid', solidColor: solidAtValue });
-                    } else {
-                        this._applyRoundGradient(c, {
-                            mode: 'baseline',
-                            goingForward: goingForward,
-                            baselineAngleDeg: baselineAngleDeg,
-                            startAngle: startAngle,
-                            endAngle: endAngle,
-                            svgR: svgR
-                        });
-                    }
-                }
-            } else {
-                e.roundDot.style.display = 'none';
-                if (hasBar && valuePct > 0.01) {
-                    const valEndAngle = startAngle + (valuePct * totalAngle);
-                    e.roundProg.setAttribute('d', SVGUtils.describeArc(100, 100, svgR, startAngle, valEndAngle));
-                    e.roundProg.setAttribute('stroke-width', c.barThickness);
-                    e.roundProg.style.display = 'block';
-                } else {
-                    e.roundProg.style.display = 'none';
-                }
-                if (c.solidBarColor) {
-                    this._applyRoundGradient(c, { mode: 'solid', solidColor: solidAtValue });
-                } else {
-                    this._applyRoundGradient(c, { mode: 'standard' });
-                }
-                e.roundProg.style.filter = (c.barGlow && c.glowEnabled) ? `url(#glow-${this.id})` : 'none';
-            }
-
-            this._syncRoundBarChrome(e, c);
+            e.roundProg.style.filter = (c.barGlow && c.glowEnabled) ? `url(#glow-${this.id})` : 'none';
+            this._paintRoundBar(c, svgR, valuePct, baselinePct, solidAtValue);
             this._syncRoundTrackFrost(e, hasTrack && !c.deactivated, c, svgR);
 
             // Radial axis
@@ -3269,25 +3171,26 @@ class GaugeWidget extends BaseWidget {
         }
         e.horizBar.style.display = isHoriz || vertical ? 'block' : 'none';
         if (isHoriz || vertical) {
-            const sizeMargin = Math.max(0, -c.gaugeSizeOffset);
             const outW = c.trackOutlineWidth || 0;
-            const barOutW = hasBar ? c.barOutlineWidth : 0;
-            const across = Math.max(c.barThickness + barOutW * 2, c.trackThickness + outW * 2);
+            const barOutW = hasBar && !c.deactivated ? c.barOutlineWidth : 0;
+            const bar = this._linearBarThickness(c);
+            const barRadius = bar * c.gaugeCornerRadius / 200;
+            const across = Math.max(bar, c.trackThickness + outW * 2);
             const thickness = across + 'px';
             const track = (c.trackThickness + outW * 2) + 'px';
-            const bar = c.barThickness + 'px';
-            const inset = this._linearInset(c);
+            const inset = Math.max(0, this._linearInset(c) - barOutW);
             const length = 'calc(100% - ' + (inset * 2) + 'px)';
             const pad = this._verticalPadding(c);
             Object.assign(e.horizBar.style, {
                 flex: vertical ? '1 1 0px' : '', minHeight: vertical ? '24px' : '',
-                width: vertical ? thickness : 'calc(100% - ' + (sizeMargin * 2) + 'px)',
+                width: vertical ? thickness : '100%',
                 height: vertical ? '' : thickness,
                 marginTop: vertical ? pad + 'px' : (customHorizontal ? '0' : '0.5rem'), marginBottom: vertical ? pad + 'px' : ''
             });
             const center = vertical ? 'translateX(-50%)' : 'translateY(-50%)';
             Object.assign(e.hTrack.style, {
                 boxSizing: 'border-box', display: hasTrack ? 'block' : 'none',
+                borderRadius: (c.trackThickness / 2 + outW) * c.gaugeCornerRadius / 100 + 'px',
                 width: vertical ? track : '100%', height: vertical ? '100%' : track,
                 left: vertical ? '50%' : '0', top: vertical ? '0' : '50%', transform: center
             });
@@ -3305,14 +3208,15 @@ class GaugeWidget extends BaseWidget {
             // Frost only behind a translucent track; at full opacity blur is invisible so it stays off.
             this._syncBackdropBlur(e.hTrack, (Number(c.trackOpacity) < 100 ? c.trackBlur : 0));
 
-            if (vertical) {
-                Object.assign(e.hProg.style, { left: '50%', top: '', width: bar, transform: center });
-            } else {
-                Object.assign(e.hProg.style, { bottom: '', top: '50%', height: bar, transform: center });
-            }
-            e.hProg.style.minWidth = !vertical && c.baselineMode && hasBar ? bar : '0';
-            e.hProg.style.minHeight = vertical && c.baselineMode && hasBar ? bar : '0';
-            this._syncHorizBarChrome(e, c, hasBar);
+            // Keep the fill and its outline inside their channel on small tiles.
+            Object.assign(e.hClip.style, {
+                width: vertical ? bar + 'px' : length, height: vertical ? length : bar + 'px',
+                left: vertical ? '50%' : inset + 'px', top: vertical ? inset + 'px' : '50%',
+                transform: center, borderRadius: barRadius + 'px'
+            });
+            if (vertical) Object.assign(e.hProg.style, { left: '0', width: '100%' });
+            else Object.assign(e.hProg.style, { bottom: '', height: '100%' });
+            this._syncLinearBarChrome(e, c, hasBar, barOutW, barRadius);
             this._paintLinearBar(c, valuePct, baselinePct, solidAtValue);
 
             Object.assign(e.hAxis.style, {
@@ -3379,13 +3283,8 @@ class GaugeWidget extends BaseWidget {
         if (customHorizontal && c.horizontalLabelPosition === 'besideValue' && c.label) {
             e.lbl.style.alignSelf = e.grp.style.alignSelf = 'baseline';
         }
-        this.applyTypographyToElement(e.val, 'gaugeValue', c, {});
-        e.val.style.transform = 'none';
-        const valCol = BaseWidget.resolveCssColor(c.gaugeValueCol || '@text');
-        e.val.style.textShadow = `0 0 10px ${valCol}40`;
-
-        this.applyTypographyToElement(e.unit, 'gaugeUnit', c, {});
-        e.unit.style.transform = 'none';
+        this._applyReadingTypography(e.val, 'gaugeValue', c);
+        this._applyReadingTypography(e.unit, 'gaugeUnit', c);
         e.unit.style.marginLeft = '2px';
 
         e.grp.style.justifyItems = c.valueAlignment === 'left' ? 'start' : c.valueAlignment === 'right' ? 'end' : 'center';
@@ -3395,12 +3294,10 @@ class GaugeWidget extends BaseWidget {
             const deactColor = BaseWidget.getDeactivatedColor(c);
             const accentColor = BaseWidget.getDeactivatedColorAccent(c);
             if (isRound) {
-                this._paintRoundStroke(e.roundTrack, deactColor, 100);
+                this._paintRoundColor(e.roundTrack, deactColor, 100);
                 this._hideRoundTrackFrost(e);
-                e.roundProg.style.display = 'block';
-                e.roundProg.setAttribute('stroke', accentColor);
+                e.roundProg.setAttribute('fill', accentColor);
                 e.roundProg.style.filter = 'none';
-                if (e.roundDot) e.roundDot.style.filter = 'none';
                 if (e.roundTrackIg) e.roundTrackIg.style.display = 'none';
                 this._hideRoundBarChrome(e);
                 if (e.axisLblGrp) {
@@ -3413,13 +3310,7 @@ class GaugeWidget extends BaseWidget {
                 e.hTrack.style.border = 'none';
                 e.hTrack.style.boxShadow = 'none';
                 this._syncBackdropBlur(e.hTrack, 0);
-                e.hProg.style.display = 'block';
-                e.hProg.style.backgroundImage = 'none';
-                e.hProg.style.background = accentColor;
-                e.hProg.style.backgroundColor = accentColor;
-                e.hProg.style.boxShadow = 'none';
-                e.hProg.style.border = 'none';
-                e.hProg.style.filter = 'none';
+                e.hFill.style.background = accentColor;
             }
             if (c.label) {
                 e.lbl.style.display = 'block';
@@ -3444,6 +3335,13 @@ class GaugeWidget extends BaseWidget {
             e.unit.style.textShadow = 'none';
         }
         this._lastGaugeSmoothConfig = c;
+    }
+
+    _applyReadingTypography(node, prefix, c) {
+        this.applyTypographyToElement(node, prefix, c, {});
+        node.style.transform = 'none';
+        const shadow = BaseWidget.colorAtOpacity(c[prefix + 'Col'], c[prefix + 'Opacity'] / 4);
+        node.style.textShadow = '0 0 10px ' + shadow;
     }
 
     onRemove() {

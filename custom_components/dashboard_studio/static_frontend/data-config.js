@@ -2317,6 +2317,7 @@ const MASTER_SETTINGS = {
     defaultGaugeRoundGap: -25,
     defaultGaugeHorizontalGap: 8,
     defaultGaugeSizeOffset: 0,
+    defaultGaugeCornerRadius: 100,
     defaultGaugeType: "round",
     defaultGaugeRoundLayout: "bottom",
     defaultGaugeHorizontalLayout: "right",

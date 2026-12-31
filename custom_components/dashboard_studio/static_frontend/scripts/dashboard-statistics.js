@@ -2236,7 +2236,8 @@
         slider: 'ph-sliders-horizontal',
         switch: 'ph-toggle-left',
         text: 'ph-text-t',
-        videostream: 'ph-video-camera'
+        videostream: 'ph-video-camera',
+        smartsvg: 'ph-bezier-curve'
     };
 
     function getWidgetMeta(type) {
@@ -3014,7 +3015,8 @@
         slider: 14,
         switch: 15,
         text: 16,
-        videostream: 17
+        videostream: 17,
+        smartsvg: 18
     };
 
     function getWidgetTagId(type, widgetInfo) {

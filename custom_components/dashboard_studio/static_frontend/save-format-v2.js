@@ -393,6 +393,7 @@
     addWD('gauge', 'defaultGaugeRoundGap', ['roundGap']);
     addWD('gauge', 'defaultGaugeHorizontalGap', ['horizontalGap']);
     addWD('gauge', 'defaultGaugeSizeOffset', ['sizeOffset']);
+    addWD('gauge', 'defaultGaugeCornerRadius', ['cornerRadius']);
     addWD('gauge', 'defaultGaugeType', ['barType']);
     addWD('gauge', 'defaultGaugeLayout', ['layoutRound']);
     addWD('gauge', 'defaultGaugeRoundLayout', ['layoutRound']);

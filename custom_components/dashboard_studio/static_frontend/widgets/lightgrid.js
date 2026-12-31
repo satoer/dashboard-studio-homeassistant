@@ -1,6 +1,6 @@
 class LightGridWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
+        return { label: "Light Grid", shortName: "Lights", icon: "ph-lightbulb", category: "Control", color_dark: "hsl(50, 80%, 65%)", color_light: "hsl(50, 85%, 35%)", version: "3.0.8", date: "2026-12-31" };
     }
 
     static get ICON_KEYMAP_ON() {
@@ -1587,9 +1587,12 @@ class LightGridWidget extends BaseWidget {
 
             const gap = Math.max(0, (c.sliderTrackH - c.sliderFillH) / 2);
             const safePad = Math.max(c.sliderThumbSz / 2, gap);
-            const avail = rect.width - 2 * safePad;
+            const axisOffset = this.e.popSliderC.offsetWidth;
+            const axisScale = (typeof axisOffset === 'number' && axisOffset > 0 && rect.width > 0) ? (rect.width / axisOffset) : 1;
+            const scaledPad = safePad * axisScale;
+            const avail = rect.width - 2 * scaledPad;
 
-            let pct = (x - safePad) / avail;
+            let pct = avail > 0 ? ((x - scaledPad) / avail) : 0;
             pct = Math.max(0, Math.min(1, pct));
 
             this.currentSliderVal = Math.round(pct * 255);

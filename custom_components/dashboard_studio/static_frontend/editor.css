@@ -1651,6 +1651,35 @@ body.edit-mode.ui-light .editor-tooltip-bullet-title {
     color: var(--ui-text, #0f172a);
 }
 
+.editor-tooltip-lead:last-child {
+    margin-bottom: 0;
+}
+
+.editor-tooltip-strong {
+    font-weight: 600;
+    color: var(--ui-text, #ffffff);
+}
+
+body.ui-light .editor-tooltip-strong,
+body.edit-mode.ui-light .editor-tooltip-strong {
+    color: var(--ui-text, #0f172a);
+}
+
+.editor-tooltip-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.92em;
+    padding: 0.05rem 0.3rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ui-text, #f8fafc);
+}
+
+body.ui-light .editor-tooltip-code,
+body.edit-mode.ui-light .editor-tooltip-code {
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--ui-text, #0f172a);
+}
+
 .editor-tooltip-topic-label {
     font-size: 10px;
     font-weight: 700;

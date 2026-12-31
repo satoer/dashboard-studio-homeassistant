@@ -2897,8 +2897,19 @@
             });
             SmartSvgWidget.syncThemeVarsOnHost(this._svgMount, previewCfg, this._blueprint, this._runtimeCtx.themeCache);
             SmartSvgWidget.applyRuntimeToDom(this._runtimeCtx, previewCfg, this._blueprint, this._previewValues);
+            this._syncTestBenchVisibility();
             this._applyStudioVisualHelpers();
             this._syncStudioSvgFrameSize();
+        },
+
+        _syncTestBenchVisibility: function () {
+            if (!this._testBenchEl || !this._blueprint) return;
+            this._testBenchEl.querySelectorAll('.svg-studio-test-item[data-visible-when]').forEach((cell) => {
+                const expr = cell.dataset.visibleWhen;
+                if (!expr) return;
+                const ok = SmartSvgWidget.evalBlueprintVisibleWhen(expr, this._blueprint, this._previewValues, '');
+                cell.style.display = ok ? '' : 'none';
+            });
         },
 
         _bindCanvasEvents: function () {
@@ -7448,6 +7459,16 @@
             };
             scope.inputs.forEach(i => add(i, false));
             if (local) this._blueprint.inputs.forEach(i => add(i, true));
+            if (!['slider', 'action', 'toggle', 'step'].includes(kind)) {
+                (scope.formulas || []).forEach(f => {
+                    fields.push({ value: f.id, field: f, text: (local ? 'Each Item / ' : '') + f.id + ' (formula)' });
+                });
+                if (local) {
+                    (this._blueprint.formulas || []).forEach(f => {
+                        fields.push({ value: 'global.' + f.id, field: f, text: 'Shared / ' + f.id + ' (formula)' });
+                    });
+                }
+            }
             if (current && !fields.some(f => f.value === current)) {
                 const inherited = local && this._blueprint.inputs.find(i => i.id === current);
                 fields.push({ value: current, field: inherited, text: inherited ? 'Shared / ' + inherited.label : 'Missing / ' + current });
@@ -8834,7 +8855,13 @@
             inputs.forEach((inp) => {
                 const cell = el('div', 'svg-studio-test-item');
                 cell.dataset.previewField = inp.id;
-                cell.appendChild(el('span', 'font-semibold', inp.label));
+                if (inp.visibleWhen) cell.dataset.visibleWhen = inp.visibleWhen;
+                const lbl = el('span', 'font-semibold', inp.label);
+                if (inp.tooltip) {
+                    cell.setAttribute('data-setting-tip-body', inp.tooltip);
+                    cell.setAttribute('data-setting-tip-title', inp.label || inp.id);
+                }
+                cell.appendChild(lbl);
                 const cur = this._previewValues[inp.id] !== undefined ? this._previewValues[inp.id] : inp.default;
 
                 if (inp.type === 'number') {
@@ -8934,6 +8961,7 @@
                 items.appendChild(cell);
             });
             this._testBenchEl.appendChild(items);
+            this._syncTestBenchVisibility();
             this._highlightFields();
         },
 
@@ -9680,7 +9708,7 @@
         _drawingIsBlank: function () {
             const bp = this._blueprint;
             if (!bp) return false;
-            if ((bp.behaviors && bp.behaviors.length) || (bp.inputs && bp.inputs.length) || (bp.colors && bp.colors.length) || (bp.actions && bp.actions.length) || (bp.repeaters && bp.repeaters.length) || bp.setup) return false;
+            if ((bp.behaviors && bp.behaviors.length) || (bp.inputs && bp.inputs.length) || (bp.formulas && bp.formulas.length) || (bp.colors && bp.colors.length) || (bp.actions && bp.actions.length) || (bp.repeaters && bp.repeaters.length) || bp.setup) return false;
             const parsed = parseSvgDoc(this._cleanMarkup);
             if (!parsed || !parsed.svg) return false;
             const kids = parsed.svg.children;

@@ -335,7 +335,7 @@ class SvgRows {
             if (!Number.isInteger(cols) || cols < 1) problem('Set columns to a whole number of at least 1 for a grid.');
             if (!Number.isFinite(x) || !Number.isFinite(y) || (layout !== 'vertical' && x <= 0) ||
                 (layout !== 'horizontal' && y <= 0)) problem('Use numeric spacing. Set stepY above zero for vertical lists, stepX for horizontal lists and both for grids.');
-            ['inputs', 'colors', 'actions', 'behaviors', 'previewItems'].forEach(function (part) {
+            ['inputs', 'colors', 'actions', 'formulas', 'behaviors', 'previewItems'].forEach(function (part) {
                 if (r[part] == null) return;
                 if (!Array.isArray(r[part]) || r[part].some(function (d) {
                     if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
@@ -343,36 +343,51 @@ class SvgRows {
                     return part === 'behaviors' ? !d.type || !d.target : !d.id;
                 })) throw Error('Check ' + r.id + '.' + part + '. Supply an array of objects' + (part === 'previewItems' ? '.' : part === 'behaviors' ? ' with type and target.' : ' with an id each.'));
             });
-            const local = SmartSvgWidget.normalizeBlueprint({ inputs: r.inputs, actions: r.actions, colors: r.colors, behaviors: r.behaviors });
+            const local = SmartSvgWidget.normalizeBlueprint({ inputs: r.inputs, actions: r.actions, colors: r.colors, formulas: r.formulas, behaviors: r.behaviors });
+            if (local.formulas.length > SmartSvgWidget.MAX_REPEATER_FORMULAS) {
+                throw Error('List ' + r.id + ' has ' + local.formulas.length + ' formulas. The limit is ' + SmartSvgWidget.MAX_REPEATER_FORMULAS + ' per list.');
+            }
             const item = Object.assign({}, r, { inputs: local.inputs, actions: local.actions, colors: local.colors,
-                behaviors: local.behaviors, layout: layout, columns: cols, stepX: x, stepY: y, min: min,
+                formulas: local.formulas, behaviors: local.behaviors, layout: layout, columns: cols, stepX: x, stepY: y, min: min,
                 defaultCount: count, section: String(r.section || r.id), itemLabel: String(r.itemLabel || 'Item'),
                 addLabel: String(r.addLabel || 'Add ' + (r.itemLabel || 'Item')),
                 previewItems: Array.isArray(r.previewItems) ? SmartSvgWidget._cloneJson(r.previewItems.slice(0, r.max)) : [] });
             const ids = new Set();
-            local.inputs.concat(local.colors, local.actions).forEach(function (d) {
-                if (!valid(d.id) || ids.has(d.id)) throw Error('Check field "' + d.id + '" in ' + r.id + '. Give inputs, colors and actions distinct IDs starting with a letter. Use up to 80 letters, digits, dots, underscores or hyphens.');
+            local.inputs.concat(local.colors, local.actions, local.formulas).forEach(function (d) {
+                if (!valid(d.id) || ids.has(d.id)) throw Error('Check field "' + d.id + '" in ' + r.id + '. Give inputs, colors, actions and formulas distinct IDs starting with a letter. Use up to 80 letters, digits, dots, underscores or hyphens.');
                 ids.add(d.id);
             });
             if (r.visibilityField && !local.inputs.some(function (i) { return i.id === r.visibilityField && i.type === 'boolean'; })) {
                 throw Error('Set visibilityField in ' + r.id + ' to a boolean item input. Add "' + r.visibilityField + '" as a boolean or remove visibilityField.');
             }
             if (r.titleField && !local.inputs.some(function (i) { return i.id === r.titleField; })) throw Error('List ' + r.id + ' has no input named "' + r.titleField + '". Set titleField to an item input ID or remove it.');
-            const checkInput = function (id) {
+            const checkRef = function (id, allowFormula) {
                 if (!id) return;
-                const name = String(id).replace(/^global\./, '');
-                const defs = name === id ? local.inputs.concat(bp.inputs) : bp.inputs;
-                if (!defs.some(function (i) { return i.id === name; })) throw Error('Unknown input "' + id + '" in list ' + r.id + '. Use an existing item input ID or global.<id> for a shared input.');
+                const rawRef = String(id);
+                const isGlobal = rawRef.indexOf('global.') === 0;
+                const name = isGlobal ? rawRef.slice(7) : rawRef;
+                const localDefs = allowFormula ? local.inputs.concat(local.formulas) : local.inputs;
+                const rootDefs = allowFormula ? bp.inputs.concat(bp.formulas) : bp.inputs;
+                const defs = isGlobal ? rootDefs : localDefs.concat(rootDefs);
+                if (!defs.some(function (i) { return i.id === name; })) {
+                    throw Error('Unknown ' + (allowFormula ? 'input or formula' : 'input') + ' "' + id + '" in list ' + r.id + '. Use an existing item ID or global.<id> for a shared input.');
+                }
             };
             local.behaviors.forEach(function (b) {
-                ['input', 'prefixInput', 'suffixInput', 'minInput', 'maxInput'].forEach(function (k) { checkInput(b[k]); });
+                ['input', 'prefixInput', 'suffixInput', 'minInput', 'maxInput'].forEach(function (k) {
+                    const allowFormula = !(k === 'input' && b.type === 'slider');
+                    checkRef(b[k], allowFormula);
+                });
                 if (b.type === 'action' && !local.actions.some(function (a) { return a.id === b.action; })) throw Error('List ' + r.id + ' has no action "' + b.action + '". Define it in the list actions or change the action on layer ' + b.target + '.');
             });
-            local.actions.forEach(function (a) { checkInput(a.targetInput); });
+            local.actions.forEach(function (a) { checkRef(a.targetInput, false); });
             bp.repeaters.push(item);
         });
         const caps = bp.meta.capabilities || [];
         if (caps.indexOf('repeat') < 0) caps.push('repeat');
+        if (bp.repeaters.some(function (r) { return r.formulas && r.formulas.length > 0; }) && caps.indexOf('formulas') < 0) {
+            caps.push('formulas');
+        }
         bp.meta.capabilities = caps;
     }
 
@@ -409,15 +424,33 @@ class SvgRows {
 
     static scope(r, id) {
         const prefix = this.prefix(id);
+        const localInputs = new Set(r.inputs.map(function (i) { return i.id; }));
+        const localRefs = new Set(r.inputs.concat(r.formulas || []).map(function (i) { return i.id; }));
         const ref = function (v) {
             if (!v) return v;
             v = String(v);
             if (v.indexOf('global.') === 0) return v.slice(7);
-            return r.inputs.some(function (i) { return i.id === v; }) ? prefix + v : v;
+            return localRefs.has(v) ? prefix + v : v;
         };
-        const clone = function (d) { return Object.assign({}, d, { id: prefix + d.id, section: 'default' }); };
+        const rewriteExpr = function (expr, allowFormulas) {
+            if (!expr || typeof expr !== 'string') return expr;
+            const set = allowFormulas ? localRefs : localInputs;
+            return expr.replace(/\{\{([^}]+)\}\}/g, function (match, inner) {
+                const name = String(inner).trim();
+                if (name.indexOf('global.') === 0) return '{{' + name.slice(7) + '}}';
+                return set.has(name) ? '{{' + prefix + name + '}}' : match;
+            });
+        };
+        const clone = function (d) {
+            const copy = Object.assign({}, d, { id: prefix + d.id, section: 'default' });
+            if (copy.visibleWhen) copy.visibleWhen = rewriteExpr(copy.visibleWhen, false);
+            return copy;
+        };
         return {
             inputs: r.inputs.map(clone), colors: r.colors.map(clone), sections: [],
+            formulas: (r.formulas || []).map(function (f) {
+                return Object.assign({}, f, { id: prefix + f.id, formula: rewriteExpr(f.formula, true) });
+            }),
             actions: r.actions.map(function (a) { return Object.assign(clone(a), { targetInput: ref(a.targetInput) }); }),
             behaviors: r.behaviors.map(function (b) {
                 const copy = Object.assign({}, b);
@@ -659,6 +692,10 @@ class SvgRows {
         ctx.node = wrapper;
         ctx.rowKey = key;
         ctx.inputIds = new Set(scoped.inputs.map(function (i) { return i.id; }));
+        (scoped.formulas || []).forEach(function (f) {
+            const refs = SmartSvgWidget._extractFormulaRefs(f.formula);
+            for (let ri = 0; ri < refs.length; ri++) ctx.inputIds.add(refs[ri]);
+        });
         scoped.behaviors.forEach(function (b) {
             ['input', 'prefixInput', 'suffixInput', 'minInput', 'maxInput'].forEach(function (k) {
                 if (b[k]) ctx.inputIds.add(b[k]);
@@ -730,8 +767,14 @@ class SvgRows {
                 child.theme = parent.themeCache.designSig;
                 child.fit = c.svgAutoFitLabels;
                 if (!child.last) child.last = Object.create(null);
+                child.parentComputed = parent.computedValues || null;
                 child.inputIds.forEach(function (id) {
-                    const value = preview && preview[id] !== undefined ? preview[id] : c['svgIn_' + id];
+                    let value;
+                    if (child.parentComputed && Object.prototype.hasOwnProperty.call(child.parentComputed, id)) {
+                        value = child.parentComputed[id];
+                    } else {
+                        value = preview && preview[id] !== undefined ? preview[id] : c['svgIn_' + id];
+                    }
                     if (child.last[id] !== value) { child.last[id] = value; dirty = true; }
                 });
                 r.colors.forEach(function (col) {
@@ -991,8 +1034,8 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.6",
-            date: "2026-12-24"
+            version: "3.0.8",
+            date: "2026-12-31"
         };
     }
 
@@ -1139,7 +1182,168 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     static get SUPPORTED_CAPABILITIES() {
-        return ['repeat'];
+        return ['repeat', 'formulas'];
+    }
+
+    static get MAX_ROOT_FORMULAS() {
+        return 64;
+    }
+
+    static get MAX_REPEATER_FORMULAS() {
+        return 32;
+    }
+
+    static _isValidBlueprintId(id) {
+        return typeof id === 'string' && /^[a-zA-Z][\w.-]{0,79}$/.test(id) &&
+            !SmartSvgWidget._isUnsafeKey(id) && !(id in Object.prototype);
+    }
+
+    static _extractFormulaRefs(expr) {
+        if (!expr || typeof expr !== 'string') return [];
+        const refs = [];
+        const seen = Object.create(null);
+        const re = /\{\{([^}]+)\}\}/g;
+        let m;
+        while ((m = re.exec(expr)) !== null) {
+            const name = String(m[1]).trim();
+            if (name && !seen[name]) {
+                seen[name] = true;
+                refs.push(name);
+            }
+        }
+        return refs;
+    }
+
+    static _normalizeFormulas(rawList) {
+        const out = [];
+        if (!Array.isArray(rawList)) return out;
+        for (let i = 0; i < rawList.length; i++) {
+            const f = rawList[i];
+            if (!f || typeof f !== 'object' || !f.id || typeof f.formula !== 'string') continue;
+            const norm = {
+                id: String(f.id),
+                formula: SmartSvgWidget._decodeXmlEntities(f.formula)
+            };
+            if (f.fallback !== undefined) norm.fallback = f.fallback;
+            SmartSvgWidget._copyUnknownKeys(f, norm, { id: 1, formula: 1, fallback: 1 });
+            out.push(norm);
+        }
+        return out;
+    }
+
+    static _formulaUsesValueIdent(expr) {
+        const stripped = String(expr || '')
+            .replace(/\{\{[^}]*\}\}/g, '')
+            .replace(/"[^"]*"|'[^']*'/g, '');
+        return /\bvalue\b/.test(stripped);
+    }
+
+    static _validateFormulaExpr(expr, label, availableRefs, allowGlobal, rootRefs) {
+        if (typeof expr !== 'string' || !expr.trim()) {
+            return label + ' must be a non-empty formula string.';
+        }
+        const limit = (typeof FormulaEngine !== 'undefined' && FormulaEngine.formulaLimit)
+            ? FormulaEngine.formulaLimit(expr)
+            : 512;
+        if (expr.length > limit) {
+            return label + ' exceeds the ' + limit + '-character formula limit (' + expr.length + ').';
+        }
+        if (typeof FormulaEngine !== 'undefined' && FormulaEngine.validate) {
+            const check = FormulaEngine.validate(expr);
+            if (!check.ok) return label + ' has a formula error: ' + check.error;
+        }
+        if (typeof FormulaEngine !== 'undefined' && FormulaEngine.hasCountdown && FormulaEngine.hasCountdown(expr)) {
+            return label + ' cannot use countdown(). Use countdown() only on live topic bindings or timers.';
+        }
+        if (SmartSvgWidget._formulaUsesValueIdent(expr)) {
+            return label + ' cannot use "value". Reference inputs with {{inputId}} instead.';
+        }
+        const refs = SmartSvgWidget._extractFormulaRefs(expr);
+        for (let i = 0; i < refs.length; i++) {
+            const ref = refs[i];
+            if (ref.indexOf('global.') === 0) {
+                const gName = ref.slice(7);
+                if (!allowGlobal || !rootRefs || !rootRefs.has(gName)) {
+                    return label + ' references unknown shared field "{{' + ref + '}}".';
+                }
+            } else if (!availableRefs.has(ref) && !(allowGlobal && rootRefs && rootRefs.has(ref))) {
+                return label + ' references unknown or later field "{{' + ref + '}}". Formulas can only reference inputs or earlier formulas.';
+            }
+        }
+        return '';
+    }
+
+    static _evalBlueprintFormulas(formulas, readRef) {
+        const computed = Object.create(null);
+        if (!Array.isArray(formulas) || formulas.length === 0) return computed;
+        if (typeof FormulaEngine === 'undefined' || !FormulaEngine.evaluate) return computed;
+        for (let i = 0; i < formulas.length; i++) {
+            const f = formulas[i];
+            if (!f || !f.id || typeof f.formula !== 'string') continue;
+            const res = FormulaEngine.evaluate(f.formula, undefined, function (ref) {
+                const key = String(ref || '').trim();
+                const raw = Object.prototype.hasOwnProperty.call(computed, key) ? computed[key] : readRef(key);
+                return FormulaEngine.coerceValue(raw);
+            }, { disallowValue: true });
+            if (!res || res.failed) {
+                computed[f.id] = f.fallback !== undefined ? f.fallback : 0;
+            } else {
+                computed[f.id] = res.value;
+            }
+        }
+        return computed;
+    }
+
+    static evalBlueprintVisibleWhen(expr, bp, rawValues, prefix) {
+        if (!expr || typeof expr !== 'string' || !expr.trim()) return true;
+        if (typeof FormulaEngine === 'undefined' || !FormulaEngine.evaluate) return true;
+        const p = prefix || '';
+        const defs = (bp && Array.isArray(bp.inputs)) ? bp.inputs : [];
+        const res = FormulaEngine.evaluate(expr, undefined, function (ref) {
+            const name = String(ref || '').trim();
+            const isGlobal = name.indexOf('global.') === 0;
+            const cleanName = isGlobal ? name.slice(7) : name;
+            const key = isGlobal ? ('svgIn_' + cleanName) : (p + cleanName);
+            let raw;
+            if (rawValues && Object.prototype.hasOwnProperty.call(rawValues, key) && rawValues[key] !== undefined && rawValues[key] !== null) {
+                raw = rawValues[key];
+            } else {
+                for (let i = 0; i < defs.length; i++) {
+                    if (defs[i] && defs[i].id === cleanName) {
+                        raw = defs[i].default;
+                        break;
+                    }
+                }
+            }
+            return FormulaEngine.coerceValue(raw);
+        }, { disallowValue: true });
+        if (!res || res.failed) return true;
+        return BaseWidget.coerceBindingBoolean ? BaseWidget.coerceBindingBoolean(res.value) : Boolean(res.value);
+    }
+
+    static _extractVisibleWhenDeps(expr, keyPrefix) {
+        const refs = SmartSvgWidget._extractFormulaRefs(expr);
+        const out = [];
+        const seen = Object.create(null);
+        for (let i = 0; i < refs.length; i++) {
+            const ref = refs[i];
+            const key = ref.indexOf('global.') === 0 ? ('svgIn_' + ref.slice(7)) : ((keyPrefix || '') + ref);
+            if (!seen[key]) {
+                seen[key] = true;
+                out.push(key);
+            }
+        }
+        return out;
+    }
+
+    static _isElementHidden(el, stopEl) {
+        let cur = el;
+        while (cur && cur !== stopEl) {
+            if (cur.style && (cur.style.display === 'none' || cur.style.opacity === '0')) return true;
+            if (typeof cur.getAttribute === 'function' && cur.getAttribute('display') === 'none') return true;
+            cur = cur.parentNode;
+        }
+        return false;
     }
 
     static _isUnsafeKey(k) {
@@ -1182,6 +1386,7 @@ class SmartSvgWidget extends BaseWidget {
             colors: [],
             sections: [],
             inputs: [],
+            formulas: [],
             actions: [],
             behaviors: [],
             repeaters: []
@@ -1288,7 +1493,13 @@ class SmartSvgWidget extends BaseWidget {
                     default: c.default != null ? String(c.default) : '@accent',
                     basic: c.basic === true
                 };
-                SmartSvgWidget._copyUnknownKeys(c, normCol, { id: 1, label: 1, 'default': 1, basic: 1 });
+                if (typeof c.visibleWhen === 'string' && c.visibleWhen.trim()) {
+                    normCol.visibleWhen = SmartSvgWidget._decodeXmlEntities(c.visibleWhen.trim());
+                }
+                if (typeof c.tooltip === 'string' && c.tooltip.trim()) {
+                    normCol.tooltip = SmartSvgWidget._decodeXmlEntities(c.tooltip.trim());
+                }
+                SmartSvgWidget._copyUnknownKeys(c, normCol, { id: 1, label: 1, 'default': 1, basic: 1, visibleWhen: 1, tooltip: 1 });
                 bp.colors.push(normCol);
             });
         }
@@ -1302,7 +1513,13 @@ class SmartSvgWidget extends BaseWidget {
                     icon: s.icon ? String(s.icon) : 'ph-sliders',
                     basic: s.basic === true
                 };
-                SmartSvgWidget._copyUnknownKeys(s, normSec, { id: 1, title: 1, icon: 1, basic: 1 });
+                if (typeof s.visibleWhen === 'string' && s.visibleWhen.trim()) {
+                    normSec.visibleWhen = SmartSvgWidget._decodeXmlEntities(s.visibleWhen.trim());
+                }
+                if (typeof s.tooltip === 'string' && s.tooltip.trim()) {
+                    normSec.tooltip = SmartSvgWidget._decodeXmlEntities(s.tooltip.trim());
+                }
+                SmartSvgWidget._copyUnknownKeys(s, normSec, { id: 1, title: 1, icon: 1, basic: 1, visibleWhen: 1, tooltip: 1 });
                 bp.sections.push(normSec);
             });
         }
@@ -1330,12 +1547,27 @@ class SmartSvgWidget extends BaseWidget {
                         }
                     }
                 }
+                if (typeof inp.visibleWhen === 'string' && inp.visibleWhen.trim()) {
+                    norm.visibleWhen = SmartSvgWidget._decodeXmlEntities(inp.visibleWhen.trim());
+                }
+                if (typeof inp.tooltip === 'string' && inp.tooltip.trim()) {
+                    norm.tooltip = SmartSvgWidget._decodeXmlEntities(inp.tooltip.trim());
+                }
                 SmartSvgWidget._copyUnknownKeys(inp, norm, {
                     id: 1, section: 1, type: 1, label: 1, 'default': 1,
-                    basic: 1, min: 1, max: 1, step: 1, options: 1
+                    basic: 1, min: 1, max: 1, step: 1, options: 1, visibleWhen: 1, tooltip: 1
                 });
                 bp.inputs.push(norm);
             });
+        }
+
+        if (Array.isArray(raw.formulas)) {
+            bp.formulas = SmartSvgWidget._normalizeFormulas(raw.formulas);
+            if (bp.formulas.length > 0) {
+                const caps = bp.meta.capabilities || [];
+                if (caps.indexOf('formulas') < 0) caps.push('formulas');
+                bp.meta.capabilities = caps;
+            }
         }
 
         if (Array.isArray(raw.actions)) {
@@ -1357,10 +1589,16 @@ class SmartSvgWidget extends BaseWidget {
                 if (act.stepDelta !== undefined && act.stepDelta !== null && act.stepDelta !== '') normAct.stepDelta = Number(act.stepDelta);
                 if (act.stepMin !== undefined && act.stepMin !== null && act.stepMin !== '') normAct.stepMin = Number(act.stepMin);
                 if (act.stepMax !== undefined && act.stepMax !== null && act.stepMax !== '') normAct.stepMax = Number(act.stepMax);
+                if (typeof act.visibleWhen === 'string' && act.visibleWhen.trim()) {
+                    normAct.visibleWhen = SmartSvgWidget._decodeXmlEntities(act.visibleWhen.trim());
+                }
+                if (typeof act.tooltip === 'string' && act.tooltip.trim()) {
+                    normAct.tooltip = SmartSvgWidget._decodeXmlEntities(act.tooltip.trim());
+                }
                 SmartSvgWidget._copyUnknownKeys(act, normAct, {
                     id: 1, section: 1, label: 1, mode: 1, actionType: 1, targetInput: 1,
                     defaultTopic: 1, defaultPayloadOn: 1, defaultPayloadOff: 1, defaultConfirm: 1,
-                    basic: 1, stepDelta: 1, stepMin: 1, stepMax: 1
+                    basic: 1, stepDelta: 1, stepMin: 1, stepMax: 1, visibleWhen: 1, tooltip: 1
                 });
                 bp.actions.push(normAct);
             });
@@ -1380,7 +1618,7 @@ class SmartSvgWidget extends BaseWidget {
         const setup = SmartSvgWidget.normalizeSetup(raw.setup);
         if (setup) bp.setup = setup;
         SmartSvgWidget._copyUnknownKeys(raw, bp, { repeaters: 1, setup: 1, svgSetup: 1,
-            version: 1, meta: 1, colors: 1, sections: 1, inputs: 1, actions: 1, behaviors: 1
+            version: 1, meta: 1, colors: 1, sections: 1, inputs: 1, formulas: 1, actions: 1, behaviors: 1
         });
 
         return bp;
@@ -2017,20 +2255,74 @@ class SmartSvgWidget extends BaseWidget {
         if (missingFallback) notes.push('Add a fallback color to each theme color so the SVG also works in other viewers.');
         try { SvgRows.validate(SmartSvgWidget.normalizeBlueprint(bp), root); }
         catch (e) { issues.push({ text: e.message }); }
+        const rootInputIds = new Set(bp.inputs.map(i => i.id));
+        const rootFormulaIds = new Set((bp.formulas || []).map(f => f.id));
+        const rootAllRefs = new Set([...rootInputIds, ...rootFormulaIds]);
         for (const scope of [bp, ...bp.repeaters]) {
-            const has = ref => scope.inputs.some(i => i.id === ref) ||
-                (scope !== bp && bp.inputs.some(i => i.id === String(ref).replace(/^global\./, '')));
+            const isRep = scope !== bp;
+            const scopePrefix = isRep ? 'List ' + scope.id + ' · ' : '';
+            const scopeInputIds = new Set(scope.inputs.map(i => i.id));
+            const scopeFormulas = Array.isArray(scope.formulas) ? scope.formulas : [];
+            const maxFormulas = isRep ? SmartSvgWidget.MAX_REPEATER_FORMULAS : SmartSvgWidget.MAX_ROOT_FORMULAS;
+            if (scopeFormulas.length > maxFormulas) {
+                issues.push({ text: scopePrefix + 'Formulas count (' + scopeFormulas.length + ') exceeds the limit of ' + maxFormulas + '.' });
+            }
+            const usedIds = new Set([...scope.inputs, ...scope.colors, ...scope.actions].map(d => d.id));
+            const availableForFormula = new Set(scopeInputIds);
+            const scopeFormulaIds = new Set();
+            for (const f of scopeFormulas) {
+                if (!SmartSvgWidget._isValidBlueprintId(f.id)) {
+                    issues.push({ text: scopePrefix + 'Formula ID "' + f.id + '" is invalid. Start with a letter and use up to 80 letters, digits, dots, underscores or hyphens.' });
+                } else if (usedIds.has(f.id)) {
+                    issues.push({ text: scopePrefix + 'Formula ID "' + f.id + '" duplicates an existing input, color, action or formula ID.' });
+                } else {
+                    usedIds.add(f.id);
+                    scopeFormulaIds.add(f.id);
+                }
+                const fErr = SmartSvgWidget._validateFormulaExpr(f.formula, scopePrefix + 'Formula "' + f.id + '"', availableForFormula, isRep, rootAllRefs);
+                if (fErr) issues.push({ text: fErr });
+                availableForFormula.add(f.id);
+            }
+            const visEntries = [];
+            if (!isRep) scope.sections.forEach(s => { if (s.visibleWhen) visEntries.push(['Section "' + s.id + '"', s.visibleWhen]); });
+            scope.colors.forEach(c => { if (c.visibleWhen) visEntries.push(['Color "' + c.id + '"', c.visibleWhen]); });
+            scope.inputs.forEach(i => { if (i.visibleWhen) visEntries.push(['Input "' + i.id + '"', i.visibleWhen]); });
+            scope.actions.forEach(a => { if (a.visibleWhen) visEntries.push(['Action "' + a.id + '"', a.visibleWhen]); });
+            for (const [label, expr] of visEntries) {
+                const vErr = SmartSvgWidget._validateFormulaExpr(expr, scopePrefix + label + ' visibleWhen', scopeInputIds, isRep, rootInputIds);
+                if (vErr) issues.push({ text: vErr });
+            }
+            const hasInput = ref => scopeInputIds.has(ref) || (isRep && rootInputIds.has(String(ref).replace(/^global\./, '')));
+            const hasRef = ref => {
+                const rStr = String(ref);
+                if (isRep && rStr.indexOf('global.') === 0) return rootAllRefs.has(rStr.slice(7));
+                return scopeInputIds.has(rStr) || scopeFormulaIds.has(rStr) || (isRep && rootAllRefs.has(rStr));
+            };
+            const isFormulaOnly = ref => {
+                const rStr = String(ref);
+                if (isRep && rStr.indexOf('global.') === 0) return rootFormulaIds.has(rStr.slice(7)) && !rootInputIds.has(rStr.slice(7));
+                return scopeFormulaIds.has(rStr) && !scopeInputIds.has(rStr);
+            };
             for (const b of scope.behaviors) {
-                const error = text => issues.push({ scope, b, text: (scope === bp ? '' : 'List ' + scope.id + ' · ') + b.type + ' on "' + b.target + '" · ' + text });
+                const error = text => issues.push({ scope, b, text: scopePrefix + b.type + ' on "' + b.target + '" · ' + text });
                 if (!ids.has(b.target)) error('The target layer is missing. Restore its SVG id or point target to an existing layer.');
                 if (b.knob && !ids.has(b.knob)) error('Slider knob "' + b.knob + '" is missing. Select a knob layer or correct the knob ID in Raw SVG.');
                 if (b.type === 'action') {
                     const act = scope.actions.find(a => a.id === b.action);
                     if (!act) error('Choose an existing tap action or add "' + (b.action || 'an action') + '" to actions and reference its ID.');
-                    else if (act.targetInput && !has(act.targetInput)) error('Action "' + act.id + '" points to a missing field "' + act.targetInput + '". Set targetInput to an existing input ID.');
+                    else if (act.targetInput && !hasInput(act.targetInput)) {
+                        error(isFormulaOnly(act.targetInput)
+                            ? 'Action "' + act.id + '" cannot target read-only formula "' + act.targetInput + '". Point targetInput to an editable input.'
+                            : 'Action "' + act.id + '" points to a missing field "' + act.targetInput + '". Set targetInput to an existing input ID.');
+                    }
                 } else if (!b.input && /^(text|color|progress|rotate|spin|flow|visibility|opacity|state|animation|slider|graph|image)$/.test(b.type)) error('Choose a field in Design or set input to an existing input ID in Raw SVG.');
                 for (const k of ['input','minInput','maxInput','prefixInput','suffixInput']) {
-                    if (b[k] && !has(b[k])) error(k + ' references missing field "' + b[k] + '". Reconnect it to an existing input or restore the original input ID.');
+                    if (!b[k]) continue;
+                    if (k === 'input' && b.type === 'slider') {
+                        if (!hasInput(b[k])) error(isFormulaOnly(b[k])
+                            ? 'A slider cannot target read-only formula "' + b[k] + '". Use an editable numeric input.'
+                            : k + ' references missing field "' + b[k] + '". Reconnect it to an existing input or restore the original input ID.');
+                    } else if (!hasRef(b[k])) error(k + ' references missing field "' + b[k] + '". Reconnect it to an existing input or formula.');
                 }
                 if (b.type === 'visibility' || b.type === 'state') {
                     const node = doc.getElementById(b.target);
@@ -2047,7 +2339,9 @@ class SmartSvgWidget extends BaseWidget {
         const root = SmartSvgWidget._saveRoot(clean);
         if (!root) return '';
         const norm = normalized ? blueprint : SmartSvgWidget.normalizeBlueprint(blueprint);
-        const jsonStr = JSON.stringify(norm.setup ? Object.assign({}, norm, { setup: SmartSvgWidget.normalizeSetup(norm.setup) }) : norm, null, 2);
+        const out = norm.setup ? Object.assign({}, norm, { setup: SmartSvgWidget.normalizeSetup(norm.setup) }) : Object.assign({}, norm);
+        if (Array.isArray(out.formulas) && out.formulas.length === 0) delete out.formulas;
+        const jsonStr = JSON.stringify(out, null, 2);
         const metaBlock = '\n  <metadata id="ds-svg-config">' + SmartSvgWidget._cdataWrapJson(jsonStr) + '</metadata>';
         return root.open + metaBlock + root.rest;
     }
@@ -3376,7 +3670,7 @@ class SmartSvgWidget extends BaseWidget {
         return prefix + out + suffix;
     }
 
-    static resolveBehaviorBounds(behavior, c, blueprint, previewValues) {
+    static resolveBehaviorBounds(behavior, c, blueprint, previewValues, computedValues) {
         const b = behavior || {};
         const toFiniteBound = function (val) {
             if (val === undefined || val === null) return null;
@@ -3386,6 +3680,10 @@ class SmartSvgWidget extends BaseWidget {
         };
         const readInputBound = function (inputId) {
             if (!inputId) return null;
+            if (computedValues && Object.prototype.hasOwnProperty.call(computedValues, inputId)) {
+                const fnv = toFiniteBound(computedValues[inputId]);
+                if (fnv !== null) return fnv;
+            }
             if (previewValues && Object.prototype.hasOwnProperty.call(previewValues, inputId)) {
                 const pv = toFiniteBound(previewValues[inputId]);
                 if (pv !== null) return pv;
@@ -3597,13 +3895,18 @@ class SmartSvgWidget extends BaseWidget {
         const cache = ctx.behaviorCache || (ctx.behaviorCache = {});
         const behaviors = Array.isArray(blueprint.behaviors) ? blueprint.behaviors : [];
 
-        const rowAnimations = [];
-        SvgRows.render(ctx, blueprint, c, previewValues, rowAnimations);
-        SmartSvgWidget._ensureStaticTextCache(ctx, blueprint);
-        const autoFitEnabled = !c || c.svgAutoFitLabels !== false;
+        const inputDefMap = {};
+        if (Array.isArray(blueprint.inputs)) {
+            for (let ii = 0; ii < blueprint.inputs.length; ii++) {
+                const inp = blueprint.inputs[ii];
+                inputDefMap[inp.id] = inp;
+            }
+        }
 
-        // Build input lookup (previewValues overrides widget config during Studio Live Test)
-        const getVal = function (inputId, fallback) {
+        const getRawVal = function (inputId, fallback) {
+            if (ctx.parentComputed && Object.prototype.hasOwnProperty.call(ctx.parentComputed, inputId)) {
+                return ctx.parentComputed[inputId];
+            }
             if (previewValues && Object.prototype.hasOwnProperty.call(previewValues, inputId)) {
                 return previewValues[inputId];
             }
@@ -3614,13 +3917,27 @@ class SmartSvgWidget extends BaseWidget {
             return fallback;
         };
 
-        const inputDefMap = {};
-        if (Array.isArray(blueprint.inputs)) {
-            for (let ii = 0; ii < blueprint.inputs.length; ii++) {
-                const inp = blueprint.inputs[ii];
-                inputDefMap[inp.id] = inp;
+        // Evaluate formulas before repeater rendering so rows can read global formulas.
+        const computedMap = (Array.isArray(blueprint.formulas) && blueprint.formulas.length > 0)
+            ? SmartSvgWidget._evalBlueprintFormulas(blueprint.formulas, function (ref) {
+                const def = inputDefMap[ref];
+                return getRawVal(ref, def ? def.default : undefined);
+            })
+            : null;
+        ctx.computedValues = computedMap;
+
+        const rowAnimations = [];
+        SvgRows.render(ctx, blueprint, c, previewValues, rowAnimations);
+        SmartSvgWidget._ensureStaticTextCache(ctx, blueprint);
+        const autoFitEnabled = !c || c.svgAutoFitLabels !== false;
+
+        // Build input lookup (formulas are read-only; previewValues overrides config during Live Test)
+        const getVal = function (inputId, fallback) {
+            if (computedMap && Object.prototype.hasOwnProperty.call(computedMap, inputId)) {
+                return computedMap[inputId];
             }
-        }
+            return getRawVal(inputId, fallback);
+        };
 
         // Track state groups per input so isDefault fallback knows if any sibling state matched.
         const stateMatchedByInput = {};
@@ -3829,7 +4146,7 @@ class SmartSvgWidget extends BaseWidget {
             }
 
             if (b.type === 'progress') {
-                const bounds = SmartSvgWidget.resolveBehaviorBounds(b, c, blueprint, previewValues);
+                const bounds = SmartSvgWidget.resolveBehaviorBounds(b, c, blueprint, previewValues, computedMap);
                 const min = bounds.min;
                 const max = bounds.max;
                 const num = isFinite(Number(rawVal)) ? Number(rawVal) : min;
@@ -3859,7 +4176,7 @@ class SmartSvgWidget extends BaseWidget {
             }
 
             if (b.type === 'slider') {
-                const bounds = SmartSvgWidget.resolveBehaviorBounds(b, c, blueprint, previewValues);
+                const bounds = SmartSvgWidget.resolveBehaviorBounds(b, c, blueprint, previewValues, computedMap);
                 const min = bounds.min;
                 const max = bounds.max;
                 const num = isFinite(Number(rawVal)) ? Number(rawVal) : min;
@@ -3974,11 +4291,14 @@ class SmartSvgWidget extends BaseWidget {
             }
         }
 
+        const visibleAnimTargets = activeAnimTargets.filter(function (item) {
+            return !SmartSvgWidget._isElementHidden(item.el, ctx.svgEl);
+        });
         if (ctx.item) {
-            ctx.animTargets = activeAnimTargets.map(function (t) {
+            ctx.animTargets = visibleAnimTargets.map(function (t) {
                 return Object.assign({}, t, { target: ctx.instancePrefix + t.target });
             });
-        } else SmartSvgWidget._syncAnimationLoop(ctx, activeAnimTargets.concat(rowAnimations));
+        } else SmartSvgWidget._syncAnimationLoop(ctx, visibleAnimTargets.concat(rowAnimations));
     }
 
     static _getBaseTransform(ctx, targetId, el) {
@@ -3997,7 +4317,9 @@ class SmartSvgWidget extends BaseWidget {
         try {
             if (typeof el.getBBox === 'function') {
                 const box = el.getBBox();
-                ctx.bboxMap[targetId] = box;
+                if (box && (box.width > 0 || box.height > 0)) {
+                    ctx.bboxMap[targetId] = box;
+                }
                 return box;
             }
         } catch (e) { /* element may not be mounted yet */ }
@@ -5299,7 +5621,7 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     _packDynamicFields(fields) {
-        // Group consecutive compact fields (number/checkbox/color) in 6+6 pairs, leaving zero orphans.
+        // Group consecutive compact fields (number/checkbox/color) with identical visibility & tier in 6+6 pairs.
         const isCompact = function (t) {
             return t === 'number' || t === 'checkbox' || t === 'color';
         };
@@ -5308,13 +5630,19 @@ class SmartSvgWidget extends BaseWidget {
         while (i < fields.length) {
             const cur = fields[i];
             const next = (i + 1 < fields.length) ? fields[i + 1] : null;
-            if (isCompact(cur.type) && next && isCompact(next.type)) {
+            const sameScope = next &&
+                (cur._visibleWhenExpr || '') === (next._visibleWhenExpr || '') &&
+                (cur.editorTier || 'both') === (next.editorTier || 'both');
+            if (isCompact(cur.type) && next && isCompact(next.type) && sameScope) {
                 cur.cols = 6;
                 next.cols = 6;
+                delete cur._visibleWhenExpr;
+                delete next._visibleWhenExpr;
                 out.push(cur, next);
                 i += 2;
             } else {
                 cur.cols = 12;
+                delete cur._visibleWhenExpr;
                 out.push(cur);
                 i += 1;
             }
@@ -5513,17 +5841,38 @@ class SmartSvgWidget extends BaseWidget {
     }
 
     _appendSvgFields(sections, bp, autoLabels) {
+        const attachVis = function (target, expr) {
+            if (!expr || typeof expr !== 'string' || !expr.trim()) return target;
+            const deps = SmartSvgWidget._extractVisibleWhenDeps(expr, 'svgIn_');
+            const prevFn = typeof target.visibleWhen === 'function' ? target.visibleWhen : null;
+            const prevDeps = Array.isArray(target.dependsOn) ? target.dependsOn : [];
+            const mergedDeps = prevDeps.slice();
+            for (let di = 0; di < deps.length; di++) {
+                if (mergedDeps.indexOf(deps[di]) === -1) mergedDeps.push(deps[di]);
+            }
+            target.dependsOn = mergedDeps;
+            target.visibleWhen = function (v, isGlobal) {
+                const ok = SmartSvgWidget.evalBlueprintVisibleWhen(expr, bp, v, 'svgIn_');
+                return prevFn ? (ok && !!prevFn(v, isGlobal)) : ok;
+            };
+            target._visibleWhenExpr = expr;
+            return target;
+        };
+
         if (bp.colors.length > 0) {
             const colorFields = [];
             for (let ci = 0; ci < bp.colors.length; ci++) {
                 const col = bp.colors[ci];
-                colorFields.push({
+                const cf = {
                     key: 'svgCol_' + col.id,
                     type: 'color',
                     label: col.label,
                     default: col.default,
                     editorTier: col.basic ? 'both' : 'advanced'
-                });
+                };
+                if (col.visibleWhen) attachVis(cf, col.visibleWhen);
+                if (col.tooltip) cf.tooltip = col.tooltip;
+                colorFields.push(cf);
             }
             sections.push({
                 id: 'svg_colors',
@@ -5538,8 +5887,11 @@ class SmartSvgWidget extends BaseWidget {
         const secOrder = [];
         for (let si = 0; si < bp.sections.length; si++) {
             const s = bp.sections[si];
-            secMap[s.id] = { id: 'svg_sec_' + s.id, title: s.title, icon: s.icon || 'ph-sliders', rawFields: [], rawActions: [] };
-            secOrder.push(secMap[s.id]);
+            const secEntry = { id: 'svg_sec_' + s.id, title: s.title, icon: s.icon || 'ph-sliders', rawFields: [], rawActions: [] };
+            if (s.visibleWhen) secEntry.visibleWhenExpr = s.visibleWhen;
+            if (s.tooltip) secEntry.tooltip = s.tooltip;
+            secMap[s.id] = secEntry;
+            secOrder.push(secEntry);
         }
         const getSec = function (secId) {
             if (secMap[secId]) return secMap[secId];
@@ -5578,6 +5930,8 @@ class SmartSvgWidget extends BaseWidget {
             if (fType === 'select') {
                 field.options = Array.isArray(inp.options) ? inp.options : [];
             }
+            if (inp.visibleWhen) attachVis(field, inp.visibleWhen);
+            if (inp.tooltip) field.tooltip = inp.tooltip;
             targetSec.rawFields.push(field);
         }
 
@@ -5613,8 +5967,11 @@ class SmartSvgWidget extends BaseWidget {
             const p = 'svgAct_' + act.id + '_';
             const typeKey = p + 'actionType';
             const tier = act.basic ? 'both' : 'advanced';
+            const actFirstIdx = targetSec.rawActions.length;
+            const actHeading = { type: 'heading', label: act.label, cols: 12 };
+            if (act.tooltip) actHeading.tooltip = act.tooltip;
             targetSec.rawActions.push(
-                { type: 'heading', label: act.label, cols: 12 },
+                actHeading,
                 {
                     key: typeKey,
                     type: 'select',
@@ -5746,6 +6103,11 @@ class SmartSvgWidget extends BaseWidget {
                 }
             );
             targetSec.rawActions.push(...SmartSvgWidget._sharedFields(p, false));
+            if (act.visibleWhen) {
+                for (let ai2 = actFirstIdx; ai2 < targetSec.rawActions.length; ai2++) {
+                    attachVis(targetSec.rawActions[ai2], act.visibleWhen);
+                }
+            }
         }
 
         const seenSliderInputs = {};
@@ -5763,8 +6125,11 @@ class SmartSvgWidget extends BaseWidget {
             const targetSec = getSec(inpDef ? inpDef.section : '');
             const tier = (!inpDef || inpDef.basic) ? 'both' : 'advanced';
             const sk = 'svgSl_' + sb.input + '_';
+            const slStartIdx = targetSec.rawActions.length;
+            const slHeading = { type: 'heading', label: 'Slider: ' + (inpDef && inpDef.label ? inpDef.label : sb.input), cols: 12, editorTier: tier };
+            if (inpDef && inpDef.tooltip) slHeading.tooltip = inpDef.tooltip;
             targetSec.rawActions.push(
-                { type: 'heading', label: 'Slider: ' + (inpDef && inpDef.label ? inpDef.label : sb.input), cols: 12, editorTier: tier },
+                slHeading,
                 {
                     key: sk + 'topic',
                     type: 'topic',
@@ -5785,18 +6150,26 @@ class SmartSvgWidget extends BaseWidget {
                 }
             );
             targetSec.rawActions.push(...SmartSvgWidget._sharedFields(sk, true));
+            if (inpDef && inpDef.visibleWhen) {
+                for (let si2 = slStartIdx; si2 < targetSec.rawActions.length; si2++) {
+                    attachVis(targetSec.rawActions[si2], inpDef.visibleWhen);
+                }
+            }
         }
 
         for (let oi = 0; oi < secOrder.length; oi++) {
             const sec = secOrder[oi];
             const packed = this._packDynamicFields(sec.rawFields).concat(sec.rawActions);
             if (packed.length > 0) {
-                sections.push({
+                const secObj = {
                     id: sec.id,
                     title: sec.title,
                     icon: sec.icon,
                     fields: packed
-                });
+                };
+                if (sec.visibleWhenExpr) attachVis(secObj, sec.visibleWhenExpr);
+                if (sec.tooltip) secObj.tooltip = sec.tooltip;
+                sections.push(secObj);
             }
         }
 

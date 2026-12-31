@@ -1,6 +1,46 @@
 class SliderWidget extends BaseWidget {
     static get metadata() {
-        return { label: "Slider", shortName: "Slider", icon: "ph-sliders-horizontal", category: "Control", color_dark: "hsl(240, 80%, 65%)", color_light: "hsl(240, 85%, 35%)", version: "3.0.0", date: "2026-12-20" };
+        return { label: "Slider", shortName: "Slider", icon: "ph-sliders-horizontal", category: "Control", color_dark: "hsl(240, 80%, 65%)", color_light: "hsl(240, 85%, 35%)", version: "3.0.8", date: "2026-12-31" };
+    }
+
+    /** Re-measure visible sliders once web fonts finish loading so first drag never shifts track size. */
+    static _ensureFontLoadListener() {
+        if (SliderWidget._fontListenerBound) return;
+        if (typeof document === 'undefined' || !document.fonts) return;
+        SliderWidget._fontListenerBound = true;
+
+        const runRefresh = function () {
+            SliderWidget._fontRefreshRaf = 0;
+            SliderWidget._fontLoadEpoch = (SliderWidget._fontLoadEpoch || 0) + 1;
+            if (typeof Dashboard === 'undefined' || !Dashboard.widgets) return;
+            const ids = Object.keys(Dashboard.widgets);
+            for (let i = 0; i < ids.length; i++) {
+                const w = Dashboard.widgets[ids[i]];
+                if (!(w instanceof SliderWidget)) continue;
+                w._sliderValueWidthCache = null;
+                const wrap = w.elements && w.elements.wrapper;
+                if (!wrap || wrap.style.display === 'none' || Dashboard._pageHidden) continue;
+                if (w._usesMeasuredTextLayout) {
+                    w._renderSpecific();
+                }
+            }
+        };
+
+        const scheduleRefresh = function () {
+            if (SliderWidget._fontRefreshRaf) return;
+            if (typeof requestAnimationFrame === 'function') {
+                SliderWidget._fontRefreshRaf = requestAnimationFrame(runRefresh);
+            } else {
+                runRefresh();
+            }
+        };
+
+        if (typeof document.fonts.addEventListener === 'function') {
+            document.fonts.addEventListener('loadingdone', scheduleRefresh);
+        }
+        if (document.fonts.status !== 'loaded' && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+            document.fonts.ready.then(scheduleRefresh);
+        }
     }
 
     /** Remap raw slider value to display range when customDisplayRange is enabled (MQTT/output unchanged). */
@@ -555,6 +595,9 @@ class SliderWidget extends BaseWidget {
         super(cid, id, ov, bn);
         this.lastInteraction = 0;
         this._sliderValueWidthCache = null;
+        this._sliderNeedsMeasure = false;
+        this._usesMeasuredTextLayout = false;
+        this._renderedFontEpoch = 0;
     }
 
     get config() {
@@ -1022,6 +1065,7 @@ class SliderWidget extends BaseWidget {
         let pendingMoveValue = null;
 
         const _applySliderValueUpdate = () => {
+            if (!rafPending) return;
             rafPending = false;
             const newVal = pendingMoveValue;
             
@@ -1056,15 +1100,23 @@ class SliderWidget extends BaseWidget {
             const outW = c.trackOutlineWidth || 0;
             const gap = Math.max(0, ((c.trackThickness + (outW * 2)) - c.fillThickness) / 2);
             const safePad = Math.max(c.thumbSize / 2, gap);
-            const avail = c.vertical ? rect.height - 2 * safePad : rect.width - 2 * safePad;
+            const axisOffset = c.vertical ? this.e.c.offsetHeight : this.e.c.offsetWidth;
+            const axisRect = c.vertical ? rect.height : rect.width;
+            const axisScale = (typeof axisOffset === 'number' && axisOffset > 0 && axisRect > 0)
+                ? (axisRect / axisOffset)
+                : 1;
+            const scaledPad = safePad * axisScale;
+            const avail = axisRect - 2 * scaledPad;
 
             let pct;
-            if (c.vertical) {
+            if (avail <= 0) {
+                pct = 0;
+            } else if (c.vertical) {
                 const y = coords.y - rect.top;
-                pct = (rect.height - safePad - y) / avail;
+                pct = (rect.height - scaledPad - y) / avail;
             } else {
                 const x = coords.x - rect.left;
-                pct = (x - safePad) / avail;
+                pct = (x - scaledPad) / avail;
             }
 
             pct = Math.max(0, Math.min(1, pct));
@@ -1108,6 +1160,8 @@ class SliderWidget extends BaseWidget {
                     document.removeEventListener('touchend', handleUp);
                 }
 
+                // A tap can finish before the queued frame paints its final position.
+                if (rafPending) _applySliderValueUpdate();
                 const c = this.config;
                 const finalVal = c.value;
                 if (c.sendValueMode === 'release') {
@@ -1345,9 +1399,33 @@ class SliderWidget extends BaseWidget {
         lbl.style.whiteSpace = 'nowrap';
     }
 
-    _measureSliderLabelBox(fallbackW, fallbackH) {
+    _getLayoutScale() {
+        const ref = (this.elements && this.elements.innerContent)
+            || (this.e && (this.e.layout || this.e.c))
+            || null;
+        if (!ref || typeof ref.getBoundingClientRect !== 'function') {
+            return { x: 1, y: 1, measurable: false };
+        }
+        if (typeof ref.offsetWidth === 'number' && typeof ref.offsetHeight === 'number') {
+            if (!(ref.offsetWidth > 0) || !(ref.offsetHeight > 0)) {
+                return { x: 1, y: 1, measurable: false };
+            }
+            const rect = ref.getBoundingClientRect();
+            const sx = (rect && rect.width > 0) ? (rect.width / ref.offsetWidth) : 1;
+            const sy = (rect && rect.height > 0) ? (rect.height / ref.offsetHeight) : 1;
+            return {
+                x: (Number.isFinite(sx) && sx > 0.01) ? sx : 1,
+                y: (Number.isFinite(sy) && sy > 0.01) ? sy : 1,
+                measurable: true
+            };
+        }
+        return { x: 1, y: 1, measurable: true };
+    }
+
+    _measureSliderLabelBox(fallbackW, fallbackH, scale) {
         const lbl = this.e.lbl;
-        if (!lbl || lbl.style.display === 'none') return { w: 0, h: 0 };
+        if (!lbl || lbl.style.display === 'none') return { w: 0, h: 0, measured: true };
+        if (scale && !scale.measurable) return { w: fallbackW, h: fallbackH, measured: false };
         const prevWidth = lbl.style.width;
         const prevMax = lbl.style.maxWidth;
         lbl.style.width = 'auto';
@@ -1355,21 +1433,34 @@ class SliderWidget extends BaseWidget {
         const rect = lbl.getBoundingClientRect();
         lbl.style.width = prevWidth;
         lbl.style.maxWidth = prevMax;
+        const rawW = rect.width / ((scale && scale.x) || 1);
+        const rawH = rect.height / ((scale && scale.y) || 1);
+        if (!(rawW > 0) && !(rawH > 0)) {
+            return { w: fallbackW, h: fallbackH, measured: false };
+        }
         return {
-            w: Math.max(0, Math.ceil(rect.width) || fallbackW),
-            h: Math.max(0, Math.ceil(rect.height) || fallbackH)
+            w: Math.max(0, Math.ceil(rawW) || fallbackW),
+            h: Math.max(0, Math.ceil(rawH) || fallbackH),
+            measured: true
         };
     }
 
-    _measureSliderValueBox(fallbackW, fallbackH) {
+    _measureSliderValueBox(fallbackW, fallbackH, scale) {
         const val = this.e.v;
         if (!val || val.style.display === 'none') {
-            return { w: fallbackW, h: fallbackH };
+            return { w: fallbackW, h: fallbackH, measured: true };
         }
+        if (scale && !scale.measurable) return { w: fallbackW, h: fallbackH, measured: false };
         const rect = val.getBoundingClientRect();
+        const rawW = rect.width / ((scale && scale.x) || 1);
+        const rawH = rect.height / ((scale && scale.y) || 1);
+        if (!(rawW > 0) && !(rawH > 0)) {
+            return { w: fallbackW, h: fallbackH, measured: false };
+        }
         return {
-            w: Math.max(1, Math.ceil(rect.width) || fallbackW),
-            h: Math.max(1, Math.ceil(rect.height) || fallbackH)
+            w: Math.max(1, Math.ceil(rawW) || fallbackW),
+            h: Math.max(1, Math.ceil(rawH) || fallbackH),
+            measured: true
         };
     }
 
@@ -1384,14 +1475,16 @@ class SliderWidget extends BaseWidget {
             c.unit,
             vNum && vNum.style.fontFamily, vNum && vNum.style.fontSize, vNum && vNum.style.fontWeight,
             u && u.style.fontFamily, u && u.style.fontSize, u && u.style.fontWeight, u && u.style.fontStyle,
-            u && u.style.display
+            u && u.style.display,
+            SliderWidget._fontLoadEpoch || 0
         ].join('\0');
     }
 
-    _measureSliderValueReserveWidth(c, fallbackW) {
+    _measureSliderValueReserveWidth(c, fallbackW, scale) {
         const val = this.e.v;
         const vNum = this.e.vNum;
-        if (!val || !vNum || val.style.display === 'none') return fallbackW;
+        if (!val || !vNum || val.style.display === 'none') return { w: fallbackW, measured: false };
+        if (scale && !scale.measurable) return { w: fallbackW, measured: false };
 
         const samples = SliderWidget.sliderValueWidthSamples(c);
         const prevText = vNum.textContent;
@@ -1402,10 +1495,11 @@ class SliderWidget extends BaseWidget {
         val.style.flex = '0 0 auto';
         val.style.maxWidth = 'none';
 
+        const scaleX = (scale && scale.x) || 1;
         let maxW = 0;
         for (let i = 0; i < samples.length; i++) {
             vNum.textContent = samples[i];
-            const w = val.getBoundingClientRect().width;
+            const w = val.getBoundingClientRect().width / scaleX;
             if (w > maxW) maxW = w;
         }
 
@@ -1413,17 +1507,20 @@ class SliderWidget extends BaseWidget {
         val.style.width = prevWidth;
         val.style.flex = prevFlex;
         val.style.maxWidth = prevMax;
-        return Math.max(1, Math.ceil(maxW) || fallbackW);
+        if (!(maxW > 0)) return { w: fallbackW, measured: false };
+        return { w: Math.max(1, Math.ceil(maxW)), measured: true };
     }
 
-    _cachedSliderValueReserveWidth(c, fallbackW) {
+    _cachedSliderValueReserveWidth(c, fallbackW, scale) {
         const key = this._sliderValueReserveCacheKey(c);
         if (this._sliderValueWidthCache && this._sliderValueWidthCache.key === key) {
-            return this._sliderValueWidthCache.w;
+            return { w: this._sliderValueWidthCache.w, measured: true };
         }
-        const w = this._measureSliderValueReserveWidth(c, fallbackW);
-        this._sliderValueWidthCache = { key, w };
-        return w;
+        const res = this._measureSliderValueReserveWidth(c, fallbackW, scale);
+        if (res.measured === true) {
+            this._sliderValueWidthCache = { key: key, w: res.w };
+        }
+        return res;
     }
 
     _positionSliderValueReadout(location, valAlign, valOffX, valOffY) {
@@ -1531,26 +1628,36 @@ class SliderWidget extends BaseWidget {
         const valueOnTop = showValue && loc === 'top';
         const valueOnBottom = showValue && loc === 'bottom';
 
+        const usesMeasuredText = hasLabel || valueOnLeft || valueOnRight || valueOnTop || valueOnBottom;
+        this._usesMeasuredTextLayout = usesMeasuredText;
+        if (usesMeasuredText) SliderWidget._ensureFontLoadListener();
+        const layoutScale = usesMeasuredText ? this._getLayoutScale() : null;
+        let anyUnmeasured = false;
+
         let valueW = 0;
         let valueH = 0;
         if (valueOnLeft || valueOnRight) {
-            valueW = this._cachedSliderValueReserveWidth(c, estTextW);
+            const reserve = this._cachedSliderValueReserveWidth(c, estTextW, layoutScale);
+            valueW = reserve.w;
+            if (!reserve.measured) anyUnmeasured = true;
         } else if (valueOnTop || valueOnBottom) {
             this.e.v.style.flex = '0 0 auto';
             this.e.v.style.width = '100%';
             this.e.v.style.maxWidth = '100%';
             this.e.v.style.maxHeight = `${Math.max(16, availH - trackCross - valueGap)}px`;
             this.e.v.style.overflow = 'hidden';
-            const measured = this._measureSliderValueBox(estTextW, estTextH);
+            const measured = this._measureSliderValueBox(estTextW, estTextH, layoutScale);
             valueH = measured.h;
+            if (!measured.measured) anyUnmeasured = true;
         }
 
         let labelW = 0;
         let labelH = 0;
         if (hasLabel) {
-            const measuredLbl = this._measureSliderLabelBox(Math.max(24, captionFs * 4), captionFs + 8);
+            const measuredLbl = this._measureSliderLabelBox(Math.max(24, captionFs * 4), captionFs + 8, layoutScale);
             labelW = measuredLbl.w;
             labelH = measuredLbl.h || (captionFs + 8);
+            if (!measuredLbl.measured) anyUnmeasured = true;
             if (labelLoc === 'left' || labelLoc === 'right') {
                 const sameValue = (labelLoc === 'left' && valueOnLeft) || (labelLoc === 'right' && valueOnRight);
                 const oppositeValue = (labelLoc === 'left' && valueOnRight) || (labelLoc === 'right' && valueOnLeft);
@@ -1562,6 +1669,8 @@ class SliderWidget extends BaseWidget {
                 labelW = Math.min(labelW, maxLbl);
             }
         }
+        this._sliderNeedsMeasure = anyUnmeasured;
+        this._renderedFontEpoch = SliderWidget._fontLoadEpoch || 0;
 
         if (valueOnLeft || valueOnRight) {
             const sameLabel = (valueOnLeft && hasLabel && labelLoc === 'left')
@@ -1828,6 +1937,23 @@ class SliderWidget extends BaseWidget {
         return super.onIncomingData(topic, payload, count);
     }
 
+    resumeFromBackground() {
+        const wrap = this.elements && this.elements.wrapper;
+        if (!wrap || wrap.style.display === 'none') return;
+        if (typeof Dashboard !== 'undefined' && Dashboard._pageHidden) return;
+        if (this._usesMeasuredTextLayout && (this._sliderNeedsMeasure || this._renderedFontEpoch !== (SliderWidget._fontLoadEpoch || 0))) {
+            this._sliderValueWidthCache = null;
+            this._renderSpecific();
+            return;
+        }
+        if (typeof BaseWidget !== 'undefined' && BaseWidget.isResponsiveMode && BaseWidget.isResponsiveMode()) {
+            const innerEl = this.elements && this.elements.innerContent;
+            if (innerEl) {
+                this._scheduleSliderLayoutMeasure(this._sliderBoxW || 0, this._sliderBoxH || 0);
+            }
+        }
+    }
+
     onRemove() {
         this._resetWheelHover = null;
         if (this._sliderLayoutRaf && typeof cancelAnimationFrame === 'function') {
@@ -1845,5 +1971,9 @@ class SliderWidget extends BaseWidget {
         super.onRemove();
     }
 }
+
+SliderWidget._fontLoadEpoch = 0;
+SliderWidget._fontListenerBound = false;
+SliderWidget._fontRefreshRaf = 0;
 
 WidgetRegistry.register('slider', SliderWidget);

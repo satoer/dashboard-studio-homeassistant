@@ -2746,3 +2746,8 @@ window.HelpSystem = HelpSystem;
 window.helpLink = (target) => `HelpSystem.goToPage('${target}')`;
 HelpSystem._ensurePurifyHelpUriHook();
 HelpSystem._bindAppHelpUrlClicks();
+
+// A viewer can deep-link to the bundled guide once the deferred editor scripts arrive.
+if (document.getElementById('help-panel') && /^#help:\/\//i.test(window.location.hash)) {
+    HelpSystem.openHelpUrl(window.location.hash.slice(1));
+}

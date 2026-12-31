@@ -1900,6 +1900,17 @@ const UrlNavigation = {
         if (/^help:\/\//i.test(u)) {
             if (typeof HelpSystem !== 'undefined' && typeof HelpSystem.openHelpUrl === 'function') {
                 HelpSystem.openHelpUrl(u);
+            } else if (window.IS_VIEWER && openInNewTab === true && typeof WidgetScriptLoader !== 'undefined') {
+                // Help lives in the editor. Keep the viewer running without loading editor resources here.
+                const editor = new URL(WidgetScriptLoader.authenticatedAssetUrl('editor.html'), window.location.href);
+                if (typeof Dashboard !== 'undefined' && Dashboard.activeFileName) {
+                    editor.searchParams.set('dashboard', Dashboard.activeFileName);
+                }
+                if (typeof MASTER_SETTINGS !== 'undefined' && MASTER_SETTINGS.currentPage) {
+                    editor.searchParams.set('page', MASTER_SETTINGS.currentPage);
+                }
+                editor.hash = u;
+                window.open(editor.href, '_blank', 'noopener');
             }
             return;
         }

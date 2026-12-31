@@ -9855,6 +9855,10 @@ const Editor = {
 
             if (group.svgRepeater) title.dataset.editorTooltip = group.automatic ? 'smartsvg.source' : 'smartsvg.items';
             if (group.id === 'svg_design') title.dataset.editorTooltip = 'smartsvg.design';
+            if (group.tooltip) {
+                title.setAttribute('data-setting-tip-body', group.tooltip);
+                title.setAttribute('data-setting-tip-title', group.title || 'Section');
+            }
             let displayTitle = group.svgRepeater
                 ? '<span class="svg-list-title">' + Editor._escapeControlLabel(group.title) + '</span>' : group.title;
             if (group.fields && group.fields.some(f => f.type === 'topic_monitor')) {
@@ -9927,6 +9931,10 @@ const Editor = {
                         if (dyn !== undefined && dyn !== null) initLabel = String(dyn);
                     }
                     hd.textContent = initLabel;
+                    if (f.tooltip) {
+                        hd.setAttribute('data-setting-tip-body', f.tooltip);
+                        hd.setAttribute('data-setting-tip-title', initLabel || 'Setting');
+                    }
                     w.classList.replace(`col-span-${f.cols}`, 'col-span-12');
                     w.appendChild(hd);
                     if (this.fieldRegistry && this.fieldRegistry[fKey]) {
@@ -10930,7 +10938,12 @@ const Editor = {
                 if (f.hint) lblSpan.title = f.hint;
                 if (f.svgSizing) lblSpan.dataset.editorTooltip = 'smartsvg.repeatSizing';
                 if (f.svgDesignToken) lblSpan.dataset.editorTooltip = 'smartsvg.' + f.key;
-                if (f.itemId) lblSpan.dataset.editorTooltip = 'smartsvg.itemField';
+                if (f.tooltip) {
+                    w.setAttribute('data-setting-tip-body', f.tooltip);
+                    w.setAttribute('data-setting-tip-title', labelText || f.label || 'Setting');
+                } else if (f.itemId) {
+                    lblSpan.dataset.editorTooltip = 'smartsvg.itemField';
+                }
                 headerRow.appendChild(lblSpan);
                 if (this.fieldRegistry && this.fieldRegistry[fKey]) {
                     this.fieldRegistry[fKey].labelEl = lblSpan;

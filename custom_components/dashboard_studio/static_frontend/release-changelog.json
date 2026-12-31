@@ -17,6 +17,7 @@
     "15": "switch_widget",
     "16": "text_widget",
     "17": "videostream_widget",
+    "18": "smartsvg_widget",
     "30": "flow",
     "31": "homey_variables",
     "32": "homey_moods",
@@ -41,6 +42,80 @@
     "51": "backup_restore"
   },
   "releases": [
+    {
+      "version": "3.0.8",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "title": "New: Internal formulas for SmartSVG widgets",
+          "description": "SmartSVG drawings can now calculate derived values from multiple inputs directly inside the SVG using Dashboard Studio's formula engine, including inside repeating lists, without needing companion scripts or extra topics.",
+          "tags": [
+            18,
+            41
+          ]
+        },
+        {
+          "title": "New: Conditional settings in SmartSVG",
+          "description": "SmartSVG sections, inputs, colors, and actions can now hide automatically when they are not relevant to the current mode or toggle, keeping both the widget sidebar and SmartSVG Studio Live Test clean.",
+          "tags": [
+            18,
+            42
+          ]
+        },
+        {
+          "title": "New: Custom hover tooltips for SmartSVG settings",
+          "description": "SmartSVG widgets can include informative hover cards on sections, inputs, colors, and actions with basic Markdown formatting (bold, italic, inline code, and bullet lists) when hovering either the label or the control.",
+          "tags": [
+            18,
+            42
+          ]
+        },
+        {
+          "title": "New: Gauge Corner Radius",
+          "description": "Round, Horizontal, and Vertical Gauges can set how rounded the bar and track are, from 0% to 100%. At low values the rounded ends overlap so linear fills keep their exact length.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "Improved: SmartSVG AI boarding prompt",
+          "description": "Added a concise reference for internal formulas, all supported formula operators and functions, conditional setting visibility, and authoring informative setting tooltips.",
+          "tags": [
+            18,
+            44
+          ]
+        },
+        {
+          "title": "Fixed: Hidden SmartSVG animations and measurements",
+          "description": "Flow and spin animations inside hidden layers no longer keep animating in the background, and hidden layers no longer cache empty bounding boxes before they are revealed.",
+          "tags": [
+            18,
+            45
+          ]
+        },
+        {
+          "title": "Fixed: Slider sends the final position",
+          "description": "A quick tap or drag on a Slider now sends the last value even if you release before the next animation frame.",
+          "tags": [
+            14
+          ]
+        },
+        {
+          "title": "Fixed: Round Gauge bar spacing",
+          "description": "A narrower Round Gauge bar keeps the same gap at both ends of the track as along the sides, including when Corner Radius is 0.",
+          "tags": [
+            6
+          ]
+        },
+        {
+          "title": "Fixed: Gauge Size Adjustment and value colors",
+          "description": "Size Adjustment only appears and applies in the Round style. Gauge values and units now use their configured color and opacity, including the text glow.",
+          "tags": [
+            6
+          ]
+        }
+      ]
+    },
     {
       "version": "3.0.7",
       "date": "2026-12-30",
@@ -97,6 +172,7 @@
           "title": "New: One shared output for SmartSVG controls",
           "description": "Send custom commands from buttons, toggles and sliders to one Homey Flow or script. You can still use separate outputs for individual controls, or use both together.",
           "tags": [
+            18,
             30,
             49
           ]
@@ -105,6 +181,7 @@
           "title": "New: SmartSVG countdown triggers",
           "description": "Refresh a player when a song ends or a station board when a train departs. Use an existing countdown or set up a separate one. Timers run across pages while the dashboard is open. Homey and Home Assistant filter duplicate triggers from multiple screens.",
           "tags": [
+            18,
             30,
             41,
             49
@@ -128,6 +205,7 @@
           "title": "Improved: Connect Topics includes SmartSVG commands and timers",
           "description": "Review the shared output and choose which timers to enable alongside incoming data. Compatible widgets suggest a command topic and keep your custom destination.",
           "tags": [
+            18,
             39,
             49
           ]
@@ -136,6 +214,7 @@
           "title": "Improved: SmartSVG Studio highlights errors before export",
           "description": "Red panels show what needs fixing above the sharing warnings. Jump from Review to the affected script, setting or drawing.",
           "tags": [
+            18,
             42,
             46
           ]
@@ -144,6 +223,7 @@
           "title": "Improved: SmartSVG instructions for AI assistants",
           "description": "The shorter AI prompt covers shared commands, timers and Homey Flow setup, including which trigger tag to pass to HomeyScript. Copy Errors for AI now asks for a complete corrected SVG ready to import.",
           "tags": [
+            18,
             43,
             44
           ]
@@ -159,6 +239,7 @@
           "title": "Fixed: Thermostat Dial styling",
           "description": "The preset now follows SVG Design System settings for the plus and minus buttons, icons and divider.",
           "tags": [
+            18,
             36,
             42
           ]
@@ -173,6 +254,7 @@
           "title": "New: One-click fixes and AI help in SmartSVG Studio",
           "description": "Studio can fix some script settings with one click. You can also copy error details to a chatbot for help without copying the whole script.",
           "tags": [
+            18,
             42,
             46
           ]
@@ -182,6 +264,7 @@
           "description": "Select a SmartSVG or Text widget to open its editor from the sidebar, or double-click the widget to open it directly. If a SmartSVG widget includes instructions, you’ll find them just below the Studio button.",
           "tags": [
             16,
+            18,
             42
           ]
         },
@@ -189,6 +272,7 @@
           "title": "Improved: Clearer SmartSVG error messages",
           "description": "Messages now explain what went wrong, where to look and how to fix it.",
           "tags": [
+            18,
             42,
             46
           ]
@@ -197,6 +281,7 @@
           "title": "Fixed: Long scripts in SmartSVG Studio",
           "description": "You can now scroll all the way to the last line of a long script.",
           "tags": [
+            18,
             42
           ]
         }
@@ -210,6 +295,7 @@
           "title": "Improved: Importing AI-generated widgets",
           "description": "SmartSVG now keeps settings and instructions more reliably when you import AI-generated widgets.",
           "tags": [
+            18,
             42
           ]
         }
@@ -223,6 +309,7 @@
           "title": "Fixed: Sharing SmartSVG widgets online",
           "description": "SmartSVG now shows which lines may contain private information and lets you choose whether to share anyway.",
           "tags": [
+            18,
             39,
             50
           ]
@@ -237,8 +324,9 @@
           "title": "Fixed: SmartSVG imports and formulas",
           "description": "SmartSVG instructions and copied scripts now keep special characters intact. Formulas now accept true and false.",
           "tags": [
-            42,
-            41
+            18,
+            41,
+            42
           ]
         }
       ]
@@ -251,6 +339,7 @@
           "title": "Improved: SmartSVG AI prompt",
           "description": "The prompt now explains how to avoid duplicate backgrounds and make widgets preview more clearly in SVG viewers.",
           "tags": [
+            18,
             44
           ]
         },
@@ -258,6 +347,7 @@
           "title": "Fixed: Special characters in SmartSVG imports",
           "description": "Imported formulas and companion scripts now keep symbols such as <, > and & intact.",
           "tags": [
+            18,
             42
           ]
         }
@@ -270,34 +360,44 @@
         {
           "title": "New: SmartSVG Widget",
           "description": "A new widget type that renders interactive, theme-aware SVGs driven by live smart-home data, shipped with lots of ready-to-use examples (such as weather, energy flow, media player, climate, trend cards, curtains, roller shutters, louvers, and blinds). It supports live text and duration formatting, dynamic images, graphs and sparklines, liquid fills, draggable sliders and window coverings, tap actions, click zones, and scrubbable animations.",
-          "tags": []
+          "tags": [
+            18
+          ]
         },
         {
           "title": "New: SmartSVG Studio",
           "description": "A built-in visual editor for creating, modifying, testing, and exporting SmartSVGs inside Dashboard Studio. It organizes Library, Design, Settings, Docs, Export, and Raw SVG in one window, with live test controls, click-zone drawing, Background Frame resizing, Auto Size, and interactive behavior setup.",
           "tags": [
+            18,
             42
           ]
         },
         {
           "title": "New: Community SmartSVG Library and Creator Profile",
           "description": "A 3-tier SVG Gallery (Default, Community, and My SVGs) connected to the online SmartSVG Library, featuring search, category filters, sorting, and update notifications. User Info & SmartSVG Creator Profile separates Public Profile details from the Private Creator Key and includes optional Homey Community and Home Assistant Community contact fields.",
-          "tags": []
+          "tags": [
+            18
+          ]
         },
         {
           "title": "New: SmartSVG Repeater Lists",
           "description": "SmartSVGs can include multiple repeating list or grid sections populated from live topic data, with per-row bindings, actions, graphs, conditional visibility, and three sizing modes (Grow Widget, Scale to Fit, and Fixed Limit).",
-          "tags": []
+          "tags": [
+            18
+          ]
         },
         {
           "title": "New: SmartSVG Design System and Labels",
           "description": "A built-in SVG Design System provides consistent, theme-aware panel and styling settings across SmartSVGs. A dedicated Labels section collects author-defined and automatically detected static text for translation, with automatic shrinking to prevent overflow.",
-          "tags": []
+          "tags": [
+            18
+          ]
         },
         {
           "title": "New: SmartSVG Structured Topic Connections",
           "description": "Connect Topics reviews instance prefixes, formulas, and custom bindings in a single undoable step while preserving manual rows, with live connection inspection directly inside the setup flow.",
           "tags": [
+            18,
             49
           ]
         },
@@ -305,6 +405,7 @@
           "title": "New: SmartSVG Tutorials and AI Prompt",
           "description": "A SmartSVG Studio tutorials page provides slideout walkthroughs covering AI creation, editing existing SVGs, live numbers, buttons, photos, tank fills, switches, animations, fans, dials, and curved sliders. It comes with a standalone AI prompt for generating compatible SVGs plus guides for HomeyScript, Home Assistant, and automatic topic linking.",
           "tags": [
+            18,
             44
           ]
         },

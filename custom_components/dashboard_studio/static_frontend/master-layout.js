@@ -221,7 +221,7 @@ const MasterLayout = {
         'defaultGaugeHorizontalLabelPosition', 'defaultGaugeHorizontalAxisPosition',
         'defaultGaugeVerticalIconPosition', 'defaultGaugeVerticalValuePosition', 'defaultGaugeVerticalLabelPosition',
         'defaultGaugeVerticalAxisPosition', 'defaultGaugeVerticalGap', 'defaultGaugeVerticalCaptionAlign',
-        'defaultGaugeRoundGap', 'defaultGaugeHorizontalGap', 'defaultGaugeSizeOffset',
+        'defaultGaugeRoundGap', 'defaultGaugeHorizontalGap', 'defaultGaugeSizeOffset', 'defaultGaugeCornerRadius',
         'defaultGaugeCaptionAlignRound', 'defaultGaugeCaptionAlignHoriz',
         'defaultGaugeAbbreviateLargeValues', 'defaultGaugeKeepTrailingZeros',
         'defaultGaugeCustomDisplayRange', 'defaultGaugeDisplayMin', 'defaultGaugeDisplayMax',
