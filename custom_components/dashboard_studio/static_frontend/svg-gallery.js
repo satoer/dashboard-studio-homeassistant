@@ -8,6 +8,7 @@
     const EXPORT_HOST_ID = 'svg-export';
 
     let _instanceCounter = 0;
+    const _publishedSnapshots = Object.create(null);
 
     function cloneJson(obj) {
         if (obj === undefined) return undefined;
@@ -16,6 +17,27 @@
         } catch (_e) {
             return obj;
         }
+    }
+
+    function buildPublishSnapshot(cleanMarkup, blueprint, metaOverride) {
+        const baseBp = (typeof SmartSvgWidget !== 'undefined' && typeof SmartSvgWidget.normalizeBlueprint === 'function')
+            ? SmartSvgWidget.normalizeBlueprint(cloneJson(blueprint) || {})
+            : (cloneJson(blueprint) || {});
+        if (!baseBp.meta || typeof baseBp.meta !== 'object') baseBp.meta = {};
+        if (metaOverride) {
+            baseBp.meta.name = String(metaOverride.name || '').trim();
+            baseBp.meta.description = String(metaOverride.description || '').trim();
+            baseBp.meta.categories = Array.isArray(metaOverride.categories) ? metaOverride.categories.slice() : [];
+            baseBp.meta.tags = Array.isArray(metaOverride.tags) ? metaOverride.tags.slice() : [];
+        } else {
+            baseBp.meta.name = String(baseBp.meta.name || '').trim();
+            baseBp.meta.description = String(baseBp.meta.description || '').trim();
+            baseBp.meta.categories = Array.isArray(baseBp.meta.categories) ? baseBp.meta.categories.slice() : [];
+            baseBp.meta.tags = Array.isArray(baseBp.meta.tags) ? baseBp.meta.tags.slice() : [];
+        }
+        delete baseBp.meta.library;
+        const normMarkup = String(cleanMarkup || '').replace(/\r\n|\r/g, '\n').replace(/>\s+</g, '><').trim();
+        return JSON.stringify([normMarkup, baseBp]);
     }
 
     function getMasterSettings() {
@@ -1222,9 +1244,18 @@
                 }
             }
 
-            const libMeta = (meta.library && meta.library.source === 'community' && meta.library.id) ? meta.library : null;
-            const isOwnedUpdate = !!(libMeta && profile && profile.creatorId && libMeta.creatorId === profile.creatorId);
-            const isRemixOfOther = !!(libMeta && (!profile || !profile.creatorId || libMeta.creatorId !== profile.creatorId));
+            let libMeta = (meta.library && meta.library.source === 'community' && meta.library.id) ? meta.library : null;
+            let isOwnedUpdate = !!(libMeta && profile && profile.creatorId && libMeta.creatorId === profile.creatorId);
+            let isRemixOfOther = !!(libMeta && (!profile || !profile.creatorId || libMeta.creatorId !== profile.creatorId));
+
+            let localVersion = libMeta ? Math.max(1, Number(libMeta.version) || 1) : 0;
+            let onlineVersion = localVersion;
+            let onlineStatus = '';
+            let onlineCheckDone = !(isOwnedUpdate && client && uploadStatus.allowed);
+            let onlineCheckFailed = false;
+            let uploading = false;
+            let destroyed = false;
+            let currentMarkup = markup || '';
 
             const state = {
                 name: currentName,
@@ -1235,6 +1266,86 @@
                 profileDisplayName: (profile && profile.displayName) || '',
                 profileCreatorKey: '',
                 profileNeedsSetup: !(profile && profile.displayName && client && profile.hasCreatorKey)
+            };
+
+            const currentSnapshot = () => buildPublishSnapshot(currentMarkup, bp, {
+                name: String(state.name || '').trim() || currentName || 'SmartSVG',
+                description: String(state.description || '').trim(),
+                categories: state.categories.slice(),
+                tags: parseTagsInput(state.tagsText)
+            });
+
+            const isUpToDateWithPublished = () => {
+                if (!isOwnedUpdate || !libMeta || !libMeta.id) return false;
+                const rec = _publishedSnapshots[libMeta.id];
+                if (!rec || rec.version !== onlineVersion) return false;
+                return rec.snapshots.has(currentSnapshot());
+            };
+
+            const uiRefs = {
+                verInfo: null,
+                noteInp: null,
+                ownedUpdateWrap: null,
+                remixInfo: null,
+                setupBox: null,
+                whoEl: null,
+                shareBtn: null
+            };
+
+            const syncShareUi = () => {
+                if (uiRefs.ownedUpdateWrap) uiRefs.ownedUpdateWrap.hidden = !isOwnedUpdate;
+                if (uiRefs.remixInfo) uiRefs.remixInfo.hidden = !isRemixOfOther;
+                const shareBtn = uiRefs.shareBtn;
+                const verInfo = uiRefs.verInfo;
+                if (uploading) {
+                    if (shareBtn) {
+                        shareBtn.disabled = true;
+                        shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> Uploading...';
+                    }
+                    return;
+                }
+                if (isOwnedUpdate && !onlineCheckDone) {
+                    if (shareBtn) {
+                        shareBtn.disabled = true;
+                        shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> Checking version...';
+                    }
+                    if (verInfo) verInfo.textContent = 'Checking online version...';
+                    return;
+                }
+                if (isOwnedUpdate && isUpToDateWithPublished()) {
+                    const rec = _publishedSnapshots[libMeta.id];
+                    const isPending = (rec && rec.status === 'pending') || onlineStatus === 'pending';
+                    const doneWord = isPending ? 'Submitted' : 'Published';
+                    if (shareBtn) {
+                        shareBtn.disabled = true;
+                        shareBtn.innerHTML = '<i class="ph-bold ph-check-circle"></i> ' + doneWord + ' v' + onlineVersion;
+                    }
+                    if (verInfo) {
+                        verInfo.textContent = doneWord + ' v' + onlineVersion + '. Edit the widget to publish v' + (onlineVersion + 1) + '.';
+                    }
+                    return;
+                }
+                if (isOwnedUpdate) {
+                    const nextVer = onlineVersion + 1;
+                    if (shareBtn) {
+                        shareBtn.disabled = !uploadStatus.allowed;
+                        shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> Update v' + onlineVersion + ' -> v' + nextVer;
+                    }
+                    if (verInfo) {
+                        let msg = 'Updating your shared widget (v' + onlineVersion + ' -> v' + nextVer + ').';
+                        if (onlineVersion > localVersion && localVersion > 0) {
+                            msg += ' Your local copy is based on v' + localVersion + '.';
+                        } else if (onlineCheckFailed) {
+                            msg += ' Could not verify latest online version.';
+                        }
+                        verInfo.textContent = msg;
+                    }
+                    return;
+                }
+                if (shareBtn) {
+                    shareBtn.disabled = !uploadStatus.allowed;
+                    shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> ' + (isRemixOfOther ? 'Share Remix' : 'Share Online');
+                }
             };
 
             let setupUi = (typeof window.SvgSetup !== 'undefined') ? window.SvgSetup : null;
@@ -1255,6 +1366,9 @@
                 className: 'svg-export-dialog',
                 defaultSize: { w: 960, h: 650 },
                 minSize: { w: 760, h: 460 },
+                onClose: function () {
+                    destroyed = true;
+                },
                 buildBody: function (body) {
                     const wrap = document.createElement('div');
                     wrap.className = 'svg-export-body';
@@ -1292,7 +1406,7 @@
                     nameInp.className = 'control-input';
                     nameInp.value = state.name;
                     nameInp.placeholder = 'Custom Widget';
-                    nameInp.addEventListener('input', () => { state.name = nameInp.value; });
+                    nameInp.addEventListener('input', () => { state.name = nameInp.value; syncShareUi(); });
                     nameField.appendChild(nameLbl);
                     nameField.appendChild(nameInp);
                     wrap.appendChild(nameField);
@@ -1307,7 +1421,7 @@
                     descInp.rows = 2;
                     descInp.value = state.description;
                     descInp.placeholder = 'Briefly describe what this widget displays or controls...';
-                    descInp.addEventListener('input', () => { state.description = descInp.value; });
+                    descInp.addEventListener('input', () => { state.description = descInp.value; syncShareUi(); });
                     descField.appendChild(descLbl);
                     descField.appendChild(descInp);
                     wrap.appendChild(descField);
@@ -1322,7 +1436,7 @@
                     tagsInp.className = 'control-input';
                     tagsInp.value = state.tagsText;
                     tagsInp.placeholder = 'thermostat, climate, animated';
-                    tagsInp.addEventListener('input', () => { state.tagsText = tagsInp.value; });
+                    tagsInp.addEventListener('input', () => { state.tagsText = tagsInp.value; syncShareUi(); });
                     tagsField.appendChild(tagsLbl);
                     tagsField.appendChild(tagsInp);
                     wrap.appendChild(tagsField);
@@ -1343,6 +1457,7 @@
                     const picker = self.createCategoryPicker(state.categories, (nextCats) => {
                         state.categories = nextCats;
                         refreshCategories();
+                        syncShareUi();
                     });
                     catField.appendChild(catLbl);
                     catField.appendChild(catHint);
@@ -1389,28 +1504,35 @@
                         disabledMsg.textContent = uploadStatus.reason;
                         commBox.appendChild(disabledMsg);
                     } else {
-                        if (isOwnedUpdate) {
-                            const verInfo = document.createElement('div');
-                            verInfo.className = 'svg-export-hint';
-                            verInfo.textContent = 'Updating your shared widget (v' + (libMeta.version || 1) + ' -> v' + ((libMeta.version || 1) + 1) + ').';
-                            commBox.appendChild(verInfo);
+                        const ownedUpdateWrap = document.createElement('div');
+                        ownedUpdateWrap.hidden = !isOwnedUpdate;
 
-                            const noteLbl = document.createElement('label');
-                            noteLbl.className = 'control-label';
-                            noteLbl.textContent = 'Release Note (Optional)';
-                            const noteInp = document.createElement('input');
-                            noteInp.type = 'text';
-                            noteInp.className = 'control-input';
-                            noteInp.placeholder = 'What changed in this version?';
-                            noteInp.addEventListener('input', () => { state.changeNote = noteInp.value; });
-                            commBox.appendChild(noteLbl);
-                            commBox.appendChild(noteInp);
-                        } else if (isRemixOfOther) {
-                            const remixInfo = document.createElement('div');
-                            remixInfo.className = 'svg-export-hint';
-                            remixInfo.textContent = 'This widget belongs to another creator (' + (meta.author || 'Original Author') + '). Sharing will publish your version as a new remix (v1).';
-                            commBox.appendChild(remixInfo);
-                        }
+                        const verInfo = document.createElement('div');
+                        verInfo.className = 'svg-export-hint';
+                        ownedUpdateWrap.appendChild(verInfo);
+
+                        const noteLbl = document.createElement('label');
+                        noteLbl.className = 'control-label';
+                        noteLbl.textContent = 'Release Note (Optional)';
+                        const noteInp = document.createElement('input');
+                        noteInp.type = 'text';
+                        noteInp.className = 'control-input';
+                        noteInp.placeholder = 'What changed in this version?';
+                        noteInp.addEventListener('input', () => { state.changeNote = noteInp.value; });
+                        ownedUpdateWrap.appendChild(noteLbl);
+                        ownedUpdateWrap.appendChild(noteInp);
+                        commBox.appendChild(ownedUpdateWrap);
+
+                        uiRefs.ownedUpdateWrap = ownedUpdateWrap;
+                        uiRefs.verInfo = verInfo;
+                        uiRefs.noteInp = noteInp;
+
+                        const remixInfo = document.createElement('div');
+                        remixInfo.className = 'svg-export-hint';
+                        remixInfo.hidden = !isRemixOfOther;
+                        remixInfo.textContent = 'This widget belongs to another creator (' + (meta.author || 'Original Author') + '). Sharing will publish your version as a new remix (v1).';
+                        commBox.appendChild(remixInfo);
+                        uiRefs.remixInfo = remixInfo;
 
                         if (state.profileNeedsSetup && client && uploadStatus.allowed) {
                             if (!state.profileCreatorKey) {
@@ -1510,12 +1632,16 @@
                             setupBox.appendChild(backupWarn);
 
                             commBox.appendChild(setupBox);
-                        } else if (profile && profile.displayName) {
-                            const who = document.createElement('div');
-                            who.className = 'svg-export-hint';
-                            who.textContent = 'Sharing as ' + profile.displayName + '. Manage your Creator Key in About & Dashboard Statistics -> User Info.';
-                            commBox.appendChild(who);
+                            uiRefs.setupBox = setupBox;
                         }
+                        const who = document.createElement('div');
+                        who.className = 'svg-export-hint';
+                        who.hidden = state.profileNeedsSetup || !(profile && profile.displayName);
+                        if (!who.hidden) {
+                            who.textContent = 'Sharing as ' + profile.displayName + '. Manage your Creator Key in About & Dashboard Statistics -> User Info.';
+                        }
+                        commBox.appendChild(who);
+                        uiRefs.whoEl = who;
                     }
 
                     wrap.appendChild(commBox);
@@ -1648,10 +1774,7 @@
                     shareBtn.type = 'button';
                     shareBtn.className = 'btn-tool ds-dialog-button primary';
                     if (!uploadStatus.allowed) shareBtn.title = uploadStatus.reason;
-                    const shareLabel = isOwnedUpdate
-                        ? ('Update v' + ((libMeta.version || 1) + 1))
-                        : (isRemixOfOther ? 'Share Remix' : 'Share Online');
-                    shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> ' + shareLabel;
+                    uiRefs.shareBtn = shareBtn;
                     shareBtn.addEventListener('click', async () => {
                         if (problem) return showError(problemMessage);
                         if (!client || !uploadStatus.allowed) return showError(uploadStatus.reason || 'Community sharing is unavailable.');
@@ -1690,7 +1813,8 @@
                                 if (!chk.offline && !chk.available) return showError(chk.message || 'This display name is already in use. Choose another name.');
                                 activeProfile = await client.saveProfile({ displayName: disp, creatorKey: state.profileCreatorKey });
                             }
-                            shareBtn.textContent = 'Uploading...';
+                            uploading = true;
+                            syncShareUi();
                             const upRes = await client.uploadToCommunity({
                                 setupConfirmed: flagged,
                                 profile: activeProfile,
@@ -1721,8 +1845,9 @@
                             if (widget && upRes.sanitizedSvg && typeof Dashboard !== 'undefined') {
                                 Dashboard.updateWidget(widget.id, { svgCode: upRes.sanitizedSvg });
                             }
+                            let studioResult = null;
                             if (typeof options.onUploadSuccess === 'function') {
-                                options.onUploadSuccess(upRes, nextLib);
+                                studioResult = options.onUploadSuccess(upRes, nextLib) || null;
                             } else if (typeof options.onMetaChange === 'function') {
                                 options.onMetaChange({
                                     name: pre.name,
@@ -1732,6 +1857,52 @@
                                     tags: pre.tags,
                                     library: nextLib
                                 });
+                            }
+
+                            const snapSet = new Set();
+                            if (upRes.sanitizedSvg && typeof SmartSvgWidget !== 'undefined' && typeof SmartSvgWidget.parseSvgBlueprint === 'function') {
+                                const upParsed = SmartSvgWidget.parseSvgBlueprint(upRes.sanitizedSvg);
+                                if (!upParsed.error && upParsed.blueprint) {
+                                    snapSet.add(buildPublishSnapshot(upParsed.cleanSvgMarkup || currentMarkup, upParsed.blueprint));
+                                    currentMarkup = upParsed.cleanSvgMarkup || currentMarkup;
+                                    bp = cloneJson(upParsed.blueprint);
+                                }
+                            }
+                            if (studioResult && studioResult.blueprint) {
+                                snapSet.add(buildPublishSnapshot(studioResult.cleanMarkup || currentMarkup, studioResult.blueprint));
+                                currentMarkup = studioResult.cleanMarkup || currentMarkup;
+                                bp = cloneJson(studioResult.blueprint);
+                            }
+                            state.name = pre.name;
+                            state.description = pre.desc;
+                            state.categories = pre.cats.slice();
+                            state.tagsText = pre.tags.join(', ');
+                            snapSet.add(currentSnapshot());
+
+                            const nextVer = Math.max(1, Number(upRes.version) || 1);
+                            const nextStatus = String(upRes.status || 'published');
+                            _publishedSnapshots[upRes.widgetId] = {
+                                version: nextVer,
+                                status: nextStatus,
+                                snapshots: snapSet
+                            };
+
+                            libMeta = nextLib;
+                            isOwnedUpdate = true;
+                            isRemixOfOther = false;
+                            localVersion = nextVer;
+                            onlineVersion = nextVer;
+                            onlineStatus = nextStatus;
+                            onlineCheckDone = true;
+                            onlineCheckFailed = false;
+                            profile = activeProfile;
+                            state.profileNeedsSetup = false;
+                            state.changeNote = '';
+                            if (uiRefs.noteInp) uiRefs.noteInp.value = '';
+                            if (uiRefs.setupBox) uiRefs.setupBox.hidden = true;
+                            if (uiRefs.whoEl && activeProfile && activeProfile.displayName) {
+                                uiRefs.whoEl.textContent = 'Sharing as ' + activeProfile.displayName + '. Manage your Creator Key in About & Dashboard Statistics -> User Info.';
+                                uiRefs.whoEl.hidden = false;
                             }
 
                             await client.saveLocalSvg({
@@ -1761,8 +1932,8 @@
                             await showError(uploaded ? 'The online upload succeeded. Refresh the library and restore the shared version before editing again. ' + reason : reason,
                                 uploaded ? 'Shared Online' : 'Cannot Share Widget');
                         } finally {
-                            shareBtn.disabled = false;
-                            shareBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up"></i> ' + shareLabel;
+                            uploading = false;
+                            syncShareUi();
                         }
                     });
 
@@ -1772,6 +1943,30 @@
                     footer.appendChild(copyBtn);
                     footer.appendChild(downBtn);
                     footer.appendChild(shareBtn);
+
+                    syncShareUi();
+
+                    if (isOwnedUpdate && client && uploadStatus.allowed && typeof client.fetchOnlineWidgetVersion === 'function') {
+                        void client.fetchOnlineWidgetVersion(libMeta.id, localVersion, profile).then((verRes) => {
+                            if (destroyed || !shareBtn.isConnected) return;
+                            onlineCheckDone = true;
+                            if (verRes && verRes.online) {
+                                onlineVersion = Math.max(1, Number(verRes.version) || localVersion);
+                                onlineStatus = verRes.status || 'published';
+                                onlineCheckFailed = false;
+                            } else {
+                                onlineVersion = localVersion;
+                                onlineCheckFailed = true;
+                            }
+                            syncShareUi();
+                        }).catch(() => {
+                            if (destroyed || !shareBtn.isConnected) return;
+                            onlineCheckDone = true;
+                            onlineVersion = localVersion;
+                            onlineCheckFailed = true;
+                            syncShareUi();
+                        });
+                    }
                 }
             };
             if (embedded) {
@@ -1781,7 +1976,10 @@
                 exportSpec.buildBody(body);
                 exportSpec.buildFooter(footer);
                 return {
-                    destroy: () => options.embedHost.replaceChildren()
+                    destroy: () => {
+                        destroyed = true;
+                        options.embedHost.replaceChildren();
+                    }
                 };
             }
             if (typeof DialogHost !== 'undefined') DialogHost.openFloating(exportSpec);

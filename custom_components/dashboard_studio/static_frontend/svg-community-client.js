@@ -723,12 +723,12 @@
             return upData;
         },
 
-        fetchMyOnlineWidgets: async function (includeSvg, overrideProfile) {
+        fetchMyOnlineWidgets: async function (includeSvg, overrideProfile, force) {
             const profile = overrideProfile || await this.loadProfile();
             if (!profile || !profile.hasCreatorKey) {
                 return [];
             }
-            if (!includeSvg && _myOnlineCache && (Date.now() - _myOnlineFetchedAt) < 120000) {
+            if (!includeSvg && !force && _myOnlineCache && (Date.now() - _myOnlineFetchedAt) < 120000) {
                 return _myOnlineCache;
             }
             const tMeta = this._getTelemetryMeta();
@@ -802,6 +802,46 @@
                 updated: updated,
                 skipped: skipped
             };
+        },
+
+        /** Resolves the highest online version for a community widget (including pending revisions). */
+        fetchOnlineWidgetVersion: async function (widgetId, fallbackVersion, overrideProfile) {
+            const localVer = Math.max(1, Number(fallbackVersion) || 1);
+            if (!widgetId) {
+                return { version: localVer, remoteVersion: 0, pendingVersion: 0, status: '', online: false };
+            }
+            try {
+                const mine = await this.fetchMyOnlineWidgets(false, overrideProfile, true);
+                const match = Array.isArray(mine) ? mine.find((item) => item && item.id === widgetId) : null;
+                if (match) {
+                    const pendingVer = Number(match.pendingVersion) || 0;
+                    const remoteVer = Math.max(Number(match.version) || 0, pendingVer);
+                    return {
+                        version: Math.max(remoteVer, localVer),
+                        remoteVersion: remoteVer,
+                        pendingVersion: pendingVer,
+                        status: String(match.status || 'published'),
+                        online: true
+                    };
+                }
+            } catch (_e) { /* fall back to public manifest */ }
+            try {
+                const manifest = await this.fetchManifest(true);
+                if (manifest && !manifest.offline && Array.isArray(manifest.items)) {
+                    const pub = manifest.items.find((it) => it && it.id === widgetId);
+                    if (pub) {
+                        const remoteVer = Number(pub.version) || 0;
+                        return {
+                            version: Math.max(remoteVer, localVer),
+                            remoteVersion: remoteVer,
+                            pendingVersion: 0,
+                            status: 'published',
+                            online: true
+                        };
+                    }
+                }
+            } catch (_e) { /* fall back to local version */ }
+            return { version: localVer, remoteVersion: 0, pendingVersion: 0, status: '', online: false };
         },
 
         /** Modular creator delete hook (enabled only when server capability creatorDelete is true). */

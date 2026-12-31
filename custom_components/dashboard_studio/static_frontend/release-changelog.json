@@ -43,6 +43,19 @@
   },
   "releases": [
     {
+      "version": "3.0.10",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "title": "Fixed: SmartSVG community update button",
+          "description": "The update button now shows the live online version and stays disabled after publishing until you edit the widget.",
+          "tags": [
+            18
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.0.9",
       "date": "2026-12-31",
       "changes": [

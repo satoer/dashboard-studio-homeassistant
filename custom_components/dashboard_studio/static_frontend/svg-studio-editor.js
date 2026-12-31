@@ -9619,18 +9619,22 @@
                         this._syncHeaderMeta();
                     },
                     onUploadSuccess: (upRes, nextLib) => {
-                        if (studio !== this._root) return;
+                        if (studio !== this._root) return null;
                         if (upRes && upRes.sanitizedSvg) {
                             const upParsed = SmartSvgWidget.parseSvgBlueprint(upRes.sanitizedSvg);
                             const problem = upParsed.error || SmartSvgWidget.reviewSvgSave(upParsed.cleanSvgMarkup, upParsed.blueprint).issues[0]?.text;
-                            if (problem) { this._showToast(problem); return; }
+                            if (problem) { this._showToast(problem); return null; }
                             this._cleanMarkup = normalizeImportedSvgMarkup(upParsed.cleanSvgMarkup || this._cleanMarkup);
                             this._blueprint = cloneJson(upParsed.blueprint);
                         } else if (this._blueprint && this._blueprint.meta) {
                             this._blueprint.meta.library = cloneJson(nextLib);
                         }
+                        if (this._exportHandle) {
+                            this._exportHandle.signature = JSON.stringify([this._cleanMarkup, this._blueprint]);
+                        }
                         this._syncHeaderMeta();
                         this._commitToWidget(false);
+                        return { cleanMarkup: this._cleanMarkup, blueprint: this._blueprint };
                     }
                 });
             }).then((handle) => {
