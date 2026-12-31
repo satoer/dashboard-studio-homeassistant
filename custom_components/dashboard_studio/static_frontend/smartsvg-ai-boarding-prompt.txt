@@ -31,7 +31,7 @@ METADATA AND WIDGET SETTINGS
 - tooltip: optional informative hover card on sections, inputs, colors, and actions (including repeaters); add one to every non-trivial setting. Start with 1-2 plain sentences on what the control does and the result the user gets, then optional \n• Name: what happens (or - ) lines for non-obvious choices, limits, or concrete home automation binding uses. Supports basic Markdown (**bold**, *italic*, `code`, bullet lists). Avoid em-dashes, semicolons, and obvious UI filler (pixels, hover, click, truncation).
 - colors: {"id":"graphColor","label":"Graph Color","default":"@accent","basic":true}. Use var(--svg-graphColor, #67e8f9) globally or per repeater copy. For live paint use a color input and behavior owning its fill/stroke.
 - Editable/translated titles, captions, badges and buttons: section {"id":"labels","title":"Labels","icon":"ph-text-aa"}, text behaviors, maxWidth for badges. Static text can become automatic labels. Leave units and ticks static. Separate differently styled/aligned parts into text elements or tspans to preserve markup.
-- Match static art and labels to plausible fictional defaults. Owner supplies live values.
+- Choose lively, plausible fictional defaults (active mid-range values, non-idle states, populated graphs and visible flows/progress at natural speeds) so the widget looks compelling in the gallery and on first drop, and match static art and labels to those defaults. Owner supplies live values.
 
 THEME, TYPOGRAPHY AND DESIGN SYSTEM
 
