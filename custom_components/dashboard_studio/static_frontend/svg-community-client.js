@@ -914,7 +914,8 @@
                 locallyModified: locallyModified,
                 changeNote: (Array.isArray(remote.changeHistory) && remote.changeHistory[0] && remote.changeHistory[0].note)
                     ? remote.changeHistory[0].note
-                    : ''
+                    : '',
+                changeHistory: Array.isArray(remote.changeHistory) ? remote.changeHistory : []
             };
         },
 

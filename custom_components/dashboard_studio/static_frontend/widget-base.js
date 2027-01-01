@@ -3852,10 +3852,13 @@ class BaseWidget {
         const el = this.elements;
         if (!el || !el.editLabel) return;
 
-        if (typeof Dashboard === 'undefined' || !Dashboard.isEditMode) {
+        if (typeof Dashboard === 'undefined' || !Dashboard.isEditMode || Dashboard._holdLivePreviewActive) {
             if (el.editLabel.style.display !== 'none') {
                 el.editLabel.style.display = 'none';
                 el.editLabel.setAttribute('aria-hidden', 'true');
+            }
+            if (el.editLabel.classList && el.editLabel.classList.contains('has-update')) {
+                el.editLabel.classList.remove('has-update');
             }
             return;
         }
@@ -3867,11 +3870,14 @@ class BaseWidget {
             return;
         }
 
+        const updateBadge = (typeof this.getEditLabelUpdateBadge === 'function')
+            ? this.getEditLabelUpdateBadge()
+            : null;
         const mode = BaseWidget.resolveWidgetLabelMode();
         const isOffCanvas = !!(el.wrapper && el.wrapper.classList.contains('widget-off-canvas'));
 
         let showNow = false;
-        if (isOffCanvas) {
+        if (updateBadge || isOffCanvas) {
             showNow = true;
         } else if (mode === 'always') {
             showNow = true;
@@ -3888,6 +3894,13 @@ class BaseWidget {
             if (el.editLabel.style.display !== 'none') {
                 el.editLabel.style.display = 'none';
                 el.editLabel.setAttribute('aria-hidden', 'true');
+            }
+            if (el.editLabel.classList && el.editLabel.classList.contains('has-update')) {
+                el.editLabel.classList.remove('has-update');
+            }
+            if (el.editLabelUpdate && el.editLabelUpdate.style.display !== 'none') {
+                el.editLabelUpdate.style.display = 'none';
+                el.editLabelUpdate._onClick = null;
             }
             if (el.editLabel.style.left) el.editLabel.style.left = '';
             if (el.editLabel.style.top) el.editLabel.style.top = '';
@@ -3986,6 +3999,56 @@ class BaseWidget {
                     el.editLabelHelp.style.display = 'none';
                 }
                 el.editLabelHelp._renderedType = regType;
+            }
+        }
+
+        if (updateBadge) {
+            if (!el.editLabelUpdate) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'widget-edit-label__update';
+                const ico = document.createElement('i');
+                ico.className = 'ph-bold ph-cloud-arrow-down';
+                ico.setAttribute('aria-hidden', 'true');
+                const txt = document.createElement('span');
+                txt.className = 'widget-edit-label__update-text';
+                btn.appendChild(ico);
+                btn.appendChild(txt);
+                btn._textEl = txt;
+                btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+                btn.addEventListener('pointerup', function (e) { e.stopPropagation(); });
+                btn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof btn._onClick === 'function') btn._onClick();
+                });
+                el.editLabel.appendChild(btn);
+                el.editLabelUpdate = btn;
+            }
+            el.editLabelUpdate._onClick = updateBadge.onClick || null;
+            if (el.editLabelUpdate._renderedText !== updateBadge.text) {
+                el.editLabelUpdate._textEl.textContent = updateBadge.text;
+                const tip = updateBadge.title || updateBadge.text;
+                el.editLabelUpdate.title = tip;
+                el.editLabelUpdate.setAttribute('aria-label', tip);
+                el.editLabelUpdate._renderedText = updateBadge.text;
+            }
+            if (el.editLabelUpdate.style.display !== '') {
+                el.editLabelUpdate.style.display = '';
+            }
+            if (el.editLabel.classList && !el.editLabel.classList.contains('has-update')) {
+                el.editLabel.classList.add('has-update');
+            }
+        } else {
+            if (el.editLabelUpdate) {
+                el.editLabelUpdate._onClick = null;
+                if (el.editLabelUpdate.style.display !== 'none') {
+                    el.editLabelUpdate.style.display = 'none';
+                }
+            }
+            if (el.editLabel.classList && el.editLabel.classList.contains('has-update')) {
+                el.editLabel.classList.remove('has-update');
             }
         }
 

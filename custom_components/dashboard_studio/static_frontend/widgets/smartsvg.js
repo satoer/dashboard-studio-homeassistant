@@ -1034,8 +1034,8 @@ class SmartSvgWidget extends BaseWidget {
             menuPlacement: "bottom",
             color_dark: "hsl(265, 80%, 70%)",
             color_light: "hsl(265, 75%, 42%)",
-            version: "3.0.8",
-            date: "2026-12-31"
+            version: "3.0.10",
+            date: "2027-01-01"
         };
     }
 
@@ -3143,6 +3143,373 @@ class SmartSvgWidget extends BaseWidget {
         return SmartSvgWidget.DEFAULT_SVG;
     }
 
+    static compareAppVersions(a, b) {
+        const pa = String(a || '').replace(/^[^0-9]*/, '').split('.');
+        const pb = String(b || '').replace(/^[^0-9]*/, '').split('.');
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+            const na = parseInt(pa[i], 10);
+            const nb = parseInt(pb[i], 10);
+            const va = isFinite(na) ? na : 0;
+            const vb = isFinite(nb) ? nb : 0;
+            if (va < vb) return -1;
+            if (va > vb) return 1;
+        }
+        return 0;
+    }
+
+    static _isInputValueCompatible(val, newInp) {
+        if (!newInp) return { ok: true };
+        const type = newInp.type || 'text';
+        if (type === 'number') {
+            if (val === '' || val === null || val === undefined || typeof val === 'boolean') {
+                return { ok: false, reason: 'Not a valid number' };
+            }
+            const num = Number(val);
+            if (!isFinite(num)) return { ok: false, reason: 'Not a valid number' };
+            if (typeof newInp.min === 'number' && isFinite(newInp.min) && num < newInp.min) {
+                return { ok: false, reason: 'Below new minimum (' + newInp.min + ')' };
+            }
+            if (typeof newInp.max === 'number' && isFinite(newInp.max) && num > newInp.max) {
+                return { ok: false, reason: 'Above new maximum (' + newInp.max + ')' };
+            }
+            return { ok: true };
+        }
+        if (type === 'boolean') {
+            if (typeof val === 'boolean') return { ok: true };
+            const s = String(val == null ? '' : val).trim().toLowerCase();
+            if (s === 'true' || s === 'false' || s === '0' || s === '1') return { ok: true };
+            return { ok: false, reason: 'Expected true or false' };
+        }
+        if (type === 'select') {
+            const opts = Array.isArray(newInp.options) ? newInp.options : [];
+            const valStr = String(val == null ? '' : val);
+            for (let i = 0; i < opts.length; i++) {
+                const o = opts[i];
+                if (o && String(o.value) === valStr) return { ok: true };
+            }
+            return { ok: false, reason: 'Option "' + valStr + '" no longer exists' };
+        }
+        if (type === 'color') {
+            if (typeof val === 'string' && val.trim() !== '') return { ok: true };
+            return { ok: false, reason: 'Not a valid color' };
+        }
+        if (typeof val === 'string' || typeof val === 'number') return { ok: true };
+        return { ok: false, reason: 'Expected text value' };
+    }
+
+    static _areBindingTypesCompatible(oldType, newType) {
+        if (!oldType || oldType === newType) return true;
+        if (oldType === 'text' && newType === 'select') return true;
+        if (oldType === 'select' && newType === 'text') return true;
+        if (oldType === 'number' && newType === 'text') return true;
+        if (oldType === 'color' && newType === 'text') return true;
+        return false;
+    }
+
+    static analyzeSvgUpgrade(widget, oldBp, newBp) {
+        const hasOwn = function (obj, k) {
+            return Boolean(obj) && Object.prototype.hasOwnProperty.call(obj, k);
+        };
+        const toMap = function (arr) {
+            const map = {};
+            if (Array.isArray(arr)) {
+                for (let i = 0; i < arr.length; i++) {
+                    const item = arr[i];
+                    if (item && item.id) map[item.id] = item;
+                }
+            }
+            return map;
+        };
+        const toSliderMap = function (bp) {
+            const map = {};
+            const list = (bp && Array.isArray(bp.behaviors)) ? bp.behaviors : [];
+            for (let i = 0; i < list.length; i++) {
+                const b = list[i];
+                if (b && b.type === 'slider' && b.input) map[b.input] = b;
+            }
+            return map;
+        };
+        const fmtVal = function (v) {
+            if (v === undefined) return '(default)';
+            if (v === null) return '(empty)';
+            if (typeof v === 'boolean') return v ? 'On' : 'Off';
+            if (typeof v === 'number') return String(v);
+            const s = String(v);
+            if (!s) return '(empty)';
+            return s.length > 32 ? (s.slice(0, 29) + '...') : s;
+        };
+        const valuesEqual = function (a, b) {
+            try { return JSON.stringify(a) === JSON.stringify(b); } catch (_e) { return a === b; }
+        };
+        const stripBindModifier = function (k) {
+            return String(k || '').replace(/_bind_[A-Za-z0-9]+$/, '');
+        };
+        const extractPrefixedId = function (baseKey, prefix) {
+            if (baseKey.indexOf(prefix) !== 0) return '';
+            const rest = baseKey.slice(prefix.length);
+            const lastUs = rest.lastIndexOf('_');
+            if (lastUs <= 0) return '';
+            return rest.slice(0, lastUs);
+        };
+        const describeBind = function (bindVal) {
+            if (typeof bindVal === 'string') return bindVal.length > 36 ? (bindVal.slice(0, 33) + '...') : bindVal;
+            if (bindVal && typeof bindVal === 'object' && bindVal.topic) {
+                const t = String(bindVal.topic);
+                return t.length > 36 ? (t.slice(0, 33) + '...') : t;
+            }
+            return 'Bound topic';
+        };
+
+        const ov = (widget && widget.overrides && typeof widget.overrides === 'object') ? widget.overrides : {};
+        const bindings = (widget && widget.bindings && typeof widget.bindings === 'object') ? widget.bindings : {};
+        const oldInputs = toMap(oldBp && oldBp.inputs);
+        const newInputs = toMap(newBp && newBp.inputs);
+        const oldColors = toMap(oldBp && oldBp.colors);
+        const newColors = toMap(newBp && newBp.colors);
+        const oldActions = toMap(oldBp && oldBp.actions);
+        const newActions = toMap(newBp && newBp.actions);
+        const oldSliders = toSliderMap(oldBp);
+        const newSliders = toSliderMap(newBp);
+        const newFormulas = toMap(newBp && newBp.formulas);
+        const oldRepeaters = toMap(oldBp && oldBp.repeaters);
+        const newRepeaters = toMap(newBp && newBp.repeaters);
+
+        const rows = [];
+        const incompatibleInputIds = {};
+        const incompatibleBindingInputIds = {};
+
+        // Inputs
+        const inputIds = {};
+        const ovKeys = Object.keys(ov);
+        const bindKeys = Object.keys(bindings);
+        for (let i = 0; i < ovKeys.length; i++) {
+            const k = ovKeys[i];
+            if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(k)) continue;
+            const bk = stripBindModifier(k);
+            if (bk.indexOf('svgIn_') === 0) inputIds[bk.slice(6)] = true;
+        }
+        for (let i = 0; i < bindKeys.length; i++) {
+            const k = bindKeys[i];
+            if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(k)) continue;
+            const bk = stripBindModifier(k);
+            if (bk.indexOf('svgIn_') === 0) inputIds[bk.slice(6)] = true;
+        }
+
+        const seenInputIds = Object.keys(inputIds);
+        for (let i = 0; i < seenInputIds.length; i++) {
+            const id = seenInputIds[i];
+            const oldInp = oldInputs[id] || null;
+            const newInp = newInputs[id] || null;
+            const ovKey = 'svgIn_' + id;
+            const hasOv = hasOwn(ov, ovKey);
+            const hasBind = Boolean(bindings[ovKey]);
+            const label = (newInp && newInp.label) || (oldInp && oldInp.label) || id;
+            const configured = hasBind ? ('Topic: ' + describeBind(bindings[ovKey])) : fmtVal(ov[ovKey]);
+
+            if (!newInp) {
+                if (hasBind || hasOv) {
+                    const detail = newFormulas[id]
+                        ? 'Replaced by internal formula (removed from save file)'
+                        : 'Setting removed in new version (removed from save file)';
+                    rows.push({ kind: 'Input', id: id, label: label, configured: configured, status: 'removed', detail: detail });
+                }
+                continue;
+            }
+
+            const isCustomized = hasBind || !oldInp || (hasOv && !valuesEqual(ov[ovKey], oldInp.default));
+            const typeCompat = !oldInp || SmartSvgWidget._areBindingTypesCompatible(oldInp.type, newInp.type);
+
+            if (hasBind && !typeCompat) {
+                incompatibleBindingInputIds[id] = true;
+                incompatibleInputIds[id] = true;
+                rows.push({
+                    kind: 'Input',
+                    id: id,
+                    label: label,
+                    configured: configured,
+                    status: 'reset',
+                    detail: 'Type changed (' + oldInp.type + ' -> ' + newInp.type + '). Topic binding cleared and reset to ' + fmtVal(newInp.default)
+                });
+            } else if (hasOv && !hasBind) {
+                const valCheck = SmartSvgWidget._isInputValueCompatible(ov[ovKey], newInp);
+                if (!typeCompat || !valCheck.ok) {
+                    incompatibleInputIds[id] = true;
+                    const reason = !typeCompat
+                        ? ('Type changed (' + oldInp.type + ' -> ' + newInp.type + ')')
+                        : valCheck.reason;
+                    rows.push({
+                        kind: 'Input',
+                        id: id,
+                        label: label,
+                        configured: configured,
+                        status: 'reset',
+                        detail: reason + ', reset to ' + fmtVal(newInp.default)
+                    });
+                } else if (isCustomized) {
+                    rows.push({ kind: 'Input', id: id, label: label, configured: configured, status: 'kept', detail: 'Custom value kept' });
+                }
+            } else if (hasBind) {
+                if (hasOv) {
+                    const valCheck = SmartSvgWidget._isInputValueCompatible(ov[ovKey], newInp);
+                    if (!valCheck.ok) incompatibleInputIds[id] = true;
+                }
+                rows.push({ kind: 'Input', id: id, label: label, configured: configured, status: 'kept', detail: 'Topic binding kept' });
+            }
+        }
+
+        // Colors
+        const colorIds = {};
+        for (let i = 0; i < ovKeys.length; i++) {
+            const k = ovKeys[i];
+            if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(k)) continue;
+            const bk = stripBindModifier(k);
+            if (bk.indexOf('svgCol_') === 0) colorIds[bk.slice(7)] = true;
+        }
+        for (let i = 0; i < bindKeys.length; i++) {
+            const k = bindKeys[i];
+            if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(k)) continue;
+            const bk = stripBindModifier(k);
+            if (bk.indexOf('svgCol_') === 0) colorIds[bk.slice(7)] = true;
+        }
+        const seenColorIds = Object.keys(colorIds);
+        for (let i = 0; i < seenColorIds.length; i++) {
+            const id = seenColorIds[i];
+            const oldCol = oldColors[id] || null;
+            const newCol = newColors[id] || null;
+            const ovKey = 'svgCol_' + id;
+            const hasOv = hasOwn(ov, ovKey);
+            const hasBind = Boolean(bindings[ovKey]);
+            const label = (newCol && newCol.label) || (oldCol && oldCol.label) || id;
+            const configured = hasBind ? ('Topic: ' + describeBind(bindings[ovKey])) : fmtVal(ov[ovKey]);
+            if (!newCol) {
+                if (hasBind || hasOv) {
+                    rows.push({ kind: 'Color', id: id, label: label, configured: configured, status: 'removed', detail: 'Color removed in new version (removed from save file)' });
+                }
+            } else if (hasBind || (hasOv && (!oldCol || ov[ovKey] !== oldCol.default))) {
+                rows.push({ kind: 'Color', id: id, label: label, configured: configured, status: 'kept', detail: hasBind ? 'Color topic binding kept' : 'Custom color kept' });
+            }
+        }
+
+        // Actions & Sliders grouped by ID
+        const inspectPrefixedGroup = function (prefix, kind, oldMap, newMap) {
+            const groups = {};
+            const addFrom = function (source, isBind) {
+                const keys = Object.keys(source);
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(k)) continue;
+                    const bk = stripBindModifier(k);
+                    const id = extractPrefixedId(bk, prefix);
+                    if (!id) continue;
+                    if (!groups[id]) groups[id] = { hasBind: false, hasOv: false, sampleBind: null };
+                    if (isBind && source[k]) {
+                        groups[id].hasBind = true;
+                        if (!groups[id].sampleBind) groups[id].sampleBind = source[k];
+                    } else if (!isBind) {
+                        groups[id].hasOv = true;
+                    }
+                }
+            };
+            addFrom(ov, false);
+            addFrom(bindings, true);
+            const ids = Object.keys(groups);
+            for (let i = 0; i < ids.length; i++) {
+                const id = ids[i];
+                const g = groups[id];
+                const oldItem = oldMap[id] || null;
+                const newItem = newMap[id] || null;
+                const label = (newItem && newItem.label) || (oldItem && oldItem.label) || id;
+                const configured = g.hasBind ? ('Topic: ' + describeBind(g.sampleBind)) : 'Custom settings';
+                if (!newItem) {
+                    rows.push({ kind: kind, id: id, label: label, configured: configured, status: 'removed', detail: 'Removed from save file' });
+                } else if (g.hasBind || g.hasOv) {
+                    rows.push({ kind: kind, id: id, label: label, configured: configured, status: 'kept', detail: g.hasBind ? (kind + ' topic binding kept') : (kind + ' settings kept') });
+                }
+            }
+        };
+        inspectPrefixedGroup('svgAct_', 'Action', oldActions, newActions);
+        inspectPrefixedGroup('svgSl_', 'Slider', oldSliders, newSliders);
+
+        // Repeaters
+        let repeatersChanged = false;
+        const oldRepIds = Object.keys(oldRepeaters);
+        for (let i = 0; i < oldRepIds.length; i++) {
+            const id = oldRepIds[i];
+            const oldRep = oldRepeaters[id];
+            const newRep = newRepeaters[id];
+            if (!newRep) {
+                repeatersChanged = true;
+                rows.push({ kind: 'Repeater', id: id, label: (oldRep && oldRep.section) || id, configured: 'Repeating list', status: 'removed', detail: 'List removed in new version (removed from save file)' });
+            } else {
+                const oldFields = Object.keys(toMap(oldRep.inputs)).sort().join(',');
+                const newFields = Object.keys(toMap(newRep.inputs)).sort().join(',');
+                if (oldFields !== newFields) repeatersChanged = true;
+            }
+        }
+        const newRepIds = Object.keys(newRepeaters);
+        for (let i = 0; i < newRepIds.length; i++) {
+            if (!oldRepeaters[newRepIds[i]]) repeatersChanged = true;
+        }
+
+        // New settings added
+        const newSettings = [];
+        const addNewFrom = function (arr, oldMap, kind) {
+            if (!Array.isArray(arr)) return;
+            for (let i = 0; i < arr.length; i++) {
+                const it = arr[i];
+                if (it && it.id && !oldMap[it.id]) {
+                    newSettings.push({ kind: kind, id: it.id, label: it.label || it.id, type: it.type || '' });
+                }
+            }
+        };
+        addNewFrom(newBp && newBp.inputs, oldInputs, 'Input');
+        addNewFrom(newBp && newBp.colors, oldColors, 'Color');
+        addNewFrom(newBp && newBp.actions, oldActions, 'Action');
+
+        const statusOrder = { removed: 0, reset: 1, kept: 2 };
+        rows.sort(function (a, b) {
+            const oa = hasOwn(statusOrder, a.status) ? statusOrder[a.status] : 9;
+            const ob = hasOwn(statusOrder, b.status) ? statusOrder[b.status] : 9;
+            if (oa !== ob) return oa - ob;
+            return String(a.label || '').localeCompare(String(b.label || ''));
+        });
+
+        let keptCount = 0;
+        let resetCount = 0;
+        let removedCount = 0;
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].status === 'kept') keptCount += 1;
+            else if (rows[i].status === 'reset') resetCount += 1;
+            else if (rows[i].status === 'removed') removedCount += 1;
+        }
+
+        const oldSetupSig = JSON.stringify({
+            topics: (oldBp && oldBp.setup && oldBp.setup.topics) ? oldBp.setup.topics : null,
+            code: (oldBp && oldBp.setup && oldBp.setup.code) ? oldBp.setup.code : null
+        });
+        const newSetupSig = JSON.stringify({
+            topics: (newBp && newBp.setup && newBp.setup.topics) ? newBp.setup.topics : null,
+            code: (newBp && newBp.setup && newBp.setup.code) ? newBp.setup.code : null
+        });
+        const setupChanged = oldSetupSig !== newSetupSig;
+        const minAppVersion = (newBp && newBp.meta && newBp.meta.minAppVersion) ? String(newBp.meta.minAppVersion) : '';
+        const curAppVer = (typeof window !== 'undefined' && window.DASHBOARD_VERSION) ? String(window.DASHBOARD_VERSION) : '';
+        const appVersionBlocked = Boolean(minAppVersion && curAppVer && SmartSvgWidget.compareAppVersions(curAppVer, minAppVersion) < 0);
+
+        return {
+            rows: rows,
+            newSettings: newSettings,
+            counts: { kept: keptCount, reset: resetCount, removed: removedCount, added: newSettings.length },
+            incompatibleInputIds: incompatibleInputIds,
+            incompatibleBindingInputIds: incompatibleBindingInputIds,
+            setupChanged: setupChanged,
+            repeatersChanged: repeatersChanged,
+            minAppVersion: minAppVersion,
+            appVersionBlocked: appVersionBlocked
+        };
+    }
+
     static async applySvgToWidget(widget, svgText, options) {
         if (!widget) return false;
         if (!svgText || !String(svgText).trim()) svgText = SmartSvgWidget.BLANK_SVG;
@@ -3200,11 +3567,38 @@ class SmartSvgWidget extends BaseWidget {
 
         const nextOverrides = {};
         const keys = Object.keys(prev);
-        const before = prev.svgSetup && SmartSvgWidget.parseSvgBlueprint(prev.svgCode).blueprint;
-        const sameSource = before && (before.meta.library && bp.meta.library
+        const before = prev.svgCode ? SmartSvgWidget.parseSvgBlueprint(prev.svgCode).blueprint : null;
+        const analysis = preserveBindings ? SmartSvgWidget.analyzeSvgUpgrade(widget, before, bp) : null;
+        const adoptNewDefaults = opts.adoptNewDefaults === true;
+        const oldInputsById = {};
+        const newInputsById = {};
+        const oldColorsById = {};
+        const newColorsById = {};
+        if (before && Array.isArray(before.inputs)) {
+            for (let i = 0; i < before.inputs.length; i++) {
+                if (before.inputs[i] && before.inputs[i].id) oldInputsById[before.inputs[i].id] = before.inputs[i];
+            }
+        }
+        if (bp && Array.isArray(bp.inputs)) {
+            for (let i = 0; i < bp.inputs.length; i++) {
+                if (bp.inputs[i] && bp.inputs[i].id) newInputsById[bp.inputs[i].id] = bp.inputs[i];
+            }
+        }
+        if (before && Array.isArray(before.colors)) {
+            for (let i = 0; i < before.colors.length; i++) {
+                if (before.colors[i] && before.colors[i].id) oldColorsById[before.colors[i].id] = before.colors[i];
+            }
+        }
+        if (bp && Array.isArray(bp.colors)) {
+            for (let i = 0; i < bp.colors.length; i++) {
+                if (bp.colors[i] && bp.colors[i].id) newColorsById[bp.colors[i].id] = bp.colors[i];
+            }
+        }
+        const sameSource = before && prev.svgSetup && (before.meta.library && bp.meta.library
             ? before.meta.library.id === bp.meta.library.id
             : before.meta.name === bp.meta.name || (before.setup && before.setup.topics && bp.setup && bp.setup.topics &&
                 before.setup.topics.prefix === bp.setup.topics.prefix));
+        const hasBindings = widget.bindings && typeof widget.bindings === 'object';
         for (let k = 0; k < keys.length; k++) {
             const key = keys[k];
             if (/^svg(Shared|Timer)/.test(key) && (!preserveBindings || !sameSource || /^svgTimer_.*_enabled$/.test(key))) continue;
@@ -3212,15 +3606,40 @@ class SmartSvgWidget extends BaseWidget {
             if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(key)) { nextOverrides[key] = prev[key]; continue; }
             const baseKey = stripBindModifier(key);
             if (baseKey.indexOf('svgIn_') === 0) {
-                if (preserveBindings && Object.prototype.hasOwnProperty.call(validInputs, baseKey.slice(6))) {
-                    nextOverrides[key] = SmartSvgWidget._cloneJson(prev[key]);
+                const inpId = baseKey.slice(6);
+                if (!preserveBindings || !Object.prototype.hasOwnProperty.call(validInputs, inpId)) continue;
+                const isBindMod = baseKey !== key;
+                if (isBindMod && analysis && analysis.incompatibleBindingInputIds[inpId]) continue;
+                if (!isBindMod && analysis && analysis.incompatibleInputIds[inpId]) continue;
+                if (!isBindMod && adoptNewDefaults && !(hasBindings && widget.bindings[key])) {
+                    const oldInp = oldInputsById[inpId];
+                    const newInp = newInputsById[inpId];
+                    if (oldInp && newInp) {
+                        let sameAsOld = false;
+                        let diffFromNew = false;
+                        try {
+                            sameAsOld = JSON.stringify(prev[key]) === JSON.stringify(oldInp.default);
+                            diffFromNew = JSON.stringify(newInp.default) !== JSON.stringify(oldInp.default);
+                        } catch (_e) {
+                            sameAsOld = prev[key] === oldInp.default;
+                            diffFromNew = newInp.default !== oldInp.default;
+                        }
+                        if (sameAsOld && diffFromNew) continue;
+                    }
                 }
+                nextOverrides[key] = SmartSvgWidget._cloneJson(prev[key]);
                 continue;
             }
             if (baseKey.indexOf('svgCol_') === 0) {
-                if (preserveBindings && Object.prototype.hasOwnProperty.call(validColors, baseKey.slice(7))) {
-                    nextOverrides[key] = SmartSvgWidget._cloneJson(prev[key]);
+                const colId = baseKey.slice(7);
+                if (!preserveBindings || !Object.prototype.hasOwnProperty.call(validColors, colId)) continue;
+                const isBindMod = baseKey !== key;
+                if (!isBindMod && adoptNewDefaults && !(hasBindings && widget.bindings[key])) {
+                    const oldCol = oldColorsById[colId];
+                    const newCol = newColorsById[colId];
+                    if (oldCol && newCol && prev[key] === oldCol.default && newCol.default !== oldCol.default) continue;
                 }
+                nextOverrides[key] = SmartSvgWidget._cloneJson(prev[key]);
                 continue;
             }
             if (baseKey.indexOf('svgAct_') === 0) {
@@ -3244,7 +3663,6 @@ class SmartSvgWidget extends BaseWidget {
             nextOverrides[key] = SmartSvgWidget._cloneJson(prev[key]);
         }
 
-        const hasBindings = widget.bindings && typeof widget.bindings === 'object';
         let nextBindings = null;
         if (hasBindings) {
             nextBindings = {};
@@ -3255,7 +3673,9 @@ class SmartSvgWidget extends BaseWidget {
                 if (/^svg(In|Col|Act|Sl)_dsr[a-z0-9]+_/.test(bk)) { nextBindings[bk] = widget.bindings[bk]; continue; }
                 const baseBk = stripBindModifier(bk);
                 if (baseBk.indexOf('svgIn_') === 0) {
-                    if (preserveBindings && Object.prototype.hasOwnProperty.call(validInputs, baseBk.slice(6))) nextBindings[bk] = SmartSvgWidget._cloneJson(widget.bindings[bk]);
+                    const inpId = baseBk.slice(6);
+                    if (analysis && analysis.incompatibleBindingInputIds[inpId]) continue;
+                    if (preserveBindings && Object.prototype.hasOwnProperty.call(validInputs, inpId)) nextBindings[bk] = SmartSvgWidget._cloneJson(widget.bindings[bk]);
                 } else if (baseBk.indexOf('svgCol_') === 0) {
                     if (preserveBindings && Object.prototype.hasOwnProperty.call(validColors, baseBk.slice(7))) nextBindings[bk] = SmartSvgWidget._cloneJson(widget.bindings[bk]);
                 } else if (baseBk.indexOf('svgAct_') === 0) {
@@ -3279,7 +3699,7 @@ class SmartSvgWidget extends BaseWidget {
             });
             if (!Object.keys(nextOverrides.svgDesign).length) delete nextOverrides.svgDesign;
         }
-        if (SvgRows.syncModel(bp, nextOverrides, nextBindings, preserveBindings)) {
+        if (SvgRows.syncModel(bp, nextOverrides, nextBindings, preserveBindings) && opts.skipRepeaterConfirm !== true) {
             const msg = 'This SVG change removes configured items or their fields and bindings. Apply it?';
             const ok = typeof CustomDialog !== 'undefined' ? await CustomDialog.confirm(msg, 'Replace SmartSVG Items?') : window.confirm(msg);
             if (!ok) return false;
@@ -3295,7 +3715,106 @@ class SmartSvgWidget extends BaseWidget {
         if (typeof Editor !== 'undefined' && Editor.currentId === widget.id) {
             Editor.loadWidget(widget.id);
         }
+        if (typeof widget._syncEditLabelDisplay === 'function') {
+            widget._syncEditLabelDisplay();
+        }
         return true;
+    }
+
+    static _ensureCommunityManifestForBadges() {
+        if (typeof Dashboard === 'undefined' || !Dashboard.isEditMode || typeof Editor === 'undefined') return;
+        const ttlMs = 15 * 60 * 1000;
+        if (SmartSvgWidget._communityManifestLoading) return;
+        if (SmartSvgWidget._communityManifestById && (Date.now() - SmartSvgWidget._communityManifestFetchedAt) < ttlMs) {
+            return;
+        }
+        SmartSvgWidget._communityManifestLoading = true;
+        const refreshBadges = function () {
+            if (typeof Dashboard !== 'undefined' && Dashboard.widgets) {
+                const ids = Object.keys(Dashboard.widgets);
+                for (let i = 0; i < ids.length; i++) {
+                    const w = Dashboard.widgets[ids[i]];
+                    if (w && w instanceof SmartSvgWidget && typeof w._syncEditLabelDisplay === 'function') {
+                        w._syncEditLabelDisplay();
+                    }
+                }
+            }
+        };
+        const finish = function () {
+            SmartSvgWidget._communityManifestLoading = false;
+        };
+        let loadPromise;
+        if (typeof window !== 'undefined' && typeof window.SvgCommunityClient !== 'undefined') {
+            loadPromise = Promise.resolve();
+        } else if (typeof WidgetScriptLoader !== 'undefined' && typeof WidgetScriptLoader.loadScript === 'function') {
+            loadPromise = WidgetScriptLoader.loadScript('svg-community-client.js');
+        } else {
+            SmartSvgWidget._communityManifestFetchedAt = Date.now();
+            SmartSvgWidget._communityManifestLoading = false;
+            return;
+        }
+        loadPromise.then(function () {
+            if (typeof window === 'undefined' || !window.SvgCommunityClient || typeof window.SvgCommunityClient.fetchManifest !== 'function') {
+                return null;
+            }
+            return window.SvgCommunityClient.fetchManifest(false);
+        }).then(function (manifest) {
+            const byId = Object.create(null);
+            if (manifest && Array.isArray(manifest.items)) {
+                for (let i = 0; i < manifest.items.length; i++) {
+                    const item = manifest.items[i];
+                    if (item && item.id) byId[item.id] = item;
+                }
+            }
+            SmartSvgWidget._communityManifestById = byId;
+            SmartSvgWidget._communityManifestFetchedAt = Date.now();
+            finish();
+            refreshBadges();
+        }, function () {
+            SmartSvgWidget._communityManifestFetchedAt = Date.now();
+            finish();
+        });
+    }
+
+    getEditLabelUpdateBadge() {
+        if (typeof Dashboard === 'undefined' || !Dashboard.isEditMode || typeof Editor === 'undefined') {
+            return null;
+        }
+        const rawSvg = (this.overrides && typeof this.overrides.svgCode === 'string') ? this.overrides.svgCode : '';
+        if (!rawSvg || rawSvg.indexOf('"community"') === -1) return null;
+        const parsed = SmartSvgWidget.parsedForWidget(this, rawSvg);
+        const lib = (parsed && parsed.blueprint && parsed.blueprint.meta) ? parsed.blueprint.meta.library : null;
+        if (!lib || lib.source !== 'community' || !lib.id) return null;
+
+        const ttlMs = 15 * 60 * 1000;
+        if (!SmartSvgWidget._communityManifestById || (Date.now() - SmartSvgWidget._communityManifestFetchedAt) >= ttlMs) {
+            SmartSvgWidget._ensureCommunityManifestForBadges();
+            if (!SmartSvgWidget._communityManifestById) return null;
+        }
+        const remote = SmartSvgWidget._communityManifestById[lib.id];
+        if (!remote) return null;
+        const localVer = Number(lib.version || 1);
+        const remoteVer = Number(remote.version || 1);
+        if (!(remoteVer > localVer)) return null;
+
+        const self = this;
+        const history = Array.isArray(remote.changeHistory) ? remote.changeHistory : [];
+        const preInfo = {
+            hasUpdate: true,
+            remote: remote,
+            localVersion: localVer,
+            remoteVersion: remoteVer,
+            locallyModified: false,
+            changeNote: (history[0] && history[0].note) ? history[0].note : '',
+            changeHistory: history
+        };
+        return {
+            text: 'Update available v' + localVer + ' -> v' + remoteVer,
+            title: 'Update available (v' + localVer + ' -> v' + remoteVer + '). Click to review in SmartSVG Studio.',
+            onClick: function () {
+                SmartSvgWidget.openStudio(self, { tab: 'library', focus: 'update', updateInfo: preInfo });
+            }
+        };
     }
 
     static applyPresetToWidget(widget, presetId) {

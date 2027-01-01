@@ -4982,6 +4982,70 @@ body.edit-mode:not(.hold-live-preview)
     white-space: nowrap;
 }
 
+.widget-edit-label.has-update {
+    border-color: color-mix(in srgb, var(--ui-success, #10b981) 52%, var(--ui-border));
+}
+
+.widget-edit-label__update {
+    pointer-events: auto;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: 0.25rem;
+    padding: 0.16rem 0.36rem;
+    border-radius: 0.25rem;
+    border: 1px solid color-mix(in srgb, #10b981 48%, transparent);
+    background: color-mix(in srgb, #10b981 18%, transparent);
+    color: #34d399;
+    font-size: 0.52rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: left;
+    overflow: hidden;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.widget-edit-label__update i {
+    font-size: 0.62rem;
+    flex: 0 0 auto;
+}
+
+.widget-edit-label__update-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.widget-edit-label__update:hover {
+    background: color-mix(in srgb, #10b981 30%, transparent);
+    border-color: #10b981;
+    color: #6ee7b7;
+}
+
+.widget-edit-label__update:focus-visible {
+    outline: 1.5px solid #10b981;
+    outline-offset: 1px;
+}
+
+body.ui-light .widget-edit-label__update,
+body.edit-mode.ui-light .widget-edit-label__update {
+    background: color-mix(in srgb, #059669 14%, transparent);
+    border-color: color-mix(in srgb, #059669 45%, transparent);
+    color: #047857;
+}
+
+body.ui-light .widget-edit-label__update:hover,
+body.edit-mode.ui-light .widget-edit-label__update:hover {
+    background: color-mix(in srgb, #059669 24%, transparent);
+    border-color: #059669;
+    color: #065f46;
+}
+
 body.edit-mode:not(.hold-live-preview) .widget-wrapper {
     cursor: grab;
     pointer-events: auto;

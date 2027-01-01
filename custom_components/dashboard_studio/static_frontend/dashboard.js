@@ -12806,7 +12806,7 @@ const Dashboard = {
 
     handleWidgetMouseDown: function (e, id) {
         if (!this.isEditMode) return;
-        if (e && e.target && typeof e.target.closest === 'function' && e.target.closest('.widget-edit-label__help')) {
+        if (e && e.target && typeof e.target.closest === 'function' && e.target.closest('.widget-edit-label__help, .widget-edit-label__update')) {
             return;
         }
         e.stopPropagation();

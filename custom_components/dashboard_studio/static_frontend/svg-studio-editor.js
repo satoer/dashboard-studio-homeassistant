@@ -939,8 +939,14 @@
             this._frameCanvasLock = null;
             this._frameLockTab = null;
             this._bannerDismissed = false;
-            this._updateBannerInfo = null;
+            this._updateBannerInfo = (opts.updateInfo && opts.updateInfo.hasUpdate) ? opts.updateInfo : null;
             this._updateBannerDismissed = false;
+            this._updateCandidate = null;
+            this._requestedUpdateFocus = opts.focus === 'update';
+            this._startSelectFn = null;
+            this._startUpdateBtn = null;
+            this._startUpdatePanel = null;
+            this._startUpdatePill = null;
             this._pendingBindingPrune = false;
             this._presetOverride = undefined;
             this._undoStack = [];
@@ -973,6 +979,10 @@
             document.body.classList.add('svg-studio-open');
             this._buildShell();
             this._renderAll();
+            if (this._updateBannerInfo && this._updateBannerInfo.hasUpdate) {
+                this._renderUpdateBanner();
+                this._syncTabBadges();
+            }
             if (parsed.error && this._rawStatusEl) {
                 this._reportIssues(this._rawStatusEl, [{ text: parsed.error }]);
             }
@@ -1010,6 +1020,12 @@
             this._root = null;
             this._draft = null;
             this._widget = null;
+            this._updateCandidate = null;
+            this._requestedUpdateFocus = false;
+            this._startSelectFn = null;
+            this._startUpdateBtn = null;
+            this._startUpdatePanel = null;
+            this._startUpdatePill = null;
         },
 
         _captureInitialDefaults: function () {
@@ -2257,6 +2273,9 @@
                 badge.textContent = text || '';
             };
             setBadge('design', colors.length ? String(colors.length) : '');
+            const hasUpdate = Boolean(this._updateBannerInfo && this._updateBannerInfo.hasUpdate);
+            setBadge('library', hasUpdate ? ('v' + this._updateBannerInfo.remoteVersion) : '');
+            if (this._tabBadges.library) this._tabBadges.library.dataset.level = hasUpdate ? 'update' : '';
             const setupCount = review.issues.filter(i => i.setup).length;
             setBadge('docs', setupCount ? String(setupCount) : '');
             setBadge('settings', review.issues.length > setupCount ? String(review.issues.length - setupCount) : '');
@@ -9396,6 +9415,24 @@
                 this._renderAll();
             }, 'ph-pencil-simple', true));
             current.appendChild(this._button('Clear Current Drawing', 'clearDrawing', () => this._installBlankDrawing(true), 'ph-eraser'));
+            const updateBtn = el('button', 'btn-tool svg-start-choice is-update');
+            updateBtn.type = 'button';
+            updateBtn.appendChild(el('i', 'ph-bold ph-cloud-arrow-down'));
+            updateBtn.appendChild(el('span', '', 'Update SmartSVG Widget'));
+            const updatePill = el('span', 'svg-start-update-pill');
+            updateBtn.appendChild(updatePill);
+            updateBtn.onclick = () => select('update');
+            const updatePanel = el('section', 'svg-start-panel');
+            updatePanel.setAttribute('aria-label', 'Update SmartSVG Widget');
+            updatePanel.hidden = true;
+            selectors.update = updateBtn;
+            panels.update = updatePanel;
+            this._startChoicesEl = choices;
+            this._startCurrentBtn = selectors.current;
+            this._startCurrentPanel = current;
+            this._startUpdateBtn = updateBtn;
+            this._startUpdatePanel = updatePanel;
+            this._startUpdatePill = updatePill;
             const browse = makePanel('browse', 'Load from Library', 'ph-squares-four',
                 'Start with a ready-made widget. Browse the built-in collection, discover designs shared by other people, or open one you saved. Click a widget to open it in Design and make it your own.', 'Studio tutorials');
             const importer = makePanel('import', 'Import SVG', 'ph-upload-simple',
@@ -9511,13 +9548,23 @@
                     .finally(() => { galleryLoading = false; });
             };
             const select = (key) => {
+                if (key === 'update' && !(this._updateBannerInfo && this._updateBannerInfo.hasUpdate)) {
+                    key = 'current';
+                }
                 Object.keys(panels).forEach(id => {
                     panels[id].hidden = id !== key;
                     selectors[id].setAttribute('aria-pressed', String(id === key));
                 });
                 if (key === 'browse') loadGallery();
                 if (key === 'ai') void loadAiPrompt();
+                if (key === 'update') {
+                    this._updateBannerDismissed = true;
+                    this._renderUpdateBanner();
+                    void this._renderUpdatePanel(updatePanel);
+                }
             };
+            this._startSelectFn = select;
+            this._syncLibraryUpdateChoice();
             pane.dataset.ready = '1';
             select(this._pendingFocus || 'current');
             this._pendingFocus = '';
@@ -9993,6 +10040,61 @@
             return wrap;
         },
 
+        _syncLibraryUpdateChoice: function () {
+            const btn = this._startUpdateBtn;
+            const panel = this._startUpdatePanel;
+            const pill = this._startUpdatePill;
+            const choices = this._startChoicesEl;
+            const pane = this._paneLibrary;
+            const info = this._updateBannerInfo;
+            const hasUpdate = Boolean(info && info.hasUpdate);
+            if (hasUpdate) {
+                if (pill) pill.textContent = 'v' + info.localVersion + ' -> v' + info.remoteVersion;
+                if (btn && choices && btn.parentNode !== choices) {
+                    const afterBtn = this._startCurrentBtn ? this._startCurrentBtn.nextSibling : null;
+                    if (typeof choices.insertBefore === 'function' && afterBtn) choices.insertBefore(btn, afterBtn);
+                    else choices.appendChild(btn);
+                }
+                if (panel && pane && panel.parentNode !== pane) {
+                    const afterPanel = this._startCurrentPanel ? this._startCurrentPanel.nextSibling : null;
+                    if (typeof pane.insertBefore === 'function' && afterPanel) pane.insertBefore(panel, afterPanel);
+                    else pane.appendChild(panel);
+                }
+                if (btn) btn.hidden = false;
+            } else {
+                if (btn) {
+                    btn.hidden = true;
+                    if (btn.parentNode) btn.parentNode.removeChild(btn);
+                }
+                if (panel) {
+                    panel.hidden = true;
+                    if (panel.parentNode) panel.parentNode.removeChild(panel);
+                }
+            }
+        },
+
+        _downloadCurrentBackupSvg: function () {
+            const full = SmartSvgWidget.serializeSvgWithBlueprint(this._cleanMarkup, this._blueprint);
+            if (!full) {
+                this._showToast('Could not build a backup SVG.');
+                return;
+            }
+            const name = (this._blueprint && this._blueprint.meta && this._blueprint.meta.name) ? this._blueprint.meta.name : 'smartsvg';
+            if (typeof SmartSvgWidget._performDirectDownload === 'function') {
+                SmartSvgWidget._performDirectDownload(full, name + '-backup');
+                return;
+            }
+            const blob = new Blob([full], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() + '-backup.svg';
+            document.body.appendChild(a);
+            a.click();
+            if (a.parentNode) a.parentNode.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+
         _checkCommunityUpdate: async function () {
             if (!this._root || !this._blueprint) return;
             const lib = (this._blueprint.meta && this._blueprint.meta.library) ? this._blueprint.meta.library : null;
@@ -10011,13 +10113,24 @@
                     : SmartSvgWidget.serializeSvgWithBlueprint(this._cleanMarkup, this._blueprint);
                 const info = await window.SvgCommunityClient.checkForUpdate(raw);
                 if (!this._root || !info || !info.hasUpdate) return;
+                const prev = this._updateBannerInfo;
+                const changed = !prev || prev.remoteVersion !== info.remoteVersion || prev.locallyModified !== info.locallyModified;
                 this._updateBannerInfo = info;
                 this._renderUpdateBanner();
+                this._syncTabBadges();
+                this._syncLibraryUpdateChoice();
+                if (this._requestedUpdateFocus && this._startSelectFn) {
+                    this._requestedUpdateFocus = false;
+                    this._startSelectFn('update');
+                } else if (changed && this._startUpdatePanel && !this._startUpdatePanel.hidden) {
+                    void this._renderUpdatePanel(this._startUpdatePanel);
+                }
             } catch (_e) { /* offline: skip update banner quietly */ }
         },
 
         _renderUpdateBanner: function () {
-            if (!this._updateBanner || !this._updateBannerInfo || this._updateBannerDismissed) {
+            const onUpdatePage = Boolean(this._activeTab === 'library' && this._startUpdatePanel && !this._startUpdatePanel.hidden);
+            if (!this._updateBanner || !this._updateBannerInfo || this._updateBannerDismissed || onUpdatePage) {
                 if (this._updateBanner) this._updateBanner.hidden = true;
                 return;
             }
@@ -10035,14 +10148,23 @@
                 (remote.author ? (' by ' + remote.author) : '') +
                 (dt ? (' (' + dt + ')') : '') + '.';
             if (info.changeNote) msg += ' Note: ' + info.changeNote;
-            if (info.locallyModified) msg += ' Warning: your copy has local edits that will be replaced (you can Undo).';
+            if (info.locallyModified) msg += ' Your copy has local edits.';
             left.appendChild(el('span', '', msg));
 
             const acts = el('div', 'svg-studio-update-actions');
-            const btnApply = el('button', 'btn-tool primary');
-            btnApply.type = 'button';
-            btnApply.textContent = 'Update Now';
-            btnApply.onclick = () => { void this._applyCommunityUpdate(btnApply); };
+            const btnReview = el('button', 'btn-tool primary');
+            btnReview.type = 'button';
+            btnReview.textContent = 'Review Update';
+            btnReview.onclick = () => {
+                if (this._draft || this._colorDraft) {
+                    this._showToast('Apply or cancel the current preview first.');
+                    return;
+                }
+                this._pendingFocus = 'update';
+                this._activeTab = 'library';
+                this._renderAll();
+                if (this._startSelectFn) this._startSelectFn('update');
+            };
 
             const btnDismiss = el('button', 'btn-tool');
             btnDismiss.type = 'button';
@@ -10052,54 +10174,272 @@
                 bar.hidden = true;
             };
 
-            acts.appendChild(btnApply);
+            acts.appendChild(btnReview);
             acts.appendChild(btnDismiss);
             bar.appendChild(left);
             bar.appendChild(acts);
             bar.hidden = false;
         },
 
-        _applyCommunityUpdate: async function (btnEl) {
-            if (!this._updateBannerInfo || !this._updateBannerInfo.remote || typeof window.SvgCommunityClient === 'undefined') return;
-            const remoteId = this._updateBannerInfo.remote.id;
+        _renderUpdatePanel: async function (panel) {
+            if (!panel) return;
+            this._updateBannerDismissed = true;
+            if (this._updateBanner) this._updateBanner.hidden = true;
+            panel.replaceChildren();
+            const info = this._updateBannerInfo;
+            if (!info || !info.hasUpdate || !info.remote) {
+                panel.appendChild(el('p', 'svg-studio-note', 'This widget is up to date.'));
+                return;
+            }
+            const remote = info.remote;
+            const cacheKey = remote.id + '@' + info.remoteVersion;
+
+            if (!this._updateCandidate || this._updateCandidate.key !== cacheKey) {
+                panel.appendChild(el('p', 'svg-studio-note', 'Loading update details and analyzing your settings...'));
+                try {
+                    const res = await window.SvgCommunityClient.fetchCommunitySvg(remote.id, false);
+                    if (!this._root || !panel.isConnected) return;
+                    if (!res || !res.svg) throw new Error('The server returned an empty SVG.');
+                    const newParsed = SmartSvgWidget.parseSvgBlueprint(res.svg);
+                    if (newParsed.error) throw new Error(newParsed.error);
+                    const setupProblem = SmartSvgWidget.reviewSetup(newParsed.blueprint).issues[0];
+                    if (setupProblem) throw new Error(setupProblem.text);
+                    this._updateCandidate = { key: cacheKey, res: res, parsed: newParsed };
+                } catch (err) {
+                    if (!this._root || !panel.isConnected) return;
+                    panel.replaceChildren();
+                    const errBox = el('div', 'svg-update-callout is-error');
+                    errBox.appendChild(el('i', 'ph-bold ph-warning-circle'));
+                    errBox.appendChild(el('span', '', 'Could not load update details. ' + (err && err.message ? err.message : String(err))));
+                    panel.appendChild(errBox);
+                    const retryBtn = this._button('Retry', 'retryUpdate', () => {
+                        this._updateCandidate = null;
+                        void this._renderUpdatePanel(panel);
+                    }, 'ph-arrow-clockwise');
+                    panel.appendChild(retryBtn);
+                    return;
+                }
+            }
+
+            if (!this._root || !panel.isConnected) return;
+            panel.replaceChildren();
+            const candidate = this._updateCandidate;
+            const res = candidate.res;
+            const newParsed = candidate.parsed;
+            const analysis = SmartSvgWidget.analyzeSvgUpgrade(this._widget, this._blueprint, newParsed.blueprint);
+
+            // Header
+            const hdr = el('div', 'svg-update-header');
+            const titleWrap = el('div', 'svg-update-title-wrap');
+            titleWrap.appendChild(el('h3', 'svg-update-title', (newParsed.blueprint.meta && newParsed.blueprint.meta.name) || remote.name || 'SmartSVG Widget'));
+            const dt = remote.updatedAt ? new Date(remote.updatedAt).toLocaleDateString() : '';
+            const metaLine = [
+                remote.author ? ('by ' + remote.author) : '',
+                dt
+            ].filter(Boolean).join(' · ');
+            if (metaLine) titleWrap.appendChild(el('span', 'svg-studio-note', metaLine));
+            hdr.appendChild(titleWrap);
+
+            const verBadge = el('div', 'svg-update-versions');
+            verBadge.appendChild(el('span', 'svg-update-ver-old', 'v' + info.localVersion));
+            verBadge.appendChild(el('i', 'ph-bold ph-arrow-right'));
+            verBadge.appendChild(el('span', 'svg-update-ver-new', 'v' + info.remoteVersion));
+            hdr.appendChild(verBadge);
+            panel.appendChild(hdr);
+
+            // Callouts
+            if (analysis.appVersionBlocked) {
+                const blk = el('div', 'svg-update-callout is-error');
+                blk.appendChild(el('i', 'ph-bold ph-prohibit'));
+                blk.appendChild(el('span', '', 'This update requires Dashboard Studio ' + analysis.minAppVersion + ' or newer. Update Dashboard Studio first before installing this widget update.'));
+                panel.appendChild(blk);
+            }
+            if (info.locallyModified) {
+                const warn = el('div', 'svg-update-callout is-warn');
+                warn.appendChild(el('i', 'ph-bold ph-warning'));
+                warn.appendChild(el('span', '', 'Your copy has local SVG edits that will be replaced by this update. Download a backup first if you want to keep them.'));
+                panel.appendChild(warn);
+            }
+            if (analysis.setupChanged) {
+                const infoBox = el('div', 'svg-update-callout is-info');
+                infoBox.appendChild(el('i', 'ph-bold ph-info'));
+                infoBox.appendChild(el('span', '', 'Topic setup or companion code changed in this update. Review Connect Topics after updating.'));
+                panel.appendChild(infoBox);
+            }
+
+            // Changelog between localVersion and remoteVersion
+            const rawHistory = (res.meta && Array.isArray(res.meta.changeHistory) && res.meta.changeHistory.length)
+                ? res.meta.changeHistory
+                : (Array.isArray(info.changeHistory) ? info.changeHistory : []);
+            let relevantHistory = rawHistory.filter((h) => h && Number(h.version) > Number(info.localVersion));
+            relevantHistory.sort((a, b) => Number(b.version) - Number(a.version));
+            if (!relevantHistory.length) {
+                relevantHistory = [{ version: info.remoteVersion, date: remote.updatedAt || '', note: info.changeNote || 'Updated widget' }];
+            }
+
+            const histSection = el('div', 'svg-update-section');
+            histSection.appendChild(el('div', 'svg-update-section-title', 'What Changed'));
+            const histList = el('ul', 'svg-update-history');
+            relevantHistory.forEach((h) => {
+                const li = el('li', 'svg-update-history-item');
+                const hVer = el('span', 'svg-update-history-ver', 'v' + h.version);
+                li.appendChild(hVer);
+                if (h.date) {
+                    const hDate = el('span', 'svg-update-history-date', new Date(h.date).toLocaleDateString());
+                    li.appendChild(hDate);
+                }
+                li.appendChild(el('span', 'svg-update-history-note', String(h.note || 'Updated widget')));
+                histList.appendChild(li);
+            });
+            histSection.appendChild(histList);
+            panel.appendChild(histSection);
+
+            // Configured settings impact table
+            const impactSection = el('div', 'svg-update-section');
+            impactSection.appendChild(el('div', 'svg-update-section-title', 'Your Configured Settings'));
+
+            const summary = el('div', 'svg-update-summary');
+            const addChip = (label, cls) => {
+                const chip = el('span', 'svg-update-status ' + cls, label);
+                summary.appendChild(chip);
+            };
+            addChip(analysis.counts.kept + ' Kept', 'is-kept');
+            addChip(analysis.counts.reset + ' Reset to Default', 'is-reset');
+            addChip(analysis.counts.removed + ' Removed', 'is-removed');
+            if (analysis.counts.added > 0) addChip(analysis.counts.added + ' New', 'is-new');
+            impactSection.appendChild(summary);
+
+            if (analysis.rows.length > 0) {
+                const wrap = el('div', 'svg-update-table-wrap');
+                const table = el('table', 'svg-update-table');
+                const thead = el('thead');
+                const hrow = el('tr');
+                ['Setting', 'Current', 'Result', 'Details'].forEach((t) => hrow.appendChild(el('th', '', t)));
+                thead.appendChild(hrow);
+                table.appendChild(thead);
+
+                const tbody = el('tbody');
+                const statusLabel = { kept: 'Kept', reset: 'Reset to Default', removed: 'Removed' };
+                analysis.rows.forEach((row) => {
+                    const tr = el('tr');
+                    const tdName = el('td', 'svg-update-cell-name');
+                    tdName.appendChild(el('span', '', row.label));
+                    tdName.appendChild(el('span', 'svg-update-cell-kind', row.kind));
+                    tr.appendChild(tdName);
+
+                    tr.appendChild(el('td', 'svg-update-cell-val', row.configured));
+
+                    const tdStatus = el('td');
+                    tdStatus.appendChild(el('span', 'svg-update-status is-' + row.status, statusLabel[row.status] || row.status));
+                    tr.appendChild(tdStatus);
+
+                    tr.appendChild(el('td', 'svg-update-cell-detail', row.detail));
+                    tbody.appendChild(tr);
+                });
+                table.appendChild(tbody);
+                wrap.appendChild(table);
+                impactSection.appendChild(wrap);
+            } else {
+                impactSection.appendChild(el('p', 'svg-studio-note', 'No custom settings or topic bindings are affected. Updated defaults will be applied cleanly.'));
+            }
+
+            if (analysis.newSettings.length > 0) {
+                const details = el('details', 'svg-update-new-details');
+                details.appendChild(el('summary', '', 'New settings added (' + analysis.newSettings.length + ')'));
+                const list = el('ul', 'svg-update-new-list');
+                analysis.newSettings.forEach((ns) => {
+                    const li = el('li');
+                    li.textContent = ns.label + ' (' + ns.kind + (ns.type ? (', ' + ns.type) : '') + ')';
+                    list.appendChild(li);
+                });
+                details.appendChild(list);
+                impactSection.appendChild(details);
+            }
+            panel.appendChild(impactSection);
+
+            // Actions
+            const acts = el('div', 'svg-update-actions');
+            const btnInstall = this._button('Update to v' + info.remoteVersion, 'installUpdate', () => {
+                void this._installCommunityUpdate(btnInstall, res, newParsed, analysis);
+            }, 'ph-cloud-arrow-down', true);
+            btnInstall.disabled = analysis.appVersionBlocked;
+            acts.appendChild(btnInstall);
+
+            if (info.locallyModified) {
+                acts.appendChild(this._button('Download Backup .svg', 'backupSvg', () => this._downloadCurrentBackupSvg(), 'ph-download-simple'));
+            }
+
+            acts.appendChild(this._button('Skip for Now', 'skipUpdate', () => {
+                this._updateBannerDismissed = true;
+                if (this._updateBanner) this._updateBanner.hidden = true;
+                if (this._startSelectFn) this._startSelectFn('current');
+            }, 'ph-x'));
+            panel.appendChild(acts);
+        },
+
+        _installCommunityUpdate: async function (btnEl, candidateRes, newParsed, analysis) {
+            if (!this._updateBannerInfo || !this._updateBannerInfo.remote) return;
+            const remote = this._updateBannerInfo.remote;
+            const newVer = (candidateRes.meta && candidateRes.meta.version) ? candidateRes.meta.version : this._updateBannerInfo.remoteVersion;
             if (btnEl) {
                 btnEl.disabled = true;
                 btnEl.textContent = 'Updating...';
             }
             try {
-                const res = await window.SvgCommunityClient.fetchCommunitySvg(remoteId, true);
-                if (!this._root || !res || !res.svg) return;
-                const parsed = SmartSvgWidget.parseSvgBlueprint(res.svg);
-                if (parsed.error) throw Error(parsed.error);
-                const setupProblem = SmartSvgWidget.reviewSetup(parsed.blueprint).issues[0];
-                if (setupProblem) throw Error(setupProblem.text);
-                const setupChanged = JSON.stringify(this._blueprint.setup) !== JSON.stringify(parsed.blueprint.setup);
-                const diff = window.SvgCommunityClient.diffBlueprintBindings(this._blueprint, parsed.blueprint, this._widget);
+                if (typeof window.SvgCommunityClient !== 'undefined') {
+                    void window.SvgCommunityClient.fetchCommunitySvg(remote.id, true).catch(() => {});
+                }
+                const oldBp = cloneJson(this._blueprint);
+                const applied = await SmartSvgWidget.applySvgToWidget(this._widget, candidateRes.svg, {
+                    presetId: '',
+                    preserveBindings: true,
+                    adoptNewDefaults: true,
+                    skipRepeaterConfirm: true
+                });
+                if (!applied) {
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        btnEl.textContent = 'Update to v' + newVer;
+                    }
+                    return;
+                }
 
-                this._pushUndo();
-                this._cleanMarkup = normalizeImportedSvgMarkup(parsed.cleanSvgMarkup || '');
-                this._blueprint = cloneJson(parsed.blueprint);
-                this._pendingBindingPrune = true;
+                this._cleanMarkup = normalizeImportedSvgMarkup(newParsed.cleanSvgMarkup || '');
+                this._blueprint = cloneJson(newParsed.blueprint);
+                this._pendingBindingPrune = false;
+                this._isDirty = false;
+                this._rawDirty = false;
+                this._updateBannerInfo = null;
+                this._updateCandidate = null;
                 this._updateBannerDismissed = true;
                 if (this._updateBanner) this._updateBanner.hidden = true;
+                this._captureInitialDefaults();
                 this._setSelection([]);
                 this._studioHiddenKeys = new Set();
                 this._bannerDismissed = false;
-                this._resetPreviewValues();
+                this._resetPreviewValues(false);
+                if (this._paneLibrary) delete this._paneLibrary.dataset.ready;
+                this._pendingFocus = 'current';
                 this._renderAll();
+                this._syncHeaderMeta();
+                this._syncDirtyUi();
+                this._syncTabBadges();
 
-                const parts = ['Updated to v' + (res.meta && res.meta.version ? res.meta.version : this._updateBannerInfo.remoteVersion) + '.'];
-                if (diff.keptTopics > 0) parts.push(diff.keptTopics + ' topic binding(s) kept.');
-                if (diff.keptColors > 0) parts.push(diff.keptColors + ' color override(s) kept.');
-                if (diff.droppedTopics > 0) parts.push(diff.droppedTopics + ' removed input binding(s) dropped.');
-                if (setupChanged) parts.push('Setup changed. Save to review the update.');
-                this._showToast(parts.join(' '));
+                const counts = analysis && analysis.counts ? analysis.counts : { kept: 0, reset: 0, removed: 0 };
+                this._showToast(
+                    'Updated to v' + newVer + '. ' +
+                    counts.kept + ' kept, ' +
+                    counts.reset + ' reset, ' +
+                    counts.removed + ' removed. You can use Undo on the dashboard to revert.'
+                );
+                if (analysis && analysis.setupChanged && typeof SvgSetup !== 'undefined' && typeof SvgSetup.updated === 'function') {
+                    SvgSetup.updated(oldBp, newParsed.blueprint, this._widget);
+                }
             } catch (err) {
-                this._showToast('Could not apply the library update. Check the current drawing before retrying. ' + (err?.message || String(err)));
-            } finally {
+                this._showToast('Could not apply the library update. ' + (err && err.message ? err.message : String(err)));
                 if (btnEl) {
                     btnEl.disabled = false;
-                    btnEl.textContent = 'Update Now';
+                    btnEl.textContent = 'Update to v' + newVer;
                 }
             }
         },

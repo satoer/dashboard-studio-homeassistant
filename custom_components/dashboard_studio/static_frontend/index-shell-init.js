@@ -643,7 +643,7 @@
 
                 row.addEventListener('click', function (e) {
                     if (e.target.closest('button')) return;
-                    self.loadFile(it.name);
+                    self.loadFile(it.name, baseName);
                 });
 
                 entries.appendChild(row);
@@ -821,7 +821,7 @@
             }
         },
 
-        loadFile: async function (name) {
+        loadFile: async function (name, activeBaseName) {
             if (this.currentType !== 'dashboards') {
                 await CustomDialog.alert('Only dashboards can be loaded from this dialog.', 'Info');
                 return;
@@ -835,7 +835,10 @@
             try {
                 const data = await provider.getStorageProvider().load(this.currentType, name);
                 await Dashboard.loadDashboardData(data);
-                Dashboard.activeFileName = name.replace(/\.json$/i, '');
+                Dashboard.activeFileName = (activeBaseName || name).replace(/\.json$/i, '');
+                if (activeBaseName && typeof Dashboard.markUnsaved === 'function') {
+                    Dashboard.markUnsaved();
+                }
                 Dashboard.updateFileIndicator();
                 if (typeof Dashboard.clearUrlParams === 'function') Dashboard.clearUrlParams();
                 this.close();
@@ -849,7 +852,16 @@
         },
 
         deleteFile: async function (name) {
-            if (!await CustomDialog.confirm('Delete "' + name + '" permanently?', "Delete File")) return;
+            let promptMsg = 'Delete "' + name + '" permanently?';
+            if (this.currentType === 'dashboards') {
+                const cached = Array.isArray(this.cachedLoadFiles) ? this.cachedLoadFiles : [];
+                const match = cached.find(function (f) { return f.name === name; });
+                const snapCount = match && typeof match.snapshotCount === 'number' ? match.snapshotCount : 0;
+                if (snapCount > 0) {
+                    promptMsg = 'Delete "' + name + '" and its ' + snapCount + ' backup snapshot' + (snapCount === 1 ? '' : 's') + ' permanently?';
+                }
+            }
+            if (!await CustomDialog.confirm(promptMsg, "Delete File")) return;
 
             const provider = DataDriverRegistry.get();
             try {
